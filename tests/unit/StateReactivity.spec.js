@@ -196,6 +196,29 @@ describe('Core state reactivity and StatePersistence', () => {
         expect(compatCb.mock.calls[1][0]).toBeUndefined();
     });
 
+    it('returns reactive Proxy from $set for chained plugin mutations and validates array index in $delete', async() => {
+        const s = state.create();
+        const pluginCb = jest.fn();
+        s.$watch('user_settings.pluginObj.enabled', pluginCb);
+
+        const returned = s.$set(s.user_settings, 'pluginObj', {});
+        expect(isReactive(returned)).toBe(true);
+        expect(returned).toBe(s.user_settings.pluginObj);
+
+        returned.enabled = true;
+        await nextTick();
+        expect(pluginCb).toHaveBeenCalledTimes(1);
+        expect(pluginCb.mock.calls[0][0]).toBe(true);
+
+        // $delete on arrays should only splice valid non-negative integer indices
+        const list = s.$set(s.user_settings, 'items', ['a', 'b', 'c']);
+        s.$delete(list, 'notAnIndex');
+        s.$delete(list, -1);
+        expect(list).toEqual(['a', 'b', 'c']);
+        s.$delete(list, 1);
+        expect(list).toEqual(['a', 'c']);
+    });
+
     it('marks StatePersistence raw on state and stops all 3 watchers in stopWatchingState()', async() => {
         jest.useFakeTimers();
 
@@ -245,11 +268,21 @@ describe('Core state reactivity and StatePersistence', () => {
 
         persistence.watchStateForChanges();
 
-        // Confirm watching is active before stopping
+        // Confirm all 3 watchers are active before stopping
         s.user_settings.language = 'fr-fr';
         await nextTick();
         jest.advanceTimersByTime(1000);
         expect(mockStorage.set).toHaveBeenCalledTimes(1);
+
+        s.networks[0].name = 'net-before-stop';
+        await nextTick();
+        jest.advanceTimersByTime(1000);
+        expect(mockStorage.set).toHaveBeenCalledTimes(2);
+
+        s.networks[0].buffers[0].last_read = 42;
+        await nextTick();
+        jest.advanceTimersByTime(1000);
+        expect(mockStorage.set).toHaveBeenCalledTimes(3);
 
         // Stop all 3 watchers
         persistence.stopWatchingState();

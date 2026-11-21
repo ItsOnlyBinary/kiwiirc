@@ -152,6 +152,7 @@ function createNewState() {
         $set(target, key, val) {
             if (target != null) {
                 target[key] = val;
+                return target[key];
             }
             return val;
         },
@@ -161,10 +162,13 @@ function createNewState() {
                 return;
             }
             if (Array.isArray(target)) {
-                target.splice(key, 1);
-            } else {
-                delete target[key];
+                const idx = Number(key);
+                if (Number.isInteger(idx) && idx >= 0 && String(idx) === String(key)) {
+                    target.splice(idx, 1);
+                    return;
+                }
             }
+            delete target[key];
         },
 
         _dispose() {

@@ -1,6 +1,6 @@
 'kiwi public';
 
-import Vue from 'vue';
+import { reactive, shallowRef, markRaw, toRaw } from 'vue';
 import parseMessage from '@/libs/MessageParser';
 import toHtml from '@/libs/renderers/Html';
 import GlobalApi from '@/libs/GlobalApi';
@@ -13,6 +13,10 @@ function def(target, key, value) {
         writable: true,
         value,
     });
+}
+
+function maybeMarkRaw(val) {
+    return val && (typeof val === 'object' || typeof val === 'function') ? markRaw(val) : val;
 }
 
 export default class Message {
@@ -40,23 +44,68 @@ export default class Message {
         def(this, 'ignore', false);
         def(this, 'mentioned_urls', []);
         // If embed.payload is truthy, it will be embedded within the message
-        this.embed = { type: 'url', payload: null };
-        this.html = '';
-        this.blocks = [];
+        this.embed = reactive({ type: 'url', payload: null });
+
+        const htmlRef = shallowRef('');
+        Object.defineProperty(this, 'html', {
+            enumerable: true,
+            configurable: true,
+            get() {
+                return htmlRef.value;
+            },
+            set(val) {
+                htmlRef.value = val;
+            },
+        });
+
+        const blocksRef = shallowRef([]);
+        Object.defineProperty(this, 'blocks', {
+            enumerable: true,
+            configurable: true,
+            get() {
+                return blocksRef.value;
+            },
+            set(val) {
+                blocksRef.value = val;
+            },
+        });
+
         def(this, 'hasRendered', false);
         def(this, 'hasUserLink', false);
+
         // template should be null or a Vue component to render this message
-        def(this, 'template', message.template || null);
+        const templateRef = shallowRef(maybeMarkRaw(message.template || null));
+        Object.defineProperty(this, 'template', {
+            enumerable: false,
+            configurable: true,
+            get() {
+                return templateRef.value;
+            },
+            set(val) {
+                templateRef.value = maybeMarkRaw(val);
+            },
+        });
         def(this, 'templateProps', message.templateProps || {});
+
         // bodyTemplate should be null or a Vue component to render in the body of the message
-        def(this, 'bodyTemplate', message.bodyTemplate || null);
+        const bodyTemplateRef = shallowRef(maybeMarkRaw(message.bodyTemplate || null));
+        Object.defineProperty(this, 'bodyTemplate', {
+            enumerable: false,
+            configurable: true,
+            get() {
+                return bodyTemplateRef.value;
+            },
+            set(val) {
+                bodyTemplateRef.value = maybeMarkRaw(val);
+            },
+        });
         def(this, 'bodyTemplateProps', message.bodyTemplateProps || {});
         def(this, 'isHighlight', false);
 
         // We don't want the user object to be enumerable
         def(this, 'user', user || null);
 
-        Vue.observable(this);
+        markRaw(this);
     }
 
     get time() {
@@ -103,7 +152,7 @@ export default class Message {
 
     toBlocks(buffer, useExtraFormatting) {
         let state = getState();
-        let userList = buffer.users;
+        let userList = buffer && buffer.users ? toRaw(buffer.users) : Object.create(null);
 
         let blocks = parseMessage(
             this.message,
@@ -140,7 +189,7 @@ export default class Message {
             if (!whitelistRegex || !(new RegExp(whitelistRegex, 'i')).test(url)) {
                 return;
             }
-        } catch (err) {
+        } catch {
             // A bad regex pattern will throw an error
             return;
         }

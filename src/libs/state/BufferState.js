@@ -1,6 +1,6 @@
 /** @module */
 
-import Vue from 'vue';
+import { reactive, shallowReactive, markRaw } from 'vue';
 import _ from 'lodash';
 import { def } from './common';
 import batchedAdd from '../batchedAdd';
@@ -22,7 +22,7 @@ export default class BufferState {
         this.joined = false;
         this.enabled = true;
         this.created_at = null;
-        this.users = Object.create(null);
+        this.users = shallowReactive(Object.create(null));
         this.modes = Object.create(null);
         this.flags = {
             unread: 0,
@@ -51,28 +51,29 @@ export default class BufferState {
         // still loading messages
         this.chathistory_request_count = 0;
 
-        Vue.observable(this);
-
         // Some non-enumerable properties (vues $watch won't cover these properties)
         def(this, 'state', state, false);
-        def(this, 'messageDict', messageDict, false);
+        def(this, 'messageDict', markRaw(messageDict), false);
 
-        let messagesObj = {
+        let messagesObj = markRaw({
             networkid: this.networkid,
             buffer: this.name,
             messages: [],
             messageIds: Object.create(null),
-        };
+        });
         this.messageDict.push(messagesObj);
         def(this, 'messagesObj', messagesObj, false);
 
         def(this, 'isMessageTrimming', true, true);
-        def(this, 'addMessageBatch', createMessageBatch(this), false);
-        def(this, 'addUserBatch', createUserBatch(this), false);
+
+        const self = reactive(this);
+
+        def(this, 'addMessageBatch', markRaw(createMessageBatch(self)), false);
+        def(this, 'addUserBatch', markRaw(createUserBatch(self)), false);
 
         // poll who to update away status if away-notify is not enabled
-        if (this.isChannel()) {
-            maybeStartWhoLoop(this);
+        if (self.isChannel()) {
+            maybeStartWhoLoop(self);
         }
 
         // When the network re-connects, we reset the chathistory request counter.
@@ -107,13 +108,15 @@ export default class BufferState {
             }
         }
 
-        const onNetworkConnectingBound = onNetworkConnecting.bind(this);
-        const onBufferCloseBound = onBufferClose.bind(this);
-        const onNetworkMotdBound = onNetworkMotd.bind(this);
+        const onNetworkConnectingBound = onNetworkConnecting.bind(self);
+        const onBufferCloseBound = onBufferClose.bind(self);
+        const onNetworkMotdBound = onNetworkMotd.bind(self);
 
         state.$on('network.connecting', onNetworkConnectingBound);
         state.$on('buffer.close', onBufferCloseBound);
         state.$on('irc.motd', onNetworkMotdBound);
+
+        return self;
     }
 
     get topic() {
@@ -183,6 +186,7 @@ export default class BufferState {
     clearMessages() {
         this.messagesObj.messages.splice(0, this.messagesObj.messages.length);
         this.messagesObj.messageIds = Object.create(null);
+        this.message_count++;
     }
 
     // Remove a block of messages between a time (server-time) range. Inclusive.
@@ -313,7 +317,7 @@ export default class BufferState {
 
     setting(name, val) {
         if (typeof val !== 'undefined') {
-            this.state.$set(this.settings, name, val);
+            this.settings[name] = val;
             return val;
         }
 
@@ -342,7 +346,7 @@ export default class BufferState {
 
     flag(name, val) {
         if (typeof val !== 'undefined') {
-            this.state.$set(this.flags, name, val);
+            this.flags[name] = val;
             return val;
         }
 
@@ -488,7 +492,7 @@ export default class BufferState {
         // would just be added again. Eg. user joins/parts during a flood
         _.pull(this.addUserBatch.queue(), userObj);
 
-        this.state.$delete(this.users, nick.toUpperCase());
+        delete this.users[nick.toUpperCase()];
 
         if (userObj) {
             delete userObj.buffers[this.id];
@@ -500,11 +504,11 @@ export default class BufferState {
         // would just be added again. Eg. user joins/parts during a flood
         this.addUserBatch && this.addUserBatch.queue().splice(0);
 
-        _.each(this.users, (userObj, nick) => {
+        _.each(this.users, (userObj) => {
             delete userObj.buffers[this.id];
         });
 
-        this.state.$set(this, 'users', {});
+        this.users = shallowReactive(Object.create(null));
     }
 
     addMessage(message) {
@@ -621,14 +625,14 @@ export default class BufferState {
  */
 function createUserBatch(bufferState) {
     let addSingleUser = (u) => {
-        bufferState.state.$set(bufferState.users, u.nick.toUpperCase(), u);
+        bufferState.users[u.nick.toUpperCase()] = u;
     };
     let addMultipleUsers = (users) => {
         let o = Object.assign(Object.create(null), bufferState.users);
         users.forEach((u) => {
             o[u.nick.toUpperCase()] = u;
         });
-        bufferState.users = o;
+        bufferState.users = shallowReactive(o);
     };
 
     return batchedAdd(addSingleUser, addMultipleUsers, 2);

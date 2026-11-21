@@ -1,6 +1,6 @@
 /** @module */
 
-import Vue from 'vue';
+import { reactive, shallowReactive, markRaw, isReactive } from 'vue';
 import { def } from './common';
 import * as IrcClient from '../IrcClient';
 
@@ -20,7 +20,7 @@ export default class NetworkState {
         this.is_znc = false;
         this.is_bnc = false;
         this.hidden = false;
-        this.channel_list = [];
+        this.channel_list = markRaw([]);
         this.channel_list_state = '';
         // The IRCd type as mentioned in the 002 numeric
         this.ircd = '';
@@ -50,27 +50,33 @@ export default class NetworkState {
         this.password = '';
         this.away = '';
 
-        Vue.observable(this);
-
         // Some non-enumerable properties (vues $watch won't cover these properties)
         def(this, 'appState', appState, false);
-        def(this, 'userDict', userDict, false);
-        def(this, 'bufferDict', bufferDict, false);
+        def(this, 'userDict', markRaw(userDict), false);
+        def(this, 'bufferDict', markRaw(bufferDict), false);
         def(this, 'frameworkClient', null, true);
 
-        def(this, 'users', Object.create(null), (newVal) => {
-            appState.$set(userDict.networks, this.id, newVal);
-        });
+        // Pending private messages awaiting whois operator check
+        def(this, 'pendingPms', markRaw([]), false);
 
-        // Pending prviate messages awaiting whois operator check
-        def(this, 'pendingPms', [], false);
+        userDict.networks[this.id] = shallowReactive(Object.create(null));
+        bufferDict.networks[this.id] = shallowReactive([]);
 
-        bufferDict.$set(bufferDict.networks, this.id, []);
+        const self = reactive(this);
+        return self;
+    }
+
+    get users() {
+        return this.userDict.networks[this.id];
+    }
+
+    set users(newVal) {
+        this.userDict.networks[this.id] = isReactive(newVal) ? newVal : shallowReactive(newVal);
     }
 
     get ircClient() {
         if (!this.frameworkClient) {
-            this.frameworkClient = IrcClient.create(this.appState, this);
+            this.frameworkClient = markRaw(IrcClient.create(this.appState, this));
         }
 
         return this.frameworkClient;
@@ -94,7 +100,7 @@ export default class NetworkState {
 
     setting(name, val) {
         if (typeof val !== 'undefined') {
-            this.appState.$set(this.settings, name, val);
+            this.settings[name] = val;
             return val;
         }
 
@@ -124,9 +130,9 @@ export default class NetworkState {
         this.appState.setActiveBuffer(this.id, this.serverBuffer().name);
         // Hacky, but the server buffer component listens for events to switch
         // between tabs
-        setImmediate(() => {
+        setTimeout(() => {
             this.appState.$emit('server.tab.show', tabName || 'settings');
-        });
+        }, 0);
     }
 
     /**

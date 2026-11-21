@@ -3,6 +3,7 @@
 import _ from 'lodash';
 import strftime from 'strftime';
 import Irc from 'irc-framework';
+import { markRaw } from 'vue';
 import * as TextFormatting from '@/helpers/TextFormatting';
 import typingMiddleware from './TypingMiddleware';
 import chathistoryMiddleware from './ChathistoryMiddleware';
@@ -144,6 +145,7 @@ function clientMiddleware(state, network) {
     // eslint-disable-next-line
     let numConnects = 0;
     let isRegistered = false;
+    let channelListCache = null;
 
     return function middlewareFn(client, rawEvents, parsedEvents) {
         parsedEvents.use(parsedEventsHandler);
@@ -540,7 +542,7 @@ function clientMiddleware(state, network) {
             if (event.nick === client.user.nick) {
                 network.buffers.forEach((b) => {
                     if ((b.flags.redirect_to || '').toLowerCase() === event.channel.toLowerCase()) {
-                        state.$delete(b.flags, 'redirect_to');
+                        delete b.flags.redirect_to;
                         b.rename(event.channel);
                     }
                 });
@@ -873,22 +875,22 @@ function clientMiddleware(state, network) {
         }
 
         if (command === 'channel list start') {
-            network.channel_list_cache = [];
+            channelListCache = [];
             network.channel_list_state = 'updating';
         }
         if (command === 'channel list') {
             network.channel_list_state = 'updating';
             // Filter private channels from the channel list
             let filteredEvent = _.filter(event, (o) => o.channel !== '*');
-            // Store the channels in channel_list_cache before moving it all to
+            // Store the channels in channelListCache before moving it all to
             // channel_list at the end. This gives a huge performance boost since
             // it doesn't need to be all reactive for every update
-            network.channel_list_cache = (network.channel_list_cache || []).concat(filteredEvent);
+            channelListCache = (channelListCache || []).concat(filteredEvent);
         }
         if (command === 'channel list end') {
-            network.channel_list = network.channel_list_cache || [];
+            network.channel_list = markRaw(channelListCache || []);
             network.channel_list_state = 'updated';
-            delete network.channel_list_cache;
+            channelListCache = null;
         }
 
         if (command === 'motd') {
@@ -1027,16 +1029,16 @@ function clientMiddleware(state, network) {
 
                     const paramName = key.substr(4);
                     switch (paramName) {
-                    case 'gecos':
-                        user.realname = val;
-                        break;
-                    case 'ident':
-                        user.username = val;
-                        break;
-                    case 'hostname':
-                        user.host = val;
-                        break;
-                    default:
+                        case 'gecos':
+                            user.realname = val;
+                            break;
+                        case 'ident':
+                            user.username = val;
+                            break;
+                        case 'hostname':
+                            user.host = val;
+                            break;
+                        default:
                     }
                 });
             }
@@ -1056,9 +1058,9 @@ function clientMiddleware(state, network) {
                     let modeChar = mode.mode.substr(1);
 
                     if (adding) {
-                        state.$set(buffer.modes, modeChar, mode.param);
+                        buffer.modes[modeChar] = mode.param;
                     } else if (!adding) {
-                        state.$delete(buffer.modes, modeChar);
+                        delete buffer.modes[modeChar];
                     }
 
                     modeStrs.push(mode.mode + (mode.param ? ' ' + mode.param : ''));
@@ -1130,9 +1132,9 @@ function clientMiddleware(state, network) {
                         let modeChar = mode.mode.substr(1);
 
                         if (adding) {
-                            state.$set(buffer.modes, modeChar, mode.param);
+                            buffer.modes[modeChar] = mode.param;
                         } else if (!adding) {
-                            state.$delete(buffer.modes, modeChar);
+                            delete buffer.modes[modeChar];
                         }
 
                         modeStrs[mode.mode].push({ target: buffer.name, param: mode.param });

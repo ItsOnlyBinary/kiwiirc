@@ -1,6 +1,6 @@
 /** @module */
 
-import Vue from 'vue';
+import { reactive, shallowReactive, markRaw } from 'vue';
 import ipRegex from 'ip-regex';
 import getState from '@/libs/state';
 import * as IrcdDiffs from '@/helpers/IrcdDiffs';
@@ -22,7 +22,7 @@ export default class UserState {
         this.away = user.away || '';
         this.colour = user.colour || '';
         this.account = user.account || '';
-        this.buffers = Object.create(null);
+        this.buffers = shallowReactive(Object.create(null));
         this.hasWhois = false;
         this.hasWhoFlags = false;
         this.typingState = Object.create(null);
@@ -30,13 +30,11 @@ export default class UserState {
 
         this.avatarCache = null;
 
-        Vue.observable(this);
-
         def(this, 'state', state, false);
 
         // Whois details are non-enumerable properties (vues $watch won't cover these properties)
         // watch hasWhois to know when this data is populated
-        def(this, 'whois', {
+        def(this, 'whois', markRaw({
             actual_ip: '',
             actual_username: '',
             actual_hostname: '',
@@ -52,16 +50,18 @@ export default class UserState {
             registered_nick: '',
             secure: '',
             special: '',
-        }, true);
+        }), true);
 
         // Who flags are non-enumerable properties (vues $watch won't cover these properties)
         // watch hasWhoFlags to know when this data is populated
-        def(this, 'whoFlags', {
+        def(this, 'whoFlags', markRaw({
             bot: null,
             operator: null,
             registered: null,
             secure: null,
-        }, true);
+        }), true);
+
+        return reactive(this);
     }
 
     get avatar() {
@@ -147,7 +147,7 @@ export default class UserState {
 
         let typing = this.typingState[target];
         if (!typing) {
-            Vue.set(this.typingState, target, { started: 0, status: '' });
+            this.typingState[target] = { started: 0, status: '' };
             typing = this.typingState[target];
         }
 
@@ -157,7 +157,7 @@ export default class UserState {
         }
 
         if (status === 'done') {
-            Vue.delete(this.typingState, target);
+            delete this.typingState[target];
             return null;
         }
 

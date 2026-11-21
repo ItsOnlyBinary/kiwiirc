@@ -1,7 +1,7 @@
 'kiwi public';
 
 import _ from 'lodash';
-import Vue from 'vue';
+import { reactive } from 'vue';
 
 import Logger from '@/libs/Logger';
 
@@ -20,13 +20,15 @@ export default class ThemeManager {
         this.currentElement = null;
         this.loadingElement = null;
 
-        Vue.observable(this);
+        const self = reactive(this);
 
-        const initialTheme = this.findTheme(argTheme)
-            || this.findTheme(state.setting('theme'))
-            || this.availableThemes()[0];
+        const initialTheme = self.findTheme(argTheme)
+            || self.findTheme(state.setting('theme'))
+            || self.availableThemes()[0];
 
-        this.setTheme(initialTheme);
+        self.setTheme(initialTheme);
+
+        return self;
     }
 
     static themeUrl(theme) {

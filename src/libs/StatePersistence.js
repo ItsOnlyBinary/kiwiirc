@@ -1,6 +1,7 @@
 'kiwi public';
 
 import _ from 'lodash';
+import { markRaw } from 'vue';
 
 export default class StatePersistence {
     constructor(storageKey, state, storage, logger) {
@@ -11,8 +12,10 @@ export default class StatePersistence {
         this.isPersisting = false;
         this.includeBuffers = true;
         this.watcher = null;
+        this.watchers = [];
+        this.debouncedSaveState = null;
 
-        this.state.persistence = this;
+        this.state.persistence = markRaw(this);
     }
 
     async loadStateIfExists() {
@@ -32,16 +35,26 @@ export default class StatePersistence {
     }
 
     stopWatchingState() {
-        if (this.watcher) {
-            this.watcher();
-            this.watcher = null;
+        this.watchers.forEach((unwatch) => {
+            if (typeof unwatch === 'function') {
+                unwatch();
+            }
+        });
+        this.watchers = [];
+        this.watcher = null;
+        if (this.debouncedSaveState) {
+            this.debouncedSaveState.cancel();
+            this.debouncedSaveState = null;
         }
+        this.isPersisting = false;
     }
 
     watchStateForChanges() {
         if (!this.storageKey) {
             return;
         }
+
+        this.stopWatchingState();
 
         // Throttle saving the state into storage so we don't thrash the disk
         let debouncedSaveState = _.debounce(() => {
@@ -51,13 +64,14 @@ export default class StatePersistence {
 
             this.storage.set(this.storageKey, this.state.exportState(this.includeBuffers));
         }, 1000);
+        this.debouncedSaveState = debouncedSaveState;
 
-        this.state.$watch('networks', debouncedSaveState, { deep: true });
-        this.state.$watch('user_settings', debouncedSaveState, { deep: true });
+        const unwatchNetworks = this.state.$watch('networks', debouncedSaveState, { deep: true });
+        const unwatchUserSettings = this.state.$watch('user_settings', debouncedSaveState, { deep: true });
 
         // We need to touch each property of each buffer for that we want to save our state on.
         // If any of the properties change then the $watch()er will call debouncedSaveState()
-        this.watcher = this.state.$watch(() => {
+        const unwatchBuffers = this.state.$watch(() => {
             let watchVals = [];
 
             this.state.networks.forEach((network) => {
@@ -80,6 +94,8 @@ export default class StatePersistence {
             return JSON.stringify(watchVals);
         }, debouncedSaveState);
 
+        this.watcher = unwatchBuffers;
+        this.watchers = [unwatchNetworks, unwatchUserSettings, unwatchBuffers];
         this.isPersisting = true;
     }
 

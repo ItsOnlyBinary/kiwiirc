@@ -8,9 +8,17 @@ module.exports = {
         fixable: null,
         schema: [],
     },
-    create: function (context) {
-        return context.parserServices.defineTemplateBodyVisitor({
+    create(context) {
+        const parserServices = context.sourceCode?.parserServices || context.parserServices;
+        if (!parserServices?.defineTemplateBodyVisitor) {
+            return {};
+        }
+
+        return parserServices.defineTemplateBodyVisitor({
             "VAttribute[key.name='class']"(node) {
+                if (!node.value || !node.value.value) {
+                    return;
+                }
                 let classes = node.value.value.split(' ');
                 classes.forEach((c) => {
                     // Ignore empty and fontawesome classes

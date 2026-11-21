@@ -22,9 +22,6 @@ module.exports = {
     configureWebpack: {
         resolve: {
             extensions: ['.js', '.vue', '.json'],
-            alias: {
-                vue$: 'vue/dist/vue.common.js',
-            },
             fallback: {
                 stream: require.resolve('stream-browserify'),
             },
@@ -50,6 +47,9 @@ module.exports = {
             new DefinePlugin({
                 __VERSION__: JSON.stringify(pkg.version),
                 __COMMITHASH__: JSON.stringify(getCommitHash()),
+                __VUE_OPTIONS_API__: JSON.stringify(true),
+                __VUE_PROD_DEVTOOLS__: JSON.stringify(false),
+                __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: JSON.stringify(false),
             }),
             new ProvidePlugin({
                 Buffer: ['buffer', 'Buffer'],
@@ -84,12 +84,6 @@ module.exports = {
         config.resolveLoader.modules.add(path.resolve(__dirname, 'build/webpack/'));
 
         // add exports-loader for GobalApi
-        const vueRule = config.module.rule('vue');
-        const vueOptions = vueRule.uses.get('vue-loader').get('options');
-        vueRule.uses.clear();
-        vueRule.use('exports-loader').loader('exports-loader');
-        vueRule.use('vue-loader').loader('vue-loader').options(vueOptions);
-
         const jsRule = config.module.rule('js');
         jsRule.uses.clear();
         jsRule.use('exports-loader').loader('exports-loader');
@@ -104,14 +98,6 @@ module.exports = {
 
         // Remove the old 'app' entry
         config.entryPoints.delete('app');
-
-        // IE11 required by the webpack runtime for async import().
-        // babel polyfills don't help us here
-        config.entry('app').add('core-js/features/promise');
-
-        // IE11 play nice with vue-virtual-scroller
-        config.entry('app').add('core-js/features/array/virtual/find-index');
-        config.entry('app').add('core-js/features/array/virtual/includes');
 
         // Kiwiirc main entry point
         config.entry('app').add('./src/main.js');

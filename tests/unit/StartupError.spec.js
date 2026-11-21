@@ -1,20 +1,16 @@
-import Vue from 'vue';
+import { mount } from '@vue/test-utils';
 import StartupError from '@/components/StartupError';
-
-Vue.mixin({
-    computed: {
-        $t() {
-            return (key, options) => key;
-        },
-    },
-});
 
 describe('StartupError.vue', () => {
     it('should render correct contents', () => {
-        const vm = new Vue({
-            el: document.createElement('div'),
-            render: (h) => h(StartupError, { props: { error: 'some error' } }),
+        const wrapper = mount(StartupError, {
+            props: { error: 'some error' },
+            global: {
+                mocks: {
+                    $t: (key) => key,
+                },
+            },
         });
-        expect(vm.$el.querySelector('span.kiwi-error-text').textContent).toEqual('some error');
+        expect(wrapper.find('span.kiwi-error-text').text()).toEqual('some error');
     });
 });

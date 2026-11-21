@@ -87,6 +87,7 @@ module.exports = [
     {
         files: [
             'build/**/*.js',
+            'tests/__mocks__/**/*.js',
             'vue.config.js',
             'babel.config.js',
             'jest.config.js',

@@ -26,11 +26,11 @@
                 :is="plugin.component"
                 v-for="plugin in pluginUiInfoElements"
                 :key="plugin.id"
+                v-bind="plugin.props"
                 :plugin-props="{
                     user,
                     userbox: self,
                 }"
-                v-bind="plugin.props"
                 :network="network"
                 :buffer="buffer"
                 :user="user"
@@ -57,11 +57,11 @@
                     :is="plugin.component"
                     v-for="plugin in pluginUiButtonElements"
                     :key="plugin.id"
+                    v-bind="plugin.props"
                     :plugin-props="{
                         user,
                         userbox: self,
                     }"
-                    v-bind="plugin.props"
                     :network="network"
                     :buffer="buffer"
                     :user="user"
@@ -90,11 +90,11 @@
                     :is="plugin.component"
                     v-for="plugin in pluginUiWhoisElements"
                     :key="plugin.id"
+                    v-bind="plugin.props"
                     :plugin-props="{
                         user,
                         userbox: self,
                     }"
-                    v-bind="plugin.props"
                     :network="network"
                     :buffer="buffer"
                     :user="user"
@@ -228,7 +228,6 @@ export default {
     props: ['network', 'buffer', 'user', 'sidebarState'],
     data() {
         return {
-            self: this,
             whoisRequested: false,
             whoisLoading: false,
             inviteChan: '',
@@ -238,6 +237,9 @@ export default {
         };
     },
     computed: {
+        self() {
+            return this;
+        },
         // Channel modes differ on some IRCds so get them from the network options
         availableChannelModes() {
             let availableModes = [];

@@ -30,11 +30,11 @@
                     :is="plugin.component"
                     v-for="plugin in pluginUiSections"
                     :key="plugin.id"
+                    v-bind="plugin.props"
                     :plugin-props="{
                         buffer,
                         message,
                     }"
-                    v-bind="plugin.props"
                     :buffer="buffer"
                     :message="message"
                     class="u-link kiwi-messageinfo-button kiwi-messageinfo-plugin"

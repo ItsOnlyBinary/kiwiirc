@@ -26,8 +26,8 @@
             <component
                 :is="component"
                 v-else-if="component"
-                :component-props="componentProps"
                 v-bind="componentProps"
+                :component-props="componentProps"
                 @close="$emit('close')"
                 @setHeight="setHeight"
                 @setMaxHeight="setMaxHeight"
@@ -56,6 +56,7 @@ export default {
         UrlEmbed,
     },
     props: ['url', 'component', 'componentProps', 'isIframe', 'showPin'],
+    emits: ['pin', 'close'],
     data() {
         return {
             debouncedUpdateEmbed: null,

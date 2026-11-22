@@ -126,11 +126,11 @@
                             :is="plugin.component"
                             v-for="plugin in pluginUiElements"
                             :key="plugin.id"
+                            v-bind="plugin.props"
                             :plugin-props="{
                                 buffer,
                                 controlinput: self,
                             }"
-                            v-bind="plugin.props"
                             :network="network"
                             :buffer="buffer"
                             class="kiwi-controlinput-button"
@@ -149,6 +149,7 @@
 <script>
 'kiwi public';
 
+import { markRaw } from 'vue';
 import _ from 'lodash';
 
 import * as Misc from '@/helpers/Misc';
@@ -175,7 +176,6 @@ export default {
     props: ['network', 'buffer', 'sidebarState'],
     data() {
         return {
-            self: this,
             selfuser_open: false,
             autocomplete_open: false,
             autocomplete_items: [],
@@ -198,6 +198,9 @@ export default {
         };
     },
     computed: {
+        self() {
+            return this;
+        },
         currentNick() {
             let activeNetwork = this.$state.getActiveNetwork();
             return activeNetwork ?
@@ -399,9 +402,9 @@ export default {
             } else {
                 this.active_tool_props = {
                     buffer: this.buffer,
-                    ircinput: this.$refs.input,
+                    ircinput: this.$refs.input ? markRaw(this.$refs.input) : null,
                 };
-                this.active_tool = tool;
+                this.active_tool = markRaw(tool);
             }
         },
         toggleBold() {
@@ -934,14 +937,14 @@ export default {
     overflow: hidden;
 }
 
-.kiwi-selfuser-trans-enter,
+.kiwi-selfuser-trans-enter-from,
 .kiwi-selfuser-trans-leave-to {
     opacity: 0;
     height: 0;
 }
 
 .kiwi-selfuser-trans-enter-to,
-.kiwi-selfuser-trans-leave {
+.kiwi-selfuser-trans-leave-from {
     opacity: 1;
 }
 
@@ -1025,13 +1028,13 @@ export default {
     }
 }
 
-.kiwi-plugin-ui-trans-enter,
+.kiwi-plugin-ui-trans-enter-from,
 .kiwi-plugin-ui-trans-leave-to {
     right: -100%;
 }
 
 .kiwi-plugin-ui-trans-enter-to,
-.kiwi-plugin-ui-trans-leave {
+.kiwi-plugin-ui-trans-leave-from {
     right: 0;
 }
 

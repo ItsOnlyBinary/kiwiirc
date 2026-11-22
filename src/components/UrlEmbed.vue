@@ -23,9 +23,9 @@ let embedlyTagIncluded = false;
 
 export default {
     props: ['url', 'showPin', 'iframeSandboxOptions'],
+    emits: ['close', 'setHeight', 'setMaxHeight'],
     data() {
         return {
-            embedlyObject: null,
             waitTimer: 0,
             waitCount: 0,
         };
@@ -49,9 +49,10 @@ export default {
         },
     },
     created() {
+        this.embedlyObject = null;
         this.updateEmbed();
     },
-    beforeDestroy() {
+    beforeUnmount() {
         this.cleanEmbed();
     },
     methods: {

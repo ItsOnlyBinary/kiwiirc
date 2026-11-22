@@ -1,30 +1,30 @@
 <template>
     <div class="kiwi-autocomplete kiwi-theme-bg">
         <div
-            v-for="item in filteredAndLimitedItems"
-            :key="item.type + item.text"
+            v-for="entry in filteredAndLimitedItems"
+            :key="entry.item.type + entry.item.text"
             :class="[
                 'kiwi-autocomplete-item',
-                `kiwi-autocomplete-type--${item.type ? item.type : 'default'}`,
-                { 'kiwi-autocomplete-item--selected': item.idx === selected_idx },
+                `kiwi-autocomplete-type--${entry.item.type ? entry.item.type : 'default'}`,
+                { 'kiwi-autocomplete-item--selected': entry.idx === selected_idx },
             ]"
             @mousedown.prevent
-            @click="handleClick(item)"
+            @click="handleClick(entry)"
         >
-            <span class="kiwi-autocomplete-item-value">{{ item.text }}</span>
+            <span class="kiwi-autocomplete-item-value">{{ entry.item.text }}</span>
             <span
-                v-if="item.type === 'command'"
+                v-if="entry.item.type === 'command'"
                 class="u-link kiwi-autocomplete-item-details"
-            >{{ item.description }}</span>
+            >{{ entry.item.description }}</span>
             <span
-                v-else-if="item.type === 'user'"
+                v-else-if="entry.item.type === 'user'"
                 class="u-link kiwi-autocomplete-item-details"
-                @click.stop="openQuery(item.text)"
+                @click.stop="openQuery(entry.item.text)"
             >{{ $t('send_message') }}</span>
             <span
-                v-else-if="item.type === 'channel'"
+                v-else-if="entry.item.type === 'channel'"
                 class="kiwi-autocomplete-item-details"
-            ><i class="fa fa-user" aria-hidden="true" />{{ item.count }}</span>
+            ><i class="fa fa-user" aria-hidden="true" />{{ entry.item.count }}</span>
         </div>
     </div>
 </template>
@@ -36,6 +36,7 @@ import * as Misc from '@/helpers/Misc';
 
 export default {
     props: ['filter', 'buffer', 'items', 'itemsPerPage'],
+    emits: ['click', 'temp', 'selected', 'cancel'],
     data() {
         return {
             // items: [
@@ -77,40 +78,37 @@ export default {
             }).sort(Misc.strCompare);
         },
         filteredAndLimitedItems() {
-            return this.filteredItems.filter((item, itemIdx, items) => {
-                let numItems = items.length - 1;
-                let idxFrom = this.selected_idx - this.itemLimits.backward;
-                let idxTo = this.selected_idx + this.itemLimits.forward;
-                let isInRange = false;
+            const items = this.filteredItems;
+            const numItems = items.length - 1;
+            let idxFrom = this.selected_idx - this.itemLimits.backward;
+            let idxTo = this.selected_idx + this.itemLimits.forward;
 
-                // Adjust the number of items before and after the selected item
-                // when we reach either end of the list.
-                // If we don't do this then this:
-                // * Item 1
-                // * item 2
-                // * Item 3
-                // * Item 4
-                // * Item 5 < selected
-                // Can turn into this:
-                // * Item 4
-                // * Item 5 < selected
-                if (idxFrom < 0) {
-                    idxTo += -idxFrom;
-                    idxFrom = 0;
-                } else if (idxTo > numItems) {
-                    idxFrom -= (idxTo - numItems);
-                    idxTo = numItems;
-                }
+            // Adjust the number of items before and after the selected item
+            // when we reach either end of the list.
+            // If we don't do this then this:
+            // * Item 1
+            // * item 2
+            // * Item 3
+            // * Item 4
+            // * Item 5 < selected
+            // Can turn into this:
+            // * Item 4
+            // * Item 5 < selected
+            if (idxFrom < 0) {
+                idxTo += -idxFrom;
+                idxFrom = 0;
+            } else if (idxTo > numItems) {
+                idxFrom -= (idxTo - numItems);
+                idxTo = numItems;
+            }
 
+            const entries = [];
+            items.forEach((item, itemIdx) => {
                 if (itemIdx >= idxFrom && itemIdx <= idxTo) {
-                    isInRange = true;
+                    entries.push({ item, idx: itemIdx });
                 }
-
-                // Keep track of the pre-limited index for item selection
-                item.idx = itemIdx;
-
-                return isInRange;
             });
+            return entries;
         },
         selectedItem() {
             let item = this.filteredItems[this.selected_idx];
@@ -224,8 +222,10 @@ export default {
 
             return handled;
         },
-        handleClick(item) {
-            this.selected_idx = item.idx;
+        handleClick(entry) {
+            const item = entry.item || entry;
+            const idx = typeof entry.idx === 'number' ? entry.idx : this.filteredItems.indexOf(item);
+            this.selected_idx = idx;
             this.selectCurrentItem();
             this.$emit('click', item.value || item.text, item);
         },

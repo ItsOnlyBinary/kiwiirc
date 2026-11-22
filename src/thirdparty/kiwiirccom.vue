@@ -47,6 +47,7 @@
 <script>
 'kiwi public';
 
+import { markRaw } from 'vue';
 import * as TextFormatting from '@/helpers/TextFormatting';
 import getState from '@/libs/state';
 import aboutContent from './about.html';
@@ -54,6 +55,7 @@ import aboutContent from './about.html';
 let firstRun = true;
 
 const ctor = {
+    emits: ['start'],
     data: function data() {
         return {
             about_open: false,
@@ -79,7 +81,7 @@ const ctor = {
         async init() {
             this.$state.persistence.watchStateForChanges();
             this.$emit('start', {
-                fallbackComponent: this.constructor,
+                fallbackComponent: markRaw(this.$?.type || ctor),
             });
         },
     },

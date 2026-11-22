@@ -1,9 +1,8 @@
-<template functional>
+<template>
     <span
-        v-if="props.user && $options.m.status(props) !== ''"
+        v-if="user && status() !== ''"
         :class="{
-            'kiwi-typingstatusindicator--paused': $options.m.status(props) === 'paused',
-            [data.staticClass]: true,
+            'kiwi-typingstatusindicator--paused': status() === 'paused',
         }"
         class="kiwi-typingstatusindicator kiwi-typing"
     />
@@ -12,23 +11,19 @@
 <script>
 'kiwi public';
 
-const methods = {
-    props: {},
-    status(props) {
-        // let props = this.props;
-        if (!props.user || !props.buffer) {
-            return '';
-        }
-
-        return props.user.typingStatus(props.buffer.name).status;
-    },
-};
-
 export default {
     props: {
         user: Object,
         buffer: Object,
     },
-    m: methods,
+    methods: {
+        status() {
+            if (!this.user || !this.buffer) {
+                return '';
+            }
+
+            return this.user.typingStatus(this.buffer.name).status;
+        },
+    },
 };
 </script>

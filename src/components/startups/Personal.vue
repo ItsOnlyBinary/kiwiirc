@@ -60,6 +60,7 @@
 <script>
 'kiwi public';
 
+import { markRaw } from 'vue';
 import * as TextFormatting from '@/helpers/TextFormatting';
 import * as Misc from '@/helpers/Misc';
 import BouncerProvider from '@/libs/BouncerProvider';
@@ -67,7 +68,8 @@ import IPC from '@/libs/IPC';
 
 let firstRun = true;
 
-export default {
+const Personal = {
+    emits: ['start'],
     data: function data() {
         return {
             hasOtherTab: false,
@@ -202,7 +204,7 @@ export default {
             network.showServerBuffer('settings');
 
             this.$emit('start', {
-                fallbackComponent: this.constructor,
+                fallbackComponent: markRaw(this.$?.type || Personal),
             });
         },
         parseFragment() {
@@ -266,11 +268,13 @@ export default {
             }
 
             this.$emit('start', {
-                fallbackComponent: this.constructor,
+                fallbackComponent: markRaw(this.$?.type || Personal),
             });
         },
     },
 };
+
+export default Personal;
 </script>
 
 <style>

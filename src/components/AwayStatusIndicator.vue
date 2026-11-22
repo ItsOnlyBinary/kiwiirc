@@ -1,14 +1,13 @@
-<template functional>
+<template>
     <span
-        v-if="$options.m.shouldShowStatus(props)"
+        v-if="shouldShowStatus()"
         :class="{
-            'kiwi-awaystatusindicator--offline': !props.user || props.user.isOffline(),
-            'kiwi-awaystatusindicator--away': props.user && props.user.isAway(),
-            'kiwi-awaystatusindicator--self': $options.m.isUserSelf(props),
-            [data.staticClass]: !!data.staticClass,
+            'kiwi-awaystatusindicator--offline': !user || user.isOffline(),
+            'kiwi-awaystatusindicator--away': user && user.isAway(),
+            'kiwi-awaystatusindicator--self': isUserSelf(),
         }"
         class="kiwi-awaystatusindicator"
-        @click="$options.m.toggleSelfAway(props)"
+        @click="toggleSelfAway"
     />
 </template>
 
@@ -17,45 +16,42 @@
 
 import getState from '@/libs/state';
 
-const methods = {
-    props: {},
-    toggleSelfAway(props) {
-        // let props = this.props;
-        if (props.isUserSelf) {
-            let val = props.user.isAway();
-            props.network.ircClient.raw('AWAY', val ? '' : 'Currently away');
-        }
-    },
-    isUserSelf(props) {
-        // let props = this.props;
-        if (props.toggle === false) {
-            return false;
-        }
-        let user = getState().getUser(props.network.id, props.network.nick);
-        return props.user === user;
-    },
-    shouldShowStatus(props) {
-        // let props = this.props;
-        if (!getState().setting('showAwayStatusIndicators')) {
-            return false;
-        }
-
-        if (props.network.state !== 'connected') {
-            return false;
-        }
-
-        let awayNotifyEnabled = props.network.ircClient.network.cap.isEnabled('away-notify');
-        return getState().setting('buffers.who_loop') || awayNotifyEnabled;
-    },
-};
-
 export default {
     props: {
         network: Object,
         user: Object,
-        toggle: Boolean,
+        toggle: {
+            type: Boolean,
+            default: true,
+        },
     },
-    m: methods,
+    methods: {
+        toggleSelfAway() {
+            if (this.isUserSelf()) {
+                let val = this.user.isAway();
+                this.network.ircClient.raw('AWAY', val ? '' : 'Currently away');
+            }
+        },
+        isUserSelf() {
+            if (this.toggle === false) {
+                return false;
+            }
+            let user = getState().getUser(this.network.id, this.network.nick);
+            return this.user === user;
+        },
+        shouldShowStatus() {
+            if (!getState().setting('showAwayStatusIndicators')) {
+                return false;
+            }
+
+            if (this.network.state !== 'connected') {
+                return false;
+            }
+
+            let awayNotifyEnabled = this.network.ircClient.network.cap.isEnabled('away-notify');
+            return getState().setting('buffers.who_loop') || awayNotifyEnabled;
+        },
+    },
 };
 </script>
 

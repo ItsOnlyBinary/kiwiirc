@@ -20,10 +20,10 @@
                 :is="plugin.component"
                 v-for="plugin in pluginUiElements"
                 :key="plugin.id"
+                v-bind="plugin.props"
                 :plugin-props="{
                     statebrowser: self,
                 }"
-                v-bind="plugin.props"
                 :networks="networks"
                 :sidebar-state="sidebarState"
                 class="kiwi-statebrowser-tool"
@@ -69,7 +69,6 @@ export default {
     props: ['networks', 'sidebarState'],
     data() {
         return {
-            self: this,
             pluginUiElements: GlobalApi.singleton().stateBrowserPlugins,
             activePrompt: {
                 type: undefined,
@@ -78,6 +77,9 @@ export default {
         };
     },
     computed: {
+        self() {
+            return this;
+        },
         getNetwork() {
             return this.$state.getActiveNetwork();
         },

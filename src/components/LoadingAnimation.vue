@@ -17,9 +17,6 @@
 export default {
     data() {
         return {
-            logo: '',
-            c: '',
-            x: '',
             Y: [],
             t: 0,
             fontSize: 72,
@@ -28,6 +25,11 @@ export default {
             animationFrame: null,
             destroying: false,
         };
+    },
+    created() {
+        this.logo = null;
+        this.c = null;
+        this.x = null;
     },
     mounted() {
         this.logo = this.$refs['kiwi-loading-logo'];
@@ -49,7 +51,7 @@ export default {
             this.draw();
         };
     },
-    beforeDestroy() {
+    beforeUnmount() {
         this.destroying = true;
         cancelAnimationFrame(this.animationFrame);
     },

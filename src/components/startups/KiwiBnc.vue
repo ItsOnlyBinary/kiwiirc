@@ -41,6 +41,7 @@ export default {
     components: {
         StartupLayout,
     },
+    emits: ['start'],
     data: function data() {
         return {
             loading: false,
@@ -184,9 +185,10 @@ export default {
         },
 
         monitorNetworkChanges: function monitorNetworkChanges(bncNet, bncNetworks) {
+            const state = this.$state;
             let existingNets = Object.create(null);
-            function rememberNetworks() {
-                this.$state.networks.forEach((network) => {
+            const rememberNetworks = () => {
+                state.networks.forEach((network) => {
                     if (!network.connection.bncname) {
                         return;
                     }
@@ -201,12 +203,12 @@ export default {
                         username: network.username,
                     };
                 });
-            }
+            };
 
             rememberNetworks();
 
             let saveState = (newVal) => {
-                this.$state.networks.forEach((network) => {
+                state.networks.forEach((network) => {
                     // Only deal with BNC networks
                     if (network.name === 'bnccontrol') {
                         return;
@@ -258,11 +260,11 @@ export default {
 
             let debouncedSaveState = _.debounce(saveState, 2000);
 
-            this.$state.$watch('networks', debouncedSaveState, { deep: true });
+            state.$watch('networks', debouncedSaveState, { deep: true });
 
             // Just before we connect to a network, make sure the BNC is sabed and connected to
             // it or at least trying to connect.
-            this.$state.$on('network.connecting', (event) => {
+            state.$on('network.connecting', (event) => {
                 saveState();
 
                 let netName = event.network.connection.bncname;
@@ -274,11 +276,11 @@ export default {
 
             // Very hacky until we have network name renaming on the bnc. When a new network
             // is added, change the name to the next available network name.
-            this.$state.$on('network.new', (event) => {
+            state.$on('network.new', (event) => {
                 let currentNum = 1;
                 let existingNet = true;
                 while (existingNet) {
-                    existingNet = _.find(this.$state.networks, { name: 'Network' + currentNum });
+                    existingNet = _.find(state.networks, { name: 'Network' + currentNum });
                     if (!existingNet) {
                         event.network.name = 'Network' + currentNum;
                     }
@@ -287,11 +289,11 @@ export default {
                 }
             });
 
-            this.$state.$on('network.removed', (event) => {
+            state.$on('network.removed', (event) => {
                 bncNet.ircClient.bnc.removeNetwork(event.network.connection.bncname);
             });
 
-            this.$state.$on('buffer.close', (event) => {
+            state.$on('buffer.close', (event) => {
                 let buffer = event.buffer;
                 let network = event.buffer.getNetwork();
                 let bncName = network.connection.bncname;

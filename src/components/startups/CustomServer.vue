@@ -130,6 +130,7 @@ export default {
         StartupLayout,
         ServerSelector,
     },
+    emits: ['start'],
     data() {
         return {
             nick: '',

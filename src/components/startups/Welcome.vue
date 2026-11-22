@@ -109,6 +109,7 @@ export default {
         Captcha,
         StartupLayout,
     },
+    emits: ['start'],
     data() {
         return {
             connectErrors: [],

@@ -64,6 +64,7 @@
 <script>
 'kiwi public';
 
+import { markRaw } from 'vue';
 import '@/res/globalStyle.css';
 import Tinycon from 'tinycon';
 
@@ -141,12 +142,15 @@ export default {
     mounted() {
         this.trackWindowDimensions();
     },
+    beforeUnmount() {
+        this.sidebarState.destroy();
+    },
     methods: {
         // Triggered by a startup screen event
         startUp(opts) {
             log('startUp()');
             if (opts && opts.fallbackComponent) {
-                this.fallbackComponent = opts.fallbackComponent;
+                this.fallbackComponent = markRaw(opts.fallbackComponent);
             }
             if (opts && opts.fallbackComponentProps) {
                 this.fallbackComponentProps = opts.fallbackComponentProps;
@@ -177,7 +181,7 @@ export default {
                 this.activeComponent = null;
                 if (component) {
                     this.activeComponentProps = props;
-                    this.activeComponent = component;
+                    this.activeComponent = markRaw(component);
                 }
             });
             this.listen(this.$state, 'active.component.toggle', (component, props) => {
@@ -185,7 +189,7 @@ export default {
                     this.activeComponent = null;
                 } else if (component) {
                     this.activeComponentProps = props;
-                    this.activeComponent = component;
+                    this.activeComponent = markRaw(component);
                 }
             });
         },
@@ -217,7 +221,7 @@ export default {
                 }
 
                 this.mediaviewerUrl = opts.url;
-                this.mediaviewerComponent = opts.component;
+                this.mediaviewerComponent = opts.component ? markRaw(opts.component) : null;
                 this.mediaviewerComponentProps = opts.componentProps;
                 this.mediaviewerIframe = opts.iframe;
                 this.mediaviewerOpen = true;

@@ -110,9 +110,10 @@ export default {
         },
         connection: {
             type: Object,
-            default: () => {},
+            default: () => ({}),
         },
     },
+    emits: ['selected'],
     data() {
         return {
             presetNetworks: [],
@@ -275,7 +276,7 @@ export default {
                 }
                 servers.push(conn);
             });
-            this.$set(this, 'presetNetworks', servers);
+            this.presetNetworks = servers;
         },
     },
 };

@@ -100,11 +100,11 @@
             </h4>
             <component
                 :is="plugin.component"
+                v-bind="plugin.props"
                 :plugin-props="{
                     buffer,
                     aboutbuffer: self,
                 }"
-                v-bind="plugin.props"
                 :network="network"
                 :buffer="buffer"
                 :sidebar-state="sidebarState"
@@ -128,13 +128,15 @@ export default {
     props: ['network', 'buffer', 'sidebarState'],
     data() {
         return {
-            self: this,
             pluginUiSections: GlobalApi.singleton().aboutBufferPlugins,
             closedSections: {},
             inviteNick: '',
         };
     },
     computed: {
+        self() {
+            return this;
+        },
         b() {
             return this.buffer || {};
         },
@@ -168,7 +170,7 @@ export default {
     },
     methods: {
         toggleSection(section) {
-            this.$set(this.closedSections, section, !this.closedSections[section]);
+            this.closedSections[section] = !this.closedSections[section];
         },
         inviteUser() {
             if (!this.inviteNick) {

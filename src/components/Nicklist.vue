@@ -56,12 +56,14 @@ export default {
     props: ['network', 'buffer', 'sidebarState'],
     data() {
         return {
-            self: this,
             userFilter: '',
             userFilterVisible: false,
         };
     },
     computed: {
+        self() {
+            return this;
+        },
         sortedUsers() {
             // Get a list of network prefixes and give them a rank number
             const netPrefixes = this.network.ircClient.network.options.PREFIX;

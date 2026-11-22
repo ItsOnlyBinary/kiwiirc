@@ -343,6 +343,12 @@ export default {
             this.showTab(tabName);
         });
     },
+    beforeUnmount() {
+        if (this._teardownThemeWatchers) {
+            this._teardownThemeWatchers();
+            this._teardownThemeWatchers = null;
+        }
+    },
     methods: {
         closeSettings() {
             this.$state.$emit('active.component');
@@ -390,7 +396,7 @@ export default {
                 this.$state.$off('theme.change', updateFn);
                 this.$state.$off('theme.failed', failedFn);
                 watches.forEach((unwatchFn) => unwatchFn());
-                this.$off('hook:destroy', teardownFn);
+                watchCustomThemeUrl.cancel();
             };
 
             // Update our info with the latest theme settings before we start
@@ -399,7 +405,7 @@ export default {
 
             this.$state.$on('theme.change', updateFn);
             this.$state.$on('theme.failed', failedFn);
-            this.$once('hook:destroyed', teardownFn);
+            this._teardownThemeWatchers = teardownFn;
 
             // $watch returns a function to stop watching the data field. Add them into
             // an array to make it easier to iterate over them all and unwatch them all

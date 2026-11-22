@@ -60,11 +60,11 @@
                     :is="plugin.component"
                     v-for="plugin in pluginUiChannelElements"
                     :key="plugin.id"
+                    v-bind="plugin.props"
                     :plugin-props="{
                         buffer,
                         containerheader: self,
                     }"
-                    v-bind="plugin.props"
                     :network="network"
                     :buffer="buffer"
                     :sidebar-state="sidebarState"
@@ -135,11 +135,11 @@
                     :is="plugin.component"
                     v-for="plugin in pluginUiQueryElements"
                     :key="plugin.id"
+                    v-bind="plugin.props"
                     :plugin-props="{
                         buffer,
                         containerheader: self,
                     }"
-                    v-bind="plugin.props"
                     :network="network"
                     :buffer="buffer"
                     :sidebar-state="sidebarState"
@@ -184,12 +184,14 @@ export default {
     props: ['buffer', 'sidebarState'],
     data() {
         return {
-            self: this,
             pluginUiChannelElements: GlobalApi.singleton().channelHeaderPlugins,
             pluginUiQueryElements: GlobalApi.singleton().queryHeaderPlugins,
         };
     },
     computed: {
+        self() {
+            return this;
+        },
         isJoined() {
             let buffer = this.buffer;
             return buffer.getNetwork().state === 'connected' && buffer.joined;

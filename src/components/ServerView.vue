@@ -71,15 +71,6 @@ export default {
             return this.network.state === 'connected';
         },
     },
-    watch: {
-        networkConnected() {
-            this.$nextTick(() => {
-                // Vue won't update the tabs being displayed here so we to
-                // manually update a property to force a re-render of the tabs
-                this.$refs.tabs.a++;
-            });
-        },
-    },
     created() {
         this.listen(this.$state, 'server.tab.show', (tabName) => {
             this.showTab(tabName);

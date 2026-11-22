@@ -16,13 +16,13 @@ export default {
     props: ['network'],
     data() {
         return {
-            captchaUrl: '',
             captchaSiteId: '',
             captchaResponse: '',
             showCaptcha: false,
         };
     },
     created() {
+        this.captchaUrl = '';
         let options = this.$state.settings.startupOptions;
         this.captchaSiteId = options.captchaSiteId || options.recaptchaSiteId || '';
         try {

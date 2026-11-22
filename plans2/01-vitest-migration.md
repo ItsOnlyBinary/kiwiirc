@@ -39,19 +39,19 @@
 **Interfaces:**
 - Produces: `yarn test` / `yarn test:unit` / `yarn test:coverage` scripts powered by Vitest; `vitest.config.js` exporting alias `@` → `./src`, `define: { __VERSION__, __COMMITHASH__ }`, `environment: 'jsdom'`, `globals: true`, `setupFiles: ['./tests/setup.js']`.
 
-- [ ] **Step 1: Swap Jest packages for Vitest in `package.json`**
+- [x] **Step 1: Swap Jest packages for Vitest in `package.json`**
   - Remove `jest`, `jest-environment-jsdom`, `@vue/vue3-jest`, `babel-jest`, `babel-plugin-istanbul`.
   - Add latest `vitest`, `@vitejs/plugin-vue`, `@vitest/coverage-v8`, `jsdom`.
   - Update scripts: `"test": "vitest run"`, `"test:unit": "vitest run"`, `"test:watch": "vitest"`, `"test:coverage": "vitest run --coverage"`.
   - Run `yarn install`.
 
-- [ ] **Step 2: Create `vitest.config.js` and `tests/setup.js`**
+- [x] **Step 2: Create `vitest.config.js` and `tests/setup.js`**
   - Configure `plugins: [vue()]`, `resolve.alias: { '@': path.resolve(__dirname, 'src') }`, `resolve.extensions: ['.mjs', '.js', '.json', '.vue']` (Kiwi imports `.vue` files without extensions in several files!).
   - Define `__VERSION__: JSON.stringify(pkg.version)` and `__COMMITHASH__: JSON.stringify('test-commit')`.
   - Configure `test: { environment: 'jsdom', globals: true, include: ['tests/unit/**/*.spec.js'], setupFiles: ['./tests/setup.js'], css: false, coverage: { provider: 'v8', include: ['src/**/*.{js,vue}'], reportsDirectory: 'tests/coverage' } }`.
   - In `tests/setup.js`, provide lightweight defaults for `window.matchMedia` and ensure `globalThis.global = globalThis` if needed by legacy code.
 
-- [ ] **Step 3: Clean up `babel.config.js`, `eslint.config.js`, and remove `jest.config.js`**
+- [x] **Step 3: Clean up `babel.config.js`, `eslint.config.js`, and remove `jest.config.js`**
   - Remove `env.test` (`istanbul`) from `babel.config.js`.
   - Delete `jest.config.js` and `tests/__mocks__/fileMock.js`.
   - In `eslint.config.js`: add `'plans2/**'`, `'docs-temp/**'` to `ignores`, add `vitest.config.js` to Node config files, and update test globals (`describe`, `it`, `test`, `expect`, `vi`, `beforeAll`, `afterAll`, `beforeEach`, `afterEach`).
@@ -78,7 +78,7 @@
 - Consumes: Vitest globals (`vi`, `describe`, `it`, `expect`, etc.) from Task 1.
 - Produces: All 12 suites passing cleanly under `yarn test:unit`.
 
-- [ ] **Step 1: Convert `jest.*` APIs to `vi.*` across all 12 spec files**
+- [x] **Step 1: Convert `jest.*` APIs to `vi.*` across all 12 spec files**
   - Replace `jest.fn`, `jest.spyOn`, `jest.mock`, `jest.useFakeTimers`, `jest.useRealTimers`, `jest.advanceTimersByTime`, `jest.runAllTimers`, `jest.runOnlyPendingTimers`, `jest.clearAllMocks`, `jest.restoreAllMocks`, `jest.resetModules` with `vi.*` equivalents.
   - Ensure any `vi.mock('@/components/MessageList', ...)` returns `{ default: { ... } }` as required by Vitest ESM mocking.
   - Verify `ComponentRegressions.spec.js` and `GlobalApiPlugins.spec.js` work with Vitest module resolution.
@@ -93,7 +93,7 @@
 **Interfaces:**
 - Produces: `plans2/baseline-metrics.md` documenting exact pre-modernization `dist/` file sizes (raw + gzip for `app.js`, `chunk-vendors.js`, `app.css`, fonts, total dist size) and `PerformanceBenchmarks.spec.js` timings.
 
-- [ ] **Step 1: Capture production build asset sizes & benchmark timings**
+- [x] **Step 1: Capture production build asset sizes & benchmark timings**
   - Run `yarn build` and measure raw + gzip byte sizes of all JS/CSS/font assets in `dist/static/`.
   - Record numbers in `plans2/baseline-metrics.md` as the regression reference for Plans 03, 04, 05, 12, 15, 16, and 22.
 
@@ -101,10 +101,10 @@
 
 ### Task 4: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build`
   - Expected: 0 ESLint/Stylelint errors, all 12 Vitest suites passing, Webpack production build succeeds cleanly.
   - Fix any failures discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit all Plan 01 changes cleanly on `vue3-20261119` (`chore(test): migrate unit tests from Jest to Vitest and record baseline metrics`).

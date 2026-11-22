@@ -97,7 +97,7 @@ describe('Task 6.2 Vue 3 reactivity and DOM performance stress benchmarks', () =
     }
 
     beforeEach(() => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         appState = state.recreate();
         appState.setting('showAwayStatusIndicators', true);
@@ -113,19 +113,19 @@ describe('Task 6.2 Vue 3 reactivity and DOM performance stress benchmarks', () =
         };
 
         origScrollTo = Element.prototype.scrollTo;
-        Element.prototype.scrollTo = jest.fn();
+        Element.prototype.scrollTo = vi.fn();
 
-        warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
-        errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+        errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
         const mockThemeMgr = {
-            currentTheme: jest.fn(() => ({ name: 'Default', url: 'static/themes/default' })),
-            setTheme: jest.fn(),
-            setCustomThemeUrl: jest.fn(),
-            reload: jest.fn(),
-            themeVar: jest.fn((key) => (key === 'nickcolour-lightness' ? '40' : '0')),
+            currentTheme: vi.fn(() => ({ name: 'Default', url: 'static/themes/default' })),
+            setTheme: vi.fn(),
+            setCustomThemeUrl: vi.fn(),
+            reload: vi.fn(),
+            themeVar: vi.fn((key) => (key === 'nickcolour-lightness' ? '40' : '0')),
         };
-        themeMgrSpy = jest.spyOn(ThemeManager, 'instance').mockReturnValue(mockThemeMgr);
+        themeMgrSpy = vi.spyOn(ThemeManager, 'instance').mockReturnValue(mockThemeMgr);
     });
 
     afterEach(async() => {
@@ -142,8 +142,8 @@ describe('Task 6.2 Vue 3 reactivity and DOM performance stress benchmarks', () =
         });
 
         appState._dispose();
-        jest.clearAllTimers();
-        jest.useRealTimers();
+        vi.clearAllTimers();
+        vi.useRealTimers();
 
         if (origResizeObserver === undefined) {
             delete global.ResizeObserver;
@@ -419,13 +419,13 @@ describe('Task 6.2 Vue 3 reactivity and DOM performance stress benchmarks', () =
     it('3. Massive /LIST (10,000 channels) triggers StatePersistence networks watcher at most once and keeps channel items raw', async() => {
         const network = createConnectedNetwork();
         const mockStorage = {
-            get: jest.fn(),
-            set: jest.fn(),
+            get: vi.fn(),
+            set: vi.fn(),
         };
 
-        const networksWatcherSpy = jest.fn();
+        const networksWatcherSpy = vi.fn();
         const origWatch = appState.$watch;
-        jest.spyOn(appState, '$watch').mockImplementation((expOrFn, cb, opts) => {
+        vi.spyOn(appState, '$watch').mockImplementation((expOrFn, cb, opts) => {
             if (expOrFn === 'networks') {
                 const wrappedCb = (...args) => {
                     networksWatcherSpy(...args);
@@ -469,14 +469,14 @@ describe('Task 6.2 Vue 3 reactivity and DOM performance stress benchmarks', () =
         await nextTick();
         expect(networksWatcherSpy).toHaveBeenCalledTimes(1);
 
-        jest.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(1000);
         expect(mockStorage.set).toHaveBeenCalledTimes(1);
 
         // Part B: Real IrcClient chunked /LIST stream (10 chunks x 1,000 channels = 10,000 channels)
         const client = network.ircClient;
         client.parsed_middleware.handle(['channel list start', {}, client], () => {});
         await nextTick();
-        jest.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(1000);
 
         networksWatcherSpy.mockClear();
         mockStorage.set.mockClear();
@@ -511,7 +511,7 @@ describe('Task 6.2 Vue 3 reactivity and DOM performance stress benchmarks', () =
         expect(isReactive(network.channel_list[9999])).toBe(false);
         expect(isProxy(network.channel_list[9999])).toBe(false);
 
-        jest.advanceTimersByTime(1000);
+        vi.advanceTimersByTime(1000);
         expect(mockStorage.set).toHaveBeenCalledTimes(1);
     }, 30000);
 
@@ -563,15 +563,15 @@ describe('Task 6.2 Vue 3 reactivity and DOM performance stress benchmarks', () =
             });
         };
 
-        jest.spyOn(appState, '$on').mockImplementation((event, fn) => {
+        vi.spyOn(appState, '$on').mockImplementation((event, fn) => {
             addTracked(event, fn);
             return origOn.call(appState, event, fn);
         });
-        jest.spyOn(appState, '$once').mockImplementation((event, fn) => {
+        vi.spyOn(appState, '$once').mockImplementation((event, fn) => {
             addTracked(event, fn);
             return origOnce.call(appState, event, fn);
         });
-        jest.spyOn(appState, '$off').mockImplementation((event, fn) => {
+        vi.spyOn(appState, '$off').mockImplementation((event, fn) => {
             removeTracked(event, fn);
             return origOff.call(appState, event, fn);
         });
@@ -643,7 +643,7 @@ describe('Task 6.2 Vue 3 reactivity and DOM performance stress benchmarks', () =
         }
 
         // Close all 50 channel buffers
-        network.ircClient.part = jest.fn();
+        network.ircClient.part = vi.fn();
         for (let ch = 0; ch < 50; ch++) {
             appState.removeBuffer(buffers[ch]);
         }

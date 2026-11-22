@@ -135,17 +135,17 @@ describe('Task 5.2 MessageList & MessageListMessage{Modern,Compact,Inline} (Vue 
         };
 
         origScrollTo = Element.prototype.scrollTo;
-        Element.prototype.scrollTo = jest.fn();
+        Element.prototype.scrollTo = vi.fn();
 
-        warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         let lightness = '40';
         mockThemeMgr = {
-            currentTheme: jest.fn(() => ({ name: 'Default', url: 'static/themes/default' })),
-            setTheme: jest.fn(),
-            setCustomThemeUrl: jest.fn(),
-            reload: jest.fn(),
-            themeVar: jest.fn((key) => {
+            currentTheme: vi.fn(() => ({ name: 'Default', url: 'static/themes/default' })),
+            setTheme: vi.fn(),
+            setCustomThemeUrl: vi.fn(),
+            reload: vi.fn(),
+            themeVar: vi.fn((key) => {
                 if (key === 'nickcolour-lightness') {
                     return lightness;
                 }
@@ -155,7 +155,7 @@ describe('Task 5.2 MessageList & MessageListMessage{Modern,Compact,Inline} (Vue 
                 lightness = val;
             },
         };
-        themeMgrSpy = jest.spyOn(ThemeManager, 'instance').mockReturnValue(mockThemeMgr);
+        themeMgrSpy = vi.spyOn(ThemeManager, 'instance').mockReturnValue(mockThemeMgr);
     });
 
     afterEach(async() => {

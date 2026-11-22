@@ -1,9 +1,11 @@
-jest.mock('@/res/globalStyle.css', () => ({}));
-jest.mock('@/thirdparty/about.html', () => '<div>About Kiwi</div>', { virtual: true });
-jest.mock('@/components/MessageList', () => ({
-    name: 'MessageListStub',
-    props: ['buffer'],
-    template: '<div class="kiwi-messagelist-stub" />',
+vi.mock('@/res/globalStyle.css', () => ({ default: {} }));
+vi.mock('@/thirdparty/about.html', () => ({ default: '<div>About Kiwi</div>' }));
+vi.mock('@/components/MessageList', () => ({
+    default: {
+        name: 'MessageListStub',
+        props: ['buffer'],
+        template: '<div class="kiwi-messagelist-stub" />',
+    },
 }));
 
 import fs from 'fs';
@@ -125,22 +127,22 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
         appState.persistence = {
             includeBuffers: false,
             storageKey: 'kiwi-state',
-            watchStateForChanges: jest.fn(),
-            forgetState: jest.fn(),
+            watchStateForChanges: vi.fn(),
+            forgetState: vi.fn(),
         };
         mountedWrappers = [];
         origExecCommand = document.execCommand;
-        document.execCommand = jest.fn();
-        warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        document.execCommand = vi.fn();
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
         mockThemeMgr = {
-            currentTheme: jest.fn(() => ({ name: 'Default', url: 'static/themes/default' })),
-            setTheme: jest.fn(),
-            setCustomThemeUrl: jest.fn(),
-            reload: jest.fn(),
-            themeVar: jest.fn(() => '0'),
+            currentTheme: vi.fn(() => ({ name: 'Default', url: 'static/themes/default' })),
+            setTheme: vi.fn(),
+            setCustomThemeUrl: vi.fn(),
+            reload: vi.fn(),
+            themeVar: vi.fn(() => '0'),
         };
-        themeMgrSpy = jest.spyOn(ThemeManager, 'instance').mockReturnValue(mockThemeMgr);
+        themeMgrSpy = vi.spyOn(ThemeManager, 'instance').mockReturnValue(mockThemeMgr);
     });
 
     afterEach(async() => {
@@ -163,7 +165,7 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             const network = appState.addNetwork('TestNet', 'alice', { server: 'irc.example.com' });
             network.nick = 'alice';
             network.state = 'connected';
-            network.ircClient.raw = jest.fn();
+            network.ircClient.raw = vi.fn();
             network.ircClient.network.cap.enabled.push('away-notify');
             appState.setting('showAwayStatusIndicators', true);
 
@@ -273,7 +275,7 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             await nextTick();
             expect(wrapper.vm.activeComponent).toBeNull();
 
-            const destroySpy = jest.spyOn(wrapper.vm.sidebarState, 'destroy');
+            const destroySpy = vi.spyOn(wrapper.vm.sidebarState, 'destroy');
             wrapper.unmount();
             mountedWrappers.pop();
             expect(destroySpy).toHaveBeenCalledTimes(1);
@@ -334,8 +336,8 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             const item2 = Object.freeze({ text: 'alex', value: 'alex_val', type: 'user' });
             const items = Object.freeze([item1, item2]);
 
-            const onClick = jest.fn();
-            const onSelected = jest.fn();
+            const onClick = vi.fn();
+            const onSelected = vi.fn();
             const Host = {
                 components: { AutoComplete },
                 data() {
@@ -387,9 +389,9 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
                 }
                 return fn.apply(this, args);
             };
-            rawCtx.clearRect = jest.fn(guardReceiver(() => {}));
-            rawCtx.drawImage = jest.fn(guardReceiver(() => {}));
-            rawCtx.fillText = jest.fn(guardReceiver(() => {}));
+            rawCtx.clearRect = vi.fn(guardReceiver(() => {}));
+            rawCtx.drawImage = vi.fn(guardReceiver(() => {}));
+            rawCtx.fillText = vi.fn(guardReceiver(() => {}));
             Object.defineProperty(rawCtx, 'globalCompositeOperation', {
                 get: guardReceiver(() => 'source-over'),
                 set: guardReceiver(() => {}),
@@ -415,9 +417,9 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
                 configurable: true,
             });
 
-            HTMLCanvasElement.prototype.getContext = jest.fn(() => rawCtx);
-            window.requestAnimationFrame = jest.fn(() => 42);
-            window.cancelAnimationFrame = jest.fn();
+            HTMLCanvasElement.prototype.getContext = vi.fn(() => rawCtx);
+            window.requestAnimationFrame = vi.fn(() => 42);
+            window.cancelAnimationFrame = vi.fn();
 
             try {
                 const wrapper = trackMount(LoadingAnimation, {
@@ -480,8 +482,8 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             expect(numberInput.exists()).toBe(true);
             expect(textInput.exists()).toBe(true);
 
-            const numBlurSpy = jest.spyOn(numberInput.element, 'blur');
-            const textBlurSpy = jest.spyOn(textInput.element, 'blur');
+            const numBlurSpy = vi.spyOn(numberInput.element, 'blur');
+            const textBlurSpy = vi.spyOn(textInput.element, 'blur');
 
             await numberInput.trigger('keydown.enter');
             await textInput.trigger('keydown.enter');
@@ -528,7 +530,7 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
 
     describe('9. Welcome.vue + CommonLayout.vue start emission & other startups', () => {
         it('layout.close() emits start upward without falling through to CommonLayout root DOM element', async() => {
-            const onStart = jest.fn();
+            const onStart = vi.fn();
             const Host = {
                 components: { Welcome },
                 methods: { onStart },
@@ -578,12 +580,12 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             });
             const bncNet = {
                 ircClient: {
-                    raw: jest.fn(),
+                    raw: vi.fn(),
                     bnc: {
-                        addNetwork: jest.fn(),
-                        saveNetwork: jest.fn(),
-                        removeNetwork: jest.fn(),
-                        closeBuffer: jest.fn(),
+                        addNetwork: vi.fn(),
+                        saveNetwork: vi.fn(),
+                        removeNetwork: vi.fn(),
+                        closeBuffer: vi.fn(),
                     },
                 },
             };
@@ -607,7 +609,7 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
     describe('10. Captcha.vue non-proxied URL construction & usage', () => {
         it('constructs URL in created() and calls searchParams / toString() without Proxy(URL) TypeError', () => {
             appState.settings.startupOptions.captchaUrl = 'https://example.com/captcha/api.js';
-            const appendSpy = jest.spyOn(document.head, 'appendChild').mockImplementation((el) => el);
+            const appendSpy = vi.spyOn(document.head, 'appendChild').mockImplementation((el) => el);
 
             try {
                 const wrapper = trackMount(Captcha, {
@@ -684,7 +686,7 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
                 global: createGlobalConfig(appState),
             });
 
-            const listWatchSpy = jest.fn();
+            const listWatchSpy = vi.fn();
             const unwatch = wrapper.vm.$watch('list', listWatchSpy);
 
             expect(wrapper.findAll('.kiwi-channellist-grid')).toHaveLength(0);
@@ -708,10 +710,10 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
         it('UrlEmbed keeps embedlyObject non-proxied and cleans up on unmount', async() => {
             const origEmbedly = window.embedly;
             const rawCard = {
-                on: jest.fn(),
-                remove: jest.fn(),
+                on: vi.fn(),
+                remove: vi.fn(),
             };
-            window.embedly = jest.fn(() => rawCard);
+            window.embedly = vi.fn(() => rawCard);
 
             try {
                 const wrapper = trackMount(UrlEmbed, {
@@ -743,11 +745,11 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             const network = appState.addNetwork('TestNet', 'alice', { server: 'irc.example.com' });
             network.nick = 'alice';
             network.state = 'connected';
-            network.ircClient.banlist = jest.fn((chan, cb) => cb({
+            network.ircClient.banlist = vi.fn((chan, cb) => cb({
                 channel: chan,
                 bans: [{ banned: '*!*@bad.host', banned_by: 'op', banned_at: 1700000000 }],
             }));
-            network.ircClient.inviteList = jest.fn((chan, cb) => cb({
+            network.ircClient.inviteList = vi.fn((chan, cb) => cb({
                 channel: chan,
                 invites: [{ invited: '*!*@friend.host', invited_by: 'op', invited_at: 1700000000 }],
             }));
@@ -925,7 +927,7 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             const network = appState.addNetwork('TestNet', 'alice', { server: 'irc.example.com' });
             network.nick = 'alice';
             network.state = 'connected';
-            network.ircClient.raw = jest.fn();
+            network.ircClient.raw = vi.fn();
             network.ircClient.network.cap.enabled.push('away-notify');
             appState.setting('showAwayStatusIndicators', true);
             appState.setting('avatars.initials_length', 2);
@@ -972,7 +974,7 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             alice.avatar.small = 'https://example.com/alice-small.png';
             alice.avatar.large = '';
 
-            const failedSpy = jest.fn();
+            const failedSpy = vi.fn();
             appState.$on('user.avatar.failed', failedSpy);
 
             const imgWrapper = trackMount(UserAvatar, {

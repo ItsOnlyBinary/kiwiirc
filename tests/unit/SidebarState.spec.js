@@ -26,7 +26,7 @@ describe('SidebarState', () => {
     beforeEach(() => {
         appState = state.recreate();
         instances = [];
-        warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     });
 
     afterEach(async() => {

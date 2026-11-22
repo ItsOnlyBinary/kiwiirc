@@ -40,8 +40,8 @@ describe('Global Utility Components (Vue 3)', () => {
     beforeEach(() => {
         mountedWrappers = [];
         origExecCommand = document.execCommand;
-        document.execCommand = jest.fn();
-        warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        document.execCommand = vi.fn();
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     });
 
     afterEach(async() => {
@@ -92,8 +92,8 @@ describe('Global Utility Components (Vue 3)', () => {
 
         it('renders tab headers from child slots without $children and activates focused tab without premature child created emits', async() => {
             let childCreatedEmits = 0;
-            const onChanged = jest.fn();
-            const onUpdate = jest.fn();
+            const onChanged = vi.fn();
+            const onUpdate = vi.fn();
 
             const Host = {
                 components: { TabbedView, TabbedTab },
@@ -154,8 +154,8 @@ describe('Global Utility Components (Vue 3)', () => {
         });
 
         it('clicking a tab activates it, deactivates siblings, and emits changed + update:modelValue', async() => {
-            const onChanged = jest.fn();
-            const onUpdate = jest.fn();
+            const onChanged = vi.fn();
+            const onUpdate = vi.fn();
 
             const Host = {
                 components: { TabbedView, TabbedTab },
@@ -191,7 +191,7 @@ describe('Global Utility Components (Vue 3)', () => {
         });
 
         it('syncs initial and reactive v-model changes (CustomServer connection.type case)', async() => {
-            const onChanged = jest.fn();
+            const onChanged = vi.fn();
             const Host = {
                 components: { TabbedView, TabbedTab },
                 data() {
@@ -427,8 +427,8 @@ describe('Global Utility Components (Vue 3)', () => {
         });
 
         it('invokes parent @paste and @keypress handlers exactly once without double-firing', async() => {
-            const onPaste = jest.fn();
-            const onKeypress = jest.fn();
+            const onPaste = vi.fn();
+            const onKeypress = vi.fn();
 
             const Host = {
                 components: { InputText },
@@ -503,10 +503,10 @@ describe('Global Utility Components (Vue 3)', () => {
         });
 
         it('invokes parent keydown, keyup, click, and input handlers once and emits string (never InputEvent) for @input', async() => {
-            const onKeydown = jest.fn();
-            const onKeyup = jest.fn();
-            const onClick = jest.fn();
-            const onInput = jest.fn();
+            const onKeydown = vi.fn();
+            const onKeyup = vi.fn();
+            const onClick = vi.fn();
+            const onInput = vi.fn();
 
             const Host = {
                 components: { IrcInput },
@@ -554,7 +554,7 @@ describe('Global Utility Components (Vue 3)', () => {
         };
 
         it('submits form invoking parent @submit exactly once with (valueString, doneWaitingFn) and never SubmitEvent', async() => {
-            const onSubmit = jest.fn();
+            const onSubmit = vi.fn();
 
             const Host = {
                 components: { InputPrompt },
@@ -600,7 +600,7 @@ describe('Global Utility Components (Vue 3)', () => {
             const falseWrapper = trackMount(FalseSlotHost, { global: globalMocks });
             expect(falseWrapper.find('form').exists()).toBe(true);
 
-            const onCancel = jest.fn();
+            const onCancel = vi.fn();
             const TruthySlotHost = {
                 components: { InputPrompt },
                 data() {
@@ -635,9 +635,9 @@ describe('Global Utility Components (Vue 3)', () => {
         };
 
         it('emits ok and submit(true) once on Yes, cancel and submit(false) once on No, and handles empty / false-v-if / truthy slots', async() => {
-            const onOk = jest.fn();
-            const onCancel = jest.fn();
-            const onSubmit = jest.fn();
+            const onOk = vi.fn();
+            const onCancel = vi.fn();
+            const onSubmit = vi.fn();
 
             const EmptyHost = {
                 components: { InputConfirm },
@@ -724,7 +724,7 @@ describe('Global Utility Components (Vue 3)', () => {
             expect(hostEl.firstChild).toBe(rawEl);
             expect(isProxy(hostEl.firstChild)).toBe(false);
 
-            const appendSpy = jest.spyOn(hostEl, 'appendChild');
+            const appendSpy = vi.spyOn(hostEl, 'appendChild');
             wrapper.vm.counter = 1;
             await nextTick();
 
@@ -766,7 +766,7 @@ describe('Global Utility Components (Vue 3)', () => {
             expect(rawEl.kiwi).toEqual({ a: 1 });
 
             // Re-render creates a fresh object literal with the same el -> must not re-append
-            const appendSpy = jest.spyOn(hostEl, 'appendChild');
+            const appendSpy = vi.spyOn(hostEl, 'appendChild');
             wrapper.vm.counter = 1;
             await nextTick();
 
@@ -847,9 +847,9 @@ describe('Global Utility Components (Vue 3)', () => {
 
         beforeEach(() => {
             origResizeObserver = global.ResizeObserver;
-            observeSpy = jest.fn();
-            unobserveSpy = jest.fn();
-            disconnectSpy = jest.fn();
+            observeSpy = vi.fn();
+            unobserveSpy = vi.fn();
+            disconnectSpy = vi.fn();
             recordedCallbacks = [];
 
             class MockResizeObserver {
@@ -873,7 +873,7 @@ describe('Global Utility Components (Vue 3)', () => {
         });
 
         it('calls ResizeObserver.prototype.observe(el) on mount and unobserve(el) + disconnect() on unmount', () => {
-            const onResize = jest.fn();
+            const onResize = vi.fn();
             const Host = {
                 directives: { resizeobserver: resizeObserverDirective },
                 methods: { onResize },
@@ -924,9 +924,9 @@ describe('Global Utility Components (Vue 3)', () => {
             const stateTarget = state.create();
             const emitterTarget = new EventEmitter();
 
-            const onDomClick = jest.fn();
-            const onStateEv = jest.fn();
-            const onEmitterEv = jest.fn();
+            const onDomClick = vi.fn();
+            const onStateEv = vi.fn();
+            const onEmitterEv = vi.fn();
 
             const Host = {
                 mixins: [listenerMixin],
@@ -964,7 +964,7 @@ describe('Global Utility Components (Vue 3)', () => {
 
         it('supports manual unsubscribe via returned off() function and removes entry from listeningEvents', () => {
             const domTarget = document.createElement('button');
-            const onClick = jest.fn();
+            const onClick = vi.fn();
 
             const Host = {
                 mixins: [listenerMixin],
@@ -984,7 +984,7 @@ describe('Global Utility Components (Vue 3)', () => {
 
         it('listenOnce on DOM target fires handler exactly once on two clicks without infinite recursion and cleans up if unmounted early', () => {
             const domTarget = document.createElement('button');
-            const onClick = jest.fn();
+            const onClick = vi.fn();
 
             const Host = {
                 mixins: [listenerMixin],
@@ -1005,7 +1005,7 @@ describe('Global Utility Components (Vue 3)', () => {
 
             // Early unmount before click must also detach the listener
             const earlyTarget = document.createElement('button');
-            const earlyHandler = jest.fn();
+            const earlyHandler = vi.fn();
             const earlyWrapper = trackMount(Host);
             earlyWrapper.vm.listenOnce(earlyTarget, 'click', earlyHandler);
             earlyWrapper.unmount();
@@ -1016,8 +1016,8 @@ describe('Global Utility Components (Vue 3)', () => {
 
         it('listenOnce on $state fires once on two emits and unsubscribes on early unmount', () => {
             const stateTarget = state.create();
-            const onEv = jest.fn();
-            const onEarlyEv = jest.fn();
+            const onEv = vi.fn();
+            const onEarlyEv = vi.fn();
 
             const Host = {
                 mixins: [listenerMixin],
@@ -1053,16 +1053,16 @@ describe('Global Utility Components (Vue 3)', () => {
 
     describe('timerMixin', () => {
         beforeEach(() => {
-            jest.useFakeTimers();
+            vi.useFakeTimers();
         });
 
         afterEach(() => {
-            jest.useRealTimers();
+            vi.useRealTimers();
         });
 
         it('automatically clears pending setTimeout and setInterval on unmount', () => {
-            const onTimeout = jest.fn();
-            const onInterval = jest.fn();
+            const onTimeout = vi.fn();
+            const onInterval = vi.fn();
 
             const Host = {
                 mixins: [timerMixin],
@@ -1073,21 +1073,21 @@ describe('Global Utility Components (Vue 3)', () => {
             wrapper.vm.setTimeout(onTimeout, 1000);
             wrapper.vm.setInterval(onInterval, 1000);
 
-            jest.advanceTimersByTime(500);
+            vi.advanceTimersByTime(500);
             expect(onTimeout).not.toHaveBeenCalled();
             expect(onInterval).not.toHaveBeenCalled();
 
             wrapper.unmount();
 
-            jest.advanceTimersByTime(3000);
+            vi.advanceTimersByTime(3000);
             expect(onTimeout).not.toHaveBeenCalled();
             expect(onInterval).not.toHaveBeenCalled();
         });
 
         it('runs setTimeout and setInterval while mounted and cancels immediately via clearTimeout / clearInterval returning true', () => {
-            const onTimeout = jest.fn();
-            const onInterval = jest.fn();
-            const onActiveTimeout = jest.fn();
+            const onTimeout = vi.fn();
+            const onInterval = vi.fn();
+            const onActiveTimeout = vi.fn();
 
             const Host = {
                 mixins: [timerMixin],
@@ -1103,7 +1103,7 @@ describe('Global Utility Components (Vue 3)', () => {
             expect(wrapper.vm.clearTimeout(tId)).toBe(false);
             expect(wrapper.vm.clearTimeout(999999)).toBe(false);
 
-            jest.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1000);
             expect(onTimeout).not.toHaveBeenCalled();
             expect(onActiveTimeout).toHaveBeenCalledTimes(1);
             expect(onInterval).toHaveBeenCalledTimes(1);
@@ -1111,7 +1111,7 @@ describe('Global Utility Components (Vue 3)', () => {
             expect(wrapper.vm.clearInterval(iId)).toBe(true);
             expect(wrapper.vm.clearInterval(iId)).toBe(false);
 
-            jest.advanceTimersByTime(3000);
+            vi.advanceTimersByTime(3000);
             expect(onInterval).toHaveBeenCalledTimes(1);
         });
 

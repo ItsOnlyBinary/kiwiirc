@@ -14,7 +14,7 @@ import ThemeManager from '@/libs/ThemeManager';
 
 describe('Core state reactivity and StatePersistence', () => {
     afterEach(() => {
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     it('watches dotted paths like user_settings.language, stops on unwatch, and stops on state.recreate()', async() => {
@@ -29,7 +29,7 @@ describe('Core state reactivity and StatePersistence', () => {
             'networks',
         ]);
 
-        const cb = jest.fn();
+        const cb = vi.fn();
         const unwatch = s.$watch('user_settings.language', cb);
 
         s.setting('language', 'fr-fr');
@@ -45,7 +45,7 @@ describe('Core state reactivity and StatePersistence', () => {
 
         // Verify singleton watchers stop on state.recreate()
         const singleton1 = state.recreate();
-        const singletonCb = jest.fn();
+        const singletonCb = vi.fn();
         singleton1.$watch('user_settings.language', singletonCb);
 
         singleton1.setting('language', 'fr-fr');
@@ -78,7 +78,7 @@ describe('Core state reactivity and StatePersistence', () => {
             ],
         });
 
-        const cb = jest.fn();
+        const cb = vi.fn();
         s.$watch('networks', cb, { deep: true });
 
         s.networks[0].buffers[0].joined = false;
@@ -92,7 +92,7 @@ describe('Core state reactivity and StatePersistence', () => {
 
     it('supports function getter watchers like () => state.ui.favicon_counter', async() => {
         const s = state.create();
-        const cb = jest.fn();
+        const cb = vi.fn();
         const unwatch = s.$watch(() => s.ui.favicon_counter, cb);
 
         s.ui.favicon_counter++;
@@ -109,10 +109,10 @@ describe('Core state reactivity and StatePersistence', () => {
 
     it('supports $on, $once, $off, and $emit with single events, event arrays, and 0/1-arg $off', () => {
         const s = state.create();
-        const singleFn = jest.fn();
-        const onceFn = jest.fn();
-        const multiFn = jest.fn();
-        const otherFn = jest.fn();
+        const singleFn = vi.fn();
+        const onceFn = vi.fn();
+        const multiFn = vi.fn();
+        const otherFn = vi.fn();
 
         expect(s.$on('single', singleFn)).toBe(s);
         expect(s.$once('only-once', onceFn)).toBe(s);
@@ -152,7 +152,7 @@ describe('Core state reactivity and StatePersistence', () => {
 
         // $emit must remain writable & configurable for GlobalApi.setState wrapping
         const origEmit = s.$emit;
-        const wrapper = jest.fn((...args) => origEmit.call(s, ...args));
+        const wrapper = vi.fn((...args) => origEmit.call(s, ...args));
         s.$emit = wrapper;
         s.$on('wrapped', singleFn);
         s.$emit('wrapped', 'payload');
@@ -162,8 +162,8 @@ describe('Core state reactivity and StatePersistence', () => {
 
     it('creates nested reactive objects and deletes properties reactively via setSetting', async() => {
         const s = state.create();
-        const barCb = jest.fn();
-        const deepCb = jest.fn();
+        const barCb = vi.fn();
+        const deepCb = vi.fn();
 
         s.$watch('user_settings.foo.bar', barCb);
         s.$watch('user_settings.deep.nested.leaf', deepCb);
@@ -192,7 +192,7 @@ describe('Core state reactivity and StatePersistence', () => {
         expect(barCb.mock.calls[1][0]).toBeUndefined();
 
         // Compat shims $set / $delete
-        const compatCb = jest.fn();
+        const compatCb = vi.fn();
         s.$watch('user_settings.compatKey', compatCb);
         expect(s.$set(s.user_settings, 'compatKey', 'val')).toBe('val');
         await nextTick();
@@ -208,7 +208,7 @@ describe('Core state reactivity and StatePersistence', () => {
 
     it('returns reactive Proxy from $set for chained plugin mutations and validates array index in $delete', async() => {
         const s = state.create();
-        const pluginCb = jest.fn();
+        const pluginCb = vi.fn();
         s.$watch('user_settings.pluginObj.enabled', pluginCb);
 
         const returned = s.$set(s.user_settings, 'pluginObj', {});
@@ -230,7 +230,7 @@ describe('Core state reactivity and StatePersistence', () => {
     });
 
     it('marks StatePersistence raw on state and stops all 3 watchers in stopWatchingState()', async() => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         try {
             const s = state.create();
@@ -269,8 +269,8 @@ describe('Core state reactivity and StatePersistence', () => {
             });
 
             const mockStorage = {
-                get: jest.fn(),
-                set: jest.fn(),
+                get: vi.fn(),
+                set: vi.fn(),
             };
 
             const persistence = new StatePersistence('k', s, mockStorage, null);
@@ -282,17 +282,17 @@ describe('Core state reactivity and StatePersistence', () => {
             // Confirm all 3 watchers are active before stopping
             s.user_settings.language = 'fr-fr';
             await nextTick();
-            jest.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1000);
             expect(mockStorage.set).toHaveBeenCalledTimes(1);
 
             s.networks[0].name = 'net-before-stop';
             await nextTick();
-            jest.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1000);
             expect(mockStorage.set).toHaveBeenCalledTimes(2);
 
             s.networks[0].buffers[0].last_read = 42;
             await nextTick();
-            jest.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1000);
             expect(mockStorage.set).toHaveBeenCalledTimes(3);
 
             // Stop all 3 watchers
@@ -308,18 +308,18 @@ describe('Core state reactivity and StatePersistence', () => {
             s.networks[0].buffers[0].last_read = 9999;
 
             await nextTick();
-            jest.advanceTimersByTime(2000);
+            vi.advanceTimersByTime(2000);
             expect(mockStorage.set).not.toHaveBeenCalled();
         } finally {
-            jest.clearAllTimers();
-            jest.useRealTimers();
+            vi.clearAllTimers();
+            vi.useRealTimers();
         }
     });
 });
 
 describe('State classes, Message, ThemeManager, and IrcClient reactivity', () => {
     afterEach(() => {
-        jest.useRealTimers();
+        vi.useRealTimers();
     });
 
     it('preserves canonical Proxy identity on NetworkState and BufferState', () => {
@@ -356,7 +356,7 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
 
         const origOn = s.$on;
         const origOff = s.$off;
-        jest.spyOn(s, '$on').mockImplementation((event, fn) => {
+        vi.spyOn(s, '$on').mockImplementation((event, fn) => {
             const events = Array.isArray(event) ? event : [event];
             events.forEach((evt) => {
                 if (activeListeners.has(evt)) {
@@ -365,7 +365,7 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
             });
             return origOn.call(s, event, fn);
         });
-        jest.spyOn(s, '$off').mockImplementation((event, fn) => {
+        vi.spyOn(s, '$off').mockImplementation((event, fn) => {
             if (typeof event === 'string' && activeListeners.has(event)) {
                 if (fn) {
                     activeListeners.get(event).delete(fn);
@@ -403,14 +403,14 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
     });
 
     it('reactively increments buffer.message_count via createMessageBatch(self) and clearMessages()', async() => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         try {
             const s = state.create();
             const network = s.addNetwork('TestNet', 'TestNick', {});
             const buffer = s.addBuffer(network.id, '#msgs');
 
-            const cb = jest.fn();
+            const cb = vi.fn();
             const stop = watch(() => buffer.message_count, cb);
 
             const msg = new Message({
@@ -436,8 +436,8 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
             stop();
             s._dispose();
         } finally {
-            jest.clearAllTimers();
-            jest.useRealTimers();
+            vi.clearAllTimers();
+            vi.useRealTimers();
         }
     });
 
@@ -465,11 +465,11 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
     it('makes Message embed/html/blocks/template/bodyTemplate reactive without deep-proxying blocks or templates', async() => {
         const msg = new Message({ nick: 'alice', message: 'check this' });
 
-        const embedCb = jest.fn();
-        const htmlCb = jest.fn();
-        const blocksCb = jest.fn();
-        const templateCb = jest.fn();
-        const bodyTemplateCb = jest.fn();
+        const embedCb = vi.fn();
+        const htmlCb = vi.fn();
+        const blocksCb = vi.fn();
+        const templateCb = vi.fn();
+        const bodyTemplateCb = vi.fn();
 
         const stopEmbed = watch(() => msg.embed.payload, embedCb);
         const stopHtml = watch(() => msg.html, htmlCb);
@@ -526,7 +526,7 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
     });
 
     it('matches Proxy === Proxy for queued users in addUserBatch on changeUserNick and removeUser', () => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         try {
             const s = state.create();
@@ -535,9 +535,9 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
 
             // Exceed numInsertsSec (2) across distinct ticks so subsequent users enter the batch queue
             s.addUserToBuffer(buffer, { nick: 'u1' });
-            jest.advanceTimersByTime(1);
+            vi.advanceTimersByTime(1);
             s.addUserToBuffer(buffer, { nick: 'u2' });
-            jest.advanceTimersByTime(1);
+            vi.advanceTimersByTime(1);
             s.addUserToBuffer(buffer, { nick: 'queued1' });
             s.addUserToBuffer(buffer, { nick: 'queued2' });
 
@@ -558,19 +558,19 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
             expect(buffer.addUserBatch.queue()).toEqual([queued2]);
 
             // Flush remaining queued user and verify shallowReactive users dict
-            jest.advanceTimersByTime(1000);
+            vi.advanceTimersByTime(1000);
             expect(isShallow(buffer.users)).toBe(true);
             expect(buffer.users.QUEUED2).toBe(queued2);
 
             s._dispose();
         } finally {
-            jest.clearAllTimers();
-            jest.useRealTimers();
+            vi.clearAllTimers();
+            vi.useRealTimers();
         }
     });
 
     it('keeps buffer.users shallow after addMultipleUsersToBuffer and clears msg html/hasRendered on clearNickColours', async() => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         try {
             const s = state.create();
@@ -591,7 +591,7 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
             msg.html = '<span class="user">bob</span>';
             buffer.addMessage(msg);
 
-            const htmlCb = jest.fn();
+            const htmlCb = vi.fn();
             const stop = watch(() => msg.html, htmlCb);
 
             s.clearNickColours();
@@ -605,8 +605,8 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
             stop();
             s._dispose();
         } finally {
-            jest.clearAllTimers();
-            jest.useRealTimers();
+            vi.clearAllTimers();
+            vi.useRealTimers();
         }
     });
 
@@ -615,7 +615,7 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
         const network1 = s.addNetwork('Net1', 'Nick1', {});
         const network2 = s.addNetwork('Net2', 'Nick2', {});
 
-        const cb = jest.fn();
+        const cb = vi.fn();
         const stop = watch(() => network1.channel_list, cb);
 
         const list = markRaw([{ channel: '#a', num_users: 10 }]);
@@ -658,7 +658,7 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
     });
 
     it('reactively updates UserState.typingStatus without Vue.set/Vue.delete and parses Message.toBlocks with raw users', async() => {
-        jest.useFakeTimers();
+        vi.useFakeTimers();
 
         try {
             const s = state.create();
@@ -667,7 +667,7 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
             const user = s.addUser(network.id, { nick: 'alice', colour: '#ff0000' });
             s.addUserToBuffer(buffer, { nick: 'alice', colour: '#ff0000' });
 
-            const typingCb = jest.fn();
+            const typingCb = vi.fn();
             const stop = watch(() => user.typingStatus('#chat').status, typingCb);
 
             user.typingStatus('#chat', 'active');
@@ -689,8 +689,8 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
             stop();
             s._dispose();
         } finally {
-            jest.clearAllTimers();
-            jest.useRealTimers();
+            vi.clearAllTimers();
+            vi.useRealTimers();
         }
     });
 
@@ -703,7 +703,7 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
             expect(tm).toBeInstanceOf(ThemeManager);
             expect(tm.activeTheme.name).toBe('Default');
 
-            const cb = jest.fn();
+            const cb = vi.fn();
             const stop = watch(() => tm.activeTheme, cb);
 
             tm.setTheme({ name: 'Dark', url: 'static/themes/dark' });

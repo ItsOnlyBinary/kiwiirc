@@ -46,7 +46,7 @@ describe('GlobalApi, VueCompat, Misc.makePluginObject, and PluginWrapper', () =>
 
     beforeEach(() => {
         origKiwiExports = window._kiwi_exports;
-        warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+        warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
     });
 
     afterEach(() => {
@@ -180,7 +180,7 @@ describe('GlobalApi, VueCompat, Misc.makePluginObject, and PluginWrapper', () =>
         const postComp = { name: 'PostComp', template: '<em />' };
         const preDir = { mounted() {} };
         const preMixin = { created() {} };
-        const prePlugin = { install: jest.fn() };
+        const prePlugin = { install: vi.fn() };
 
         api.Vue.component('ext-comp', preComp);
         api.Vue.directive('ext-dir', preDir);
@@ -188,7 +188,7 @@ describe('GlobalApi, VueCompat, Misc.makePluginObject, and PluginWrapper', () =>
         api.Vue.use(prePlugin, { option: true });
 
         const app = createApp({ template: '<div />' });
-        const mixinSpy = jest.spyOn(app, 'mixin');
+        const mixinSpy = vi.spyOn(app, 'mixin');
         expect(app.component('ext-comp')).toBeUndefined();
 
         api.setApp(app);
@@ -202,7 +202,7 @@ describe('GlobalApi, VueCompat, Misc.makePluginObject, and PluginWrapper', () =>
 
         const postDir = { mounted() {} };
         const postMixin = { mounted() {} };
-        const postPlugin = { install: jest.fn() };
+        const postPlugin = { install: vi.fn() };
 
         api.Vue.component('ext-comp-after', postComp);
         api.Vue.directive('ext-dir-after', postDir);
@@ -221,10 +221,10 @@ describe('GlobalApi, VueCompat, Misc.makePluginObject, and PluginWrapper', () =>
         const s = state.create();
         api.setState(s);
 
-        const onFoo = jest.fn();
-        const onAll = jest.fn();
-        const onStateBar = jest.fn();
-        const onApiBar = jest.fn();
+        const onFoo = vi.fn();
+        const onAll = vi.fn();
+        const onStateBar = vi.fn();
+        const onApiBar = vi.fn();
 
         api.on('foo', onFoo);
         api.on('all', onAll);

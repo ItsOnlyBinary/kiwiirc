@@ -3,12 +3,13 @@
 /** @module */
 
 import EventEmitter from 'eventemitter3';
-import Vue from 'vue';
+import { shallowReactive } from 'vue';
 import JSON5 from 'json5';
 import _ from 'lodash';
 import { compareVersions } from 'compare-versions';
 import * as Misc from '@/helpers/Misc';
 import Logger from './Logger';
+import { createVueCompatFacade } from './VueCompat';
 
 let singletonInstance = null;
 let pluginsToInit = [];
@@ -20,11 +21,11 @@ export default class GlobalApi extends EventEmitter {
         super();
 
         // Version information from DefinePlugin in vue.config.js
-        this.version = __VERSION__; // eslint-disable-line no-undef
-        this.commithash = __COMMITHASH__; // eslint-disable-line no-undef
+        this.version = __VERSION__;
+        this.commithash = __COMMITHASH__;
 
         /** A reference to the internal Vuejs instance */
-        this.Vue = Vue;
+        this.Vue = createVueCompatFacade();
         /** Expose JSON5 so that plugins can use the same config format */
         this.JSON5 = JSON5;
         /** The applications internal state */
@@ -36,21 +37,20 @@ export default class GlobalApi extends EventEmitter {
         this.vueI18n = null;
         this.translationUrls = Object.create(null);
 
-        this.controlInputPlugins = [];
-        this.stateBrowserPlugins = [];
-        this.channelHeaderPlugins = [];
-        this.queryHeaderPlugins = [];
-        this.sideBarPlugins = [];
-        this.userboxButtonPlugins = [];
-        this.userboxInfoPlugins = [];
-        this.userboxWhoisPlugins = [];
-        this.appSettingsPlugins = [];
-        this.serverViewPlugins = [];
-        this.aboutBufferPlugins = [];
-        this.messageInfoPlugins = [];
+        this.controlInputPlugins = shallowReactive([]);
+        this.stateBrowserPlugins = shallowReactive([]);
+        this.channelHeaderPlugins = shallowReactive([]);
+        this.queryHeaderPlugins = shallowReactive([]);
+        this.sideBarPlugins = shallowReactive([]);
+        this.userboxButtonPlugins = shallowReactive([]);
+        this.userboxInfoPlugins = shallowReactive([]);
+        this.userboxWhoisPlugins = shallowReactive([]);
+        this.appSettingsPlugins = shallowReactive([]);
+        this.serverViewPlugins = shallowReactive([]);
+        this.aboutBufferPlugins = shallowReactive([]);
+        this.messageInfoPlugins = shallowReactive([]);
         this.tabs = Object.create(null);
         this.isReady = false;
-        /* eslint-disable no-underscore-dangle */
         this.exports = window._kiwi_exports || {};
 
         this.on('init', () => {
@@ -96,7 +96,7 @@ export default class GlobalApi extends EventEmitter {
         try {
             plugin.fn(this, pluginLogger);
             this.state.$emit('plugin.loaded', { name: plugin.name });
-        } catch (err) {
+        } catch(err) {
             pluginLogger.error(err.stack);
         }
     }
@@ -129,7 +129,7 @@ export default class GlobalApi extends EventEmitter {
             try {
                 thisEmit.call(this, 'all', args[0], ...args.slice(1));
                 thisEmit.call(this, ...args);
-            } catch (err) {
+            } catch(err) {
                 Logger.error(err.stack);
             }
 
@@ -141,6 +141,10 @@ export default class GlobalApi extends EventEmitter {
             stateEmit.call(this.state, ...args);
             thisEmit.call(this, ...args);
         };
+    }
+
+    setApp(app) {
+        this.Vue._bindApp(app);
     }
 
     setThemeManager(themeManager) {
@@ -175,35 +179,35 @@ export default class GlobalApi extends EventEmitter {
         const plugin = Misc.makePluginObject(nextPluginId++, component, args);
 
         switch (type) {
-        case 'input':
-            this.controlInputPlugins.push(plugin);
-            break;
-        case 'browser':
-            this.stateBrowserPlugins.push(plugin);
-            break;
-        case 'header_channel':
-            this.channelHeaderPlugins.push(plugin);
-            break;
-        case 'header_query':
-            this.queryHeaderPlugins.push(plugin);
-            break;
-        case 'userbox_button':
-            this.userboxButtonPlugins.push(plugin);
-            break;
-        case 'userbox_info':
-            this.userboxInfoPlugins.push(plugin);
-            break;
-        case 'userbox_whois':
-            this.userboxWhoisPlugins.push(plugin);
-            break;
-        case 'about_buffer':
-            this.aboutBufferPlugins.push(plugin);
-            break;
-        case 'message_info':
-            this.messageInfoPlugins.push(plugin);
-            break;
-        default:
-            break;
+            case 'input':
+                this.controlInputPlugins.push(plugin);
+                break;
+            case 'browser':
+                this.stateBrowserPlugins.push(plugin);
+                break;
+            case 'header_channel':
+                this.channelHeaderPlugins.push(plugin);
+                break;
+            case 'header_query':
+                this.queryHeaderPlugins.push(plugin);
+                break;
+            case 'userbox_button':
+                this.userboxButtonPlugins.push(plugin);
+                break;
+            case 'userbox_info':
+                this.userboxInfoPlugins.push(plugin);
+                break;
+            case 'userbox_whois':
+                this.userboxWhoisPlugins.push(plugin);
+                break;
+            case 'about_buffer':
+                this.aboutBufferPlugins.push(plugin);
+                break;
+            case 'message_info':
+                this.messageInfoPlugins.push(plugin);
+                break;
+            default:
+                break;
         }
     }
 
@@ -221,17 +225,17 @@ export default class GlobalApi extends EventEmitter {
         const plugin = Misc.makePluginObject(nextPluginId++, component, { props, title });
 
         switch (type) {
-        case 'channel':
-            this.sideBarPlugins.push(plugin);
-            break;
-        case 'settings':
-            this.appSettingsPlugins.push(plugin);
-            break;
-        case 'server':
-            this.serverViewPlugins.push(plugin);
-            break;
-        default:
-            break;
+            case 'channel':
+                this.sideBarPlugins.push(plugin);
+                break;
+            case 'settings':
+                this.appSettingsPlugins.push(plugin);
+                break;
+            case 'server':
+                this.serverViewPlugins.push(plugin);
+                break;
+            default:
+                break;
         }
     }
 

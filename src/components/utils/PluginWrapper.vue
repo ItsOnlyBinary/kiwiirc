@@ -1,14 +1,13 @@
-<template functional>
+<template>
     <div
         v-rawElement="{
-            el: props.pluginElement,
+            el: pluginElement,
             props: {
                 kiwi: {
-                    ...props.pluginProps,
+                    ...pluginProps,
                 },
             },
         }"
-        :class="{ [data.staticClass]: data.staticClass }"
     />
 </template>
 

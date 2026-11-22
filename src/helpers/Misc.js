@@ -3,7 +3,7 @@
 /** @module */
 
 import _ from 'lodash';
-import Vue from 'vue';
+import { defineComponent, markRaw } from 'vue';
 import strftime from 'strftime';
 import PluginWrapper from '@/components/utils/PluginWrapper';
 import * as TextFormatting from '@/helpers/TextFormatting';
@@ -411,21 +411,19 @@ export function makePluginObject(pluginId, componentOrElement, args = {}) {
     plugin.tabName = args.tabName || args.title || 'plugin_tab_' + pluginId;
 
     if (componentOrElement instanceof Element) {
-        // componentOrElement is an html element, so wrap it in a functional component
+        // componentOrElement is an html element, so wrap it in PluginWrapper
 
-        // eslint-disable-next-line no-underscore-dangle
-        if (componentOrElement.__vue__ && !window.kiwi_deprecations_vueEl) {
+        if (componentOrElement.__vueParentComponent && !window.kiwi_deprecations_vueEl) {
             window.kiwi_deprecations_vueEl = true;
-            // eslint-disable-next-line no-console
-            console.warn('deprecated component.$el added to plugin api, please switch to just passing the vue.js component object');
+            window.console.warn('deprecated component.$el added to plugin api, please switch to just passing the vue.js component object');
         }
-        plugin.component = PluginWrapper;
+        plugin.component = markRaw(PluginWrapper);
         plugin.props = Object.assign(plugin.props, {
             pluginElement: componentOrElement,
         });
     } else if (componentOrElement instanceof Object) {
         // componentOrElement is an object, attempt to make a vue component from it
-        plugin.component = Vue.extend(componentOrElement);
+        plugin.component = markRaw(defineComponent(componentOrElement));
     } else {
         plugin.component = componentOrElement;
     }

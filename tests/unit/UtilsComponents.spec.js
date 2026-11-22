@@ -1,6 +1,11 @@
-import { Comment, Fragment, Text, createVNode, isProxy, markRaw, nextTick } from 'vue';
+import fs from 'fs';
+import path from 'path';
+import { Comment, Fragment, Text, createVNode, isProxy, markRaw, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import EventEmitter from 'eventemitter3';
+import i18next from 'i18next';
+import I18NextVue from 'i18next-vue';
+import ConvertLocalesPlugin from '@/../build/webpack/convert-locales';
 import { hasRenderedSlot } from '@/helpers/SlotUtils';
 import state from '@/libs/state';
 import {
@@ -12,6 +17,7 @@ import {
     listenerMixin,
     timerMixin
 } from '@/libs/GlobalMixins';
+import StartupError from '@/components/StartupError.vue';
 import TabbedView, { TabbedTab } from '@/components/utils/TabbedView.vue';
 import TabbedTabDirect from '@/components/utils/TabbedTab.vue';
 import TransitionExpand from '@/components/utils/TransitionExpand.vue';
@@ -1117,6 +1123,224 @@ describe('Global Utility Components (Vue 3)', () => {
 
             const wrapper = trackMount(Host);
             expect(() => wrapper.unmount()).not.toThrow();
+        });
+    });
+
+    describe('i18next-vue & i18next@25 integration', () => {
+        async function createTestI18n(resources, lng = 'en-us') {
+            const instance = i18next.createInstance();
+            await instance.init({
+                lng,
+                fallbackLng: 'en-us',
+                lowerCaseLng: true,
+                returnEmptyString: false,
+                returnNull: false,
+                showSupportNotice: false,
+                interpolation: {
+                    escapeValue: false,
+                },
+                resources,
+            });
+            return instance;
+        }
+
+        function createVueI18nShim(instance) {
+            const i18nLoadedAt = ref(Date.now());
+            const markI18nUpdated = () => {
+                const now = Date.now();
+                i18nLoadedAt.value = now > i18nLoadedAt.value ? now : i18nLoadedAt.value + 1;
+            };
+            instance.on('loaded', markI18nUpdated);
+            instance.on('added', markI18nUpdated);
+            instance.on('languageChanged', markI18nUpdated);
+            if (instance.store) {
+                instance.store.on('added', markI18nUpdated);
+                instance.store.on('removed', markI18nUpdated);
+            }
+
+            return {
+                i18next: instance,
+                get i18nLoadedAt() {
+                    return i18nLoadedAt.value;
+                },
+            };
+        }
+
+        it('falls back to en-us for missing, empty-string, and null translations without a custom $t mixin', async() => {
+            const instance = await createTestI18n({
+                'en-us': {
+                    translation: {
+                        greeting: 'Hello',
+                        empty_key: 'English fallback for empty',
+                        null_key: 'English fallback for null',
+                        missing_key: 'English fallback for missing',
+                    },
+                },
+                'fr-fr': {
+                    translation: {
+                        greeting: 'Bonjour',
+                        empty_key: '',
+                        null_key: null,
+                    },
+                },
+            }, 'fr-fr');
+
+            const Host = {
+                template: `
+                    <div>
+                        <span class="greeting">{{ $t('greeting') }}</span>
+                        <span class="empty">{{ $t('empty_key') }}</span>
+                        <span class="null-val">{{ $t('null_key') }}</span>
+                        <span class="missing">{{ $t('missing_key') }}</span>
+                    </div>
+                `,
+            };
+
+            const wrapper = trackMount(Host, {
+                global: {
+                    plugins: [[I18NextVue, { i18next: instance }]],
+                },
+            });
+
+            expect(wrapper.find('.greeting').text()).toBe('Bonjour');
+            expect(wrapper.find('.empty').text()).toBe('English fallback for empty');
+            expect(wrapper.find('.null-val').text()).toBe('English fallback for null');
+            expect(wrapper.find('.missing').text()).toBe('English fallback for missing');
+        });
+
+        it('resolves pluralization cleanly from real converted app.en-US.po, app.fr-FR.po, and app.ru-RU.po under i18next@25 with zero warnings', async() => {
+            const localesDir = path.resolve('src/res/locales');
+            const enUsJson = JSON.parse(await ConvertLocalesPlugin.convertPoData(
+                'en-US',
+                fs.readFileSync(path.join(localesDir, 'app.en-US.po'))
+            ));
+            const frFrJson = JSON.parse(await ConvertLocalesPlugin.convertPoData(
+                'fr-FR',
+                fs.readFileSync(path.join(localesDir, 'app.fr-FR.po'))
+            ));
+            const ruRuJson = JSON.parse(await ConvertLocalesPlugin.convertPoData(
+                'ru-RU',
+                fs.readFileSync(path.join(localesDir, 'app.ru-RU.po'))
+            ));
+
+            const instance = await createTestI18n({
+                'en-us': { translation: enUsJson },
+                'fr-fr': { translation: frFrJson },
+                'ru-ru': { translation: ruRuJson },
+            }, 'en-us');
+
+            const Host = {
+                template: `
+                    <div>
+                        <span class="zero">{{ $t('person', { count: 0 }) }}</span>
+                        <span class="one">{{ $t('person', { count: 1 }) }}</span>
+                        <span class="five">{{ $t('person', { count: 5 }) }}</span>
+                        <span class="day-one">{{ $t('day', { count: 1 }) }}</span>
+                        <span class="day-two">{{ $t('day', { count: 2 }) }}</span>
+                        <span class="day-five">{{ $t('day', { count: 5 }) }}</span>
+                    </div>
+                `,
+            };
+
+            const wrapper = trackMount(Host, {
+                global: {
+                    plugins: [[I18NextVue, { i18next: instance }]],
+                },
+            });
+
+            expect(wrapper.find('.zero').text()).toBe('0 people here');
+            expect(wrapper.find('.one').text()).toBe('1 person here');
+            expect(wrapper.find('.five').text()).toBe('5 people here');
+            expect(wrapper.find('.day-one').text()).toBe('1 day');
+            expect(wrapper.find('.day-five').text()).toBe('5 days');
+
+            // Verify French plurals
+            await instance.changeLanguage('fr-fr');
+            await nextTick();
+            await nextTick();
+            expect(wrapper.find('.one').text()).toBe('1 membre ici');
+            expect(wrapper.find('.five').text()).toBe('5 membres ici');
+
+            // Verify Russian multi-category CLDR plurals (one/few/many/other) do not fall back to English
+            await instance.changeLanguage('ru-ru');
+            await nextTick();
+            await nextTick();
+            expect(wrapper.find('.day-one').text()).toBe('1 день');
+            expect(wrapper.find('.day-two').text()).toBe('2 дней');
+            expect(wrapper.find('.day-five').text()).toBe('5 дней');
+            expect(warnSpy).not.toHaveBeenCalled();
+        });
+
+        it('reactively updates rendered text and api.vueI18n.i18nLoadedAt on changeLanguage and addResourceBundle', async() => {
+            const instance = await createTestI18n({
+                'en-us': {
+                    translation: {
+                        close: 'Close',
+                    },
+                },
+                'fr-fr': {
+                    translation: {
+                        close: 'Fermer',
+                    },
+                },
+            }, 'en-us');
+
+            const vueI18n = createVueI18nShim(instance);
+            const initialLoadedAt = vueI18n.i18nLoadedAt;
+
+            const Host = {
+                template: `
+                    <div>
+                        <span class="label">{{ $t('close') }}</span>
+                        <span class="plugin-label">{{ $t('plugin_ns:title') }}</span>
+                        <span class="loaded-at">{{ $i18n.i18nLoadedAt }}</span>
+                    </div>
+                `,
+            };
+
+            const wrapper = trackMount(Host, {
+                global: {
+                    plugins: [[I18NextVue, { i18next: instance }]],
+                    mocks: {
+                        $i18n: vueI18n,
+                    },
+                },
+            });
+
+            expect(wrapper.find('.label').text()).toBe('Close');
+            expect(wrapper.find('.loaded-at').text()).toBe(String(initialLoadedAt));
+
+            await instance.changeLanguage('fr-fr');
+            await nextTick();
+            await nextTick();
+
+            const afterChangeLang = vueI18n.i18nLoadedAt;
+            expect(afterChangeLang).toBeGreaterThan(initialLoadedAt);
+            expect(wrapper.find('.label').text()).toBe('Fermer');
+            expect(wrapper.find('.loaded-at').text()).toBe(String(afterChangeLang));
+
+            // Dynamic plugin resource bundle addition via i18next.store 'added' event
+            instance.addResourceBundle('fr-fr', 'plugin_ns', { title: 'Mon Plugin' });
+            await nextTick();
+            await nextTick();
+
+            const afterAddBundle = vueI18n.i18nLoadedAt;
+            expect(afterAddBundle).toBeGreaterThan(afterChangeLang);
+            expect(wrapper.find('.plugin-label').text()).toBe('Mon Plugin');
+            expect(wrapper.find('.loaded-at').text()).toBe(String(afterAddBundle));
+        });
+
+        it('mounts StartupError cleanly with error prop and pre-init $t fallback', () => {
+            const wrapper = trackMount(StartupError, {
+                props: { error: 'Config load failed' },
+                global: {
+                    mocks: {
+                        $t: (key) => key,
+                    },
+                },
+            });
+
+            expect(wrapper.find('.kiwi-error-text').text()).toBe('Config load failed');
         });
     });
 });

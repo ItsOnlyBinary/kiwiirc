@@ -27,6 +27,63 @@ class ConvertLocalesPlugin {
     }
 }
 
+function getPluralCategories(locale) {
+    const normalized = locale === 'dev' ? 'en' : locale;
+    try {
+        return new Intl.PluralRules(normalized).resolvedOptions().pluralCategories;
+    } catch {
+        const langPart = normalized.split(/[-_]/)[0];
+        try {
+            return new Intl.PluralRules(langPart).resolvedOptions().pluralCategories;
+        } catch {
+            return ['one', 'other'];
+        }
+    }
+}
+
+function normalizePluralsForV4(locale, jsonString) {
+    const resources = JSON.parse(jsonString);
+    const categories = getPluralCategories(locale);
+
+    Object.keys(resources).forEach((key) => {
+        if (!key.endsWith('_plural')) {
+            return;
+        }
+
+        const baseKey = key.slice(0, -'_plural'.length);
+        if (!baseKey) {
+            return;
+        }
+
+        const singularVal = resources[baseKey];
+        const pluralVal = resources[key];
+
+        categories.forEach((category) => {
+            const v4Key = `${baseKey}_${category}`;
+            if (Object.prototype.hasOwnProperty.call(resources, v4Key)) {
+                return;
+            }
+            if (category === 'one') {
+                if (singularVal !== undefined) {
+                    resources[v4Key] = singularVal;
+                }
+            } else {
+                resources[v4Key] = pluralVal;
+            }
+        });
+
+        delete resources[key];
+    });
+
+    return JSON.stringify(resources, null, 4);
+}
+
+async function convertPoData(locale, data, i18nextConvModule) {
+    const i18nextConv = i18nextConvModule || await import('i18next-conv');
+    const json = await i18nextConv.gettextToI18next(locale, data);
+    return normalizePluralsForV4(locale, json);
+}
+
 async function convertLocales(fileDependencies, callback) {
     const i18nextConv = await import('i18next-conv');
 
@@ -62,7 +119,7 @@ async function convertLocales(fileDependencies, callback) {
         });
 
         const promise = concatLocale()
-            .then((data) => i18nextConv.gettextToI18next(locale, data))
+            .then((data) => convertPoData(locale, data, i18nextConv))
             .then((json) => writeIfChanged(outputPath, json));
 
         awaitPromises.add(promise);
@@ -89,5 +146,8 @@ function writeIfChanged(file, _data) {
 
     fs.writeFileSync(file, data);
 }
+
+ConvertLocalesPlugin.normalizePluralsForV4 = normalizePluralsForV4;
+ConvertLocalesPlugin.convertPoData = convertPoData;
 
 module.exports = ConvertLocalesPlugin;

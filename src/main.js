@@ -1,16 +1,11 @@
 import _ from 'lodash';
-import Vue from 'vue';
+import { createApp, markRaw, ref } from 'vue';
 import JSON5 from 'json5';
 import i18next from 'i18next';
 import i18nextHTTP from 'i18next-http-backend';
-import VueI18Next from '@panter/vue-i18next';
+import I18NextVue from 'i18next-vue';
 import VueVirtualScroller from 'vue-virtual-scroller';
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
-
-// fetch polyfill
-import 'whatwg-fetch';
-// polyfill for vue-virtual-scroller & ie11
-import 'intersection-observer';
 
 import App from '@/components/App';
 import StartupError from '@/components/StartupError';
@@ -37,14 +32,15 @@ import AvailableLocales from '@/res/locales/available.json';
 import FallbackLocale from '@/../static/locales/en-us.json';
 
 // Global utilities
-import '@/components/utils/TabbedView';
-import '@/components/utils/InputText';
-import '@/components/utils/IrcInput';
-import '@/components/utils/InputPrompt';
-import '@/components/utils/InputConfirm';
-import '@/components/utils/TransitionExpand';
-
-Vue.use(VueVirtualScroller);
+import TabbedView from '@/components/utils/TabbedView';
+import TabbedTab from '@/components/utils/TabbedTab';
+import InputText from '@/components/utils/InputText';
+import IrcInput from '@/components/utils/IrcInput';
+import InputPrompt from '@/components/utils/InputPrompt';
+import InputConfirm from '@/components/utils/InputConfirm';
+import TransitionExpand from '@/components/utils/TransitionExpand';
+import { rawElementDirective, focusDirective, resizeObserverDirective } from '@/libs/Directives';
+import { listenerMixin, timerMixin } from '@/libs/GlobalMixins';
 
 let logLevelMatch = window.location.href.match(/kiwi-loglevel=(\d)/);
 if (logLevelMatch && logLevelMatch[1]) {
@@ -59,7 +55,6 @@ let log = Logger.namespace('main');
 let api = window.kiwi = GlobalApi.singleton();
 
 // Third party imports now have access to the state and api
-/* eslint-disable import/first */
 import '@/thirdparty/';
 
 function getQueryVariable(variable) {
@@ -74,156 +69,6 @@ function getQueryVariable(variable) {
 
     return false;
 }
-
-// Add a handy this.listen() fn to Vue instances. Saves on the need to add an event listener
-// and then manually remove them all the time.
-Vue.mixin({
-    beforeDestroy: function beforeDestroy() {
-        (this.listeningEvents || []).forEach((fn) => fn());
-    },
-    methods: {
-        listen: function listen(source, event, fn) {
-            this.listeningEvents = this.listeningEvents || [];
-            let off = () => {
-                (source.removeEventListener || source.$off || source.off).call(source, event, fn);
-            };
-            this.listeningEvents.push(off);
-            (source.addEventListener || source.$on || source.on).call(source, event, fn);
-            return off;
-        },
-        listenOnce: function listenOnce(source, event, _fn) {
-            let fn = _fn;
-            this.listeningEvents = this.listeningEvents || [];
-            let off = () => {
-                (source.removeEventListener || source.$off || source.off).call(source, event, fn);
-            };
-            this.listeningEvents.push(off);
-
-            if (source.addEventListener) {
-                // Create our own once handler as the DOM doesn't support this itself
-                fn = function onceFn(...args) {
-                    source.removeEventListener(event, onceFn);
-                    fn(...args);
-                };
-
-                source.addEventListener(event, fn);
-            } else {
-                (source.$once || source.once).call(source, event, fn);
-            }
-
-            return off;
-        },
-    },
-});
-
-// Timer functions that are auto cleaned up when a component is destroyed
-Vue.mixin({
-    beforeDestroy: function beforeDestroy() {
-        (this.timerEvents || []).forEach((tmr) => clearTimeout(tmr));
-    },
-    methods: {
-        setInterval(...args) {
-            this.timerEvents = this.timerEvents || [];
-            let v = setInterval(...args);
-            this.timerEvents.push(v);
-            return v;
-        },
-        setTimeout(...args) {
-            this.timerEvents = this.timerEvents || [];
-            let v = setTimeout(...args);
-            this.timerEvents.push(v);
-            return v;
-        },
-        clearInterval(timerId) {
-            return this.clearTimeout(timerId);
-        },
-        clearTimeout(timerId) {
-            this.timerEvents = this.timerEvents || [];
-            for (let idx = this.timerEvents.length - 1; idx >= 0; idx--) {
-                if (this.timerEvents[idx] === timerId) {
-                    this.timerEvents.splice(idx, 1);
-                    clearTimeout(timerId);
-                    return true;
-                }
-            }
-            return false;
-        },
-    },
-});
-
-// Make the state available to all components by default
-Vue.mixin({
-    computed: {
-        $state() {
-            return getState();
-        },
-    },
-});
-
-// Allow adding existing raw elements to component templates
-// Eg: <div v-rawElement="domElement"></div>
-// Eg: <div v-rawElement="{el: domElement, data:{foo:'bar'}}"></div>
-Vue.directive('rawElement', {
-    bind(el, binding) {
-        if (binding.value.nodeName) {
-            el.appendChild(binding.value);
-        } else if (binding.value.el) {
-            let rawEl = binding.value.el;
-            el.appendChild(rawEl);
-
-            // Add any data attributes to the raw element
-            if (binding.value.data) {
-                Object.keys(binding.value.data).forEach((key) => {
-                    rawEl.dataset[key] = binding.value.data[key];
-                });
-            }
-
-            // Add any properties to the raw element
-            if (binding.value.props) {
-                Object.keys(binding.value.props).forEach((key) => {
-                    rawEl[key] = binding.value.props[key];
-                });
-            }
-        }
-    },
-});
-
-// Register a global custom directive called `v-focus`
-Vue.directive('focus', {
-    // Support conditional eg. v-focus="false"
-    bind(el, bindings) {
-        el.dataset.focus = bindings.value === undefined || !!bindings.value;
-    },
-    // When the bound element is inserted into the DOM...
-    inserted(el) {
-        // dataset properties are strings
-        if (el.dataset.focus !== 'true') {
-            return;
-        }
-        // Element is input so focus it
-        if (el.tagName === 'INPUT') {
-            el.focus();
-            return;
-        }
-        // Try to focus the first input element
-        let input = el.getElementsByTagName('input')[0];
-        if (input) {
-            input.focus();
-        }
-    },
-});
-
-let ROSymbol = Symbol('resizeobserver');
-Vue.directive('resizeobserver', {
-    bind(el, bindings) {
-        let cb = bindings.value || function noop() {};
-        el[ROSymbol] = new ResizeObserver(cb);
-        el[ROSymbol].observe(el);
-    },
-    unbind(el) {
-        el[ROSymbol].unobserve(el);
-    },
-});
 
 loadApp();
 
@@ -246,7 +91,7 @@ function loadApp() {
     } else if (typeof window.kiwiConfig === 'function') {
         try {
             configObj = window.kiwiConfig();
-        } catch (err) {
+        } catch(err) {
             log.error('Config file: ' + err.stack);
             showError();
         }
@@ -257,7 +102,7 @@ function loadApp() {
 
         try {
             configObj = JSON5.parse(configContents);
-        } catch (parseErr) {
+        } catch(parseErr) {
             log.error('Config file: ' + parseErr.stack);
             showError();
         }
@@ -300,14 +145,15 @@ function applyConfig(config) {
     applyConfigObj(config, getState().settings);
 }
 
-// Recursively merge an object onto another via Vue.$set
+// Recursively merge an object onto another
 function applyConfigObj(obj, target) {
     // Keys in the newObjects array will get new objects created (empty) before merging from config
     let newObjects = ['emojis', 'autocompleteTokens'];
     _.each(obj, (val, key) => {
-        if (typeof val === 'object') {
+        if (val !== null && typeof val === 'object') {
             if (
                 // Key does not exist or is not the correct data type
+                target[key] === null ||
                 typeof target[key] !== 'object' ||
                 // Key requires a new object/array before merging config data
                 (target === getState().settings && newObjects.includes(key))
@@ -317,23 +163,23 @@ function applyConfigObj(obj, target) {
                     [] :
                     {};
 
-                Vue.set(target, key, newVal);
+                target[key] = newVal;
             }
             applyConfigObj(val, target[key]);
         } else {
-            Vue.set(target, key, val);
+            target[key] = val;
         }
     });
 }
 
 function loadPlugins() {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
         let plugins = getState().settings.plugins || [];
         let pluginIdx = -1;
 
         loadNextScript();
 
-        function loadNextScript(sSrc, fOnload) {
+        function loadNextScript() {
             let plugin = plugins[++pluginIdx];
 
             if (!plugin) {
@@ -373,7 +219,6 @@ function loadPlugins() {
                         // and place them into the DOM using our own script elements
                         let scripts = [...el.querySelectorAll('script')];
 
-                        // IE11 does not support nodes.forEach()
                         scripts.forEach((limitedScr) => {
                             limitedScr.parentElement.removeChild(limitedScr);
                             let scr = document.createElement('script');
@@ -393,14 +238,14 @@ function loadPlugins() {
 }
 
 function initLocales() {
-    Vue.use(VueI18Next);
-
     i18next.use(i18nextHTTP);
     i18next.init({
         supportedLngs: AvailableLocales.locales,
-        compatibilityJSON: 'v3',
         fallbackLng: 'en-us',
         lowerCaseLng: true,
+        returnEmptyString: false,
+        returnNull: false,
+        showSupportNotice: false,
         backend: {
             loadPath: (langs, namespaces) => {
                 // If allowMultiLoading is false, langs and namespaces will have only one element
@@ -429,27 +274,27 @@ function initLocales() {
     // Build in the english translation so it can be used as a fallback
     i18next.addResourceBundle('en-us', 'translation', FallbackLocale);
 
+    const i18nLoadedAt = ref(Date.now());
+    const markI18nUpdated = () => {
+        const now = Date.now();
+        i18nLoadedAt.value = now > i18nLoadedAt.value ? now : i18nLoadedAt.value + 1;
+    };
+    i18next.on('loaded', markI18nUpdated);
+    i18next.on('added', markI18nUpdated);
+    i18next.on('languageChanged', markI18nUpdated);
+    if (i18next.store) {
+        i18next.store.on('added', markI18nUpdated);
+        i18next.store.on('removed', markI18nUpdated);
+    }
+
     // Make the translation services available via the global API
     api.i18n = i18next;
-    api.vueI18n = new VueI18Next(i18next);
-
-    // Override the $t function so that empty translations fallback to en-us
-    Vue.mixin({
-        computed: {
-            $t() {
-                return (key, options) => {
-                    const vueI18n = this.$i18n || api.vueI18n;
-                    let val = vueI18n.i18next.t(key, options, vueI18n.i18nLoadedAt);
-                    if (!val) {
-                        let opts = options || {};
-                        opts.lng = 'en-us';
-                        val = vueI18n.i18next.t(key, opts, vueI18n.i18nLoadedAt);
-                    }
-                    return val;
-                };
-            },
+    api.vueI18n = {
+        i18next,
+        get i18nLoadedAt() {
+            return i18nLoadedAt.value;
         },
-    });
+    };
 
     const setDefaultLanguage = () => {
         let defaultLang = getState().setting('language');
@@ -474,7 +319,7 @@ function initLocales() {
             }
 
             if (_.includes(AvailableLocales.locales, lang.toLowerCase())) {
-                i18next.changeLanguage(lang, (err, t) => {
+                i18next.changeLanguage(lang, (err) => {
                     if (err) {
                         // setting the language failed so set default again
                         i18next.changeLanguage('en-us');
@@ -530,8 +375,27 @@ function initSound() {
 }
 
 function initInputCommands() {
-    /* eslint-disable no-new */
     new InputHandler(getState());
+}
+
+function configureApp(app) {
+    app.use(VueVirtualScroller);
+    app.use(I18NextVue, { i18next });
+    app.config.globalProperties.$state = getState();
+    app.config.globalProperties.$i18n = api.vueI18n;
+    app.mixin(listenerMixin);
+    app.mixin(timerMixin);
+    app.directive('rawElement', rawElementDirective);
+    app.directive('focus', focusDirective);
+    app.directive('resizeobserver', resizeObserverDirective);
+    app.component('tabbed-view', TabbedView);
+    app.component('tabbed-tab', TabbedTab);
+    app.component('input-text', InputText);
+    app.component('irc-input', IrcInput);
+    app.component('input-prompt', InputPrompt);
+    app.component('input-confirm', InputConfirm);
+    app.component('transition-expand', TransitionExpand);
+    api.setApp(app);
 }
 
 function startApp() {
@@ -558,15 +422,9 @@ function startApp() {
         throw new Error(`Startup screen "${startupName}" does not exist`);
     }
 
-    /* eslint-disable no-new */
-    new Vue({
-        el: '#app',
-        render: (h) => h(
-            App,
-            { props: { startupComponent: startup } }
-        ),
-        i18n: api.vueI18n,
-    });
+    const app = createApp(App, { startupComponent: markRaw(startup) });
+    configureApp(app);
+    app.mount('#app');
 
     api.emit('ready');
 }
@@ -578,12 +436,11 @@ function showError(err) {
         log.error('Unknown error starting Kiwi IRC');
     }
 
-    /* eslint-disable no-new */
-    new Vue({
-        el: '#app',
-        render: (h) => h(
-            StartupError,
-            { props: { error: err } },
-        ),
-    });
+    const app = createApp(StartupError, { error: err });
+    if (i18next.isInitialized) {
+        app.use(I18NextVue, { i18next });
+    } else {
+        app.config.globalProperties.$t = (key) => key;
+    }
+    app.mount('#app');
 }

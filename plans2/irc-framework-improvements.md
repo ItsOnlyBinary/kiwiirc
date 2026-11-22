@@ -119,14 +119,18 @@ These specs in `docs-temp/ircv3-specifications/` have no native support in `irc-
 
 ## 4. Browser Bundle & Modernization Improvements for `irc-framework`
 
-`node_modules/irc-framework/package.json` currently forces browser bundlers (including KiwiIRC's `vue.config.js`) to carry significant Node.js polyfill overhead:
+`node_modules/irc-framework/package.json` currently forces browser bundlers (including KiwiIRC's Webpack 5 build in `build/configs/base.js`) to carry significant legacy dependency and Node.js polyfill overhead — even after KiwiIRC itself removed `lodash` and Core-JS 3 in Plan 03:
 
+- **Remove `lodash` (`^4.17.21`) from `irc-framework`:**
+  - 12 files under `src/` (`channel.js`, `client.js`, `connection.js`, `helpers.js`, `networkinfo.js`, `commands/command.js`, `commands/handler.js`, and 5 `commands/handlers/*.js` files) pull in 14 `lodash/*` subpaths (`each`, `find`, `filter`, `map`, `reduce`, `extend`, `clone`, `pull`, `uniq`, `intersection`, `difference`, `partial`, `bind`, `defer`).
+  - Every single one is replaceable with native modern JS (`Array.prototype.{forEach,find,filter,map,reduce}`, `Object.assign`, `Set`, `Function.prototype.bind`, `setTimeout(..., 0)`, and tiny 3–5 line helpers for `pull`/`intersection`/`difference`), removing `lodash` entirely from downstream browser bundles.
+- **Stop baking `core-js` (`^3.38.1`) ES5 polyfills into `dist/browser/src/`:**
+  - `package.json` sets `"browser": "dist/browser/src/"`, which is pre-compiled by `build-browser-es5` (`babel src/ -d dist/browser/src/`) with `core-js` usage injection. Every file in `dist/browser/src/` begins with dozens of `require("core-js/modules/es.*")` calls (e.g. `es.symbol`, `es.array.filter`, `es.array.find`, `es.array.for-each`, `es.function.bind`, `es.object.define-property`, `es.date.now`), forcing `core-js@3.45.0` into every browser consumer's `chunk-vendors` even when the app targets modern browsers (Safari 14.1+ / Chrome 88+ / Firefox 85+) and has removed Core-JS 3.
+  - Also remove `regenerator-runtime`, `isomorphic-textencoder`, and `util`: modern Node (>= 20) and all modern browsers natively support `TextEncoder`, `TextDecoder`, `async`/`await`, `Promise`, `Map`, `Set`, `Symbol`, and ES2020+ syntax without `core-js` or ES5 transpilation.
 - **Remove `buffer` & `stream-browserify` requirements in browser builds:**
   - `src/commands/handlers/registration.js:309` uses `Buffer.from(...).toString('base64')` for SASL `PLAIN` — trivially replaceable with Web `TextEncoder` + `btoa` (or a tiny universal base64 helper).
   - `src/channel.js:12` extends `require('stream').Duplex` (`stream-browserify`) solely for `channel.stream()` — making `stream()` an optional Node-only entry or Web `TransformStream` removes `stream-browserify` + `readable-stream` (~45+ KiB) from every browser app!
-- **Remove legacy polyfills (`core-js`, `regenerator-runtime`, `isomorphic-textencoder`, `util`):**
-  - Modern Node (>= 20) and all modern browsers natively provide `TextEncoder`, `TextDecoder`, `Promise`, `Map`, `Set`, etc.
 - **Ship dual ESM + CJS exports (`"exports"` field with `"browser"` condition):**
-  - Enables tree-shaking in Webpack 5 / Vite and avoids pulling Node-only transports (`net.js`, `socks`, `iconv-lite`) into browser bundles.
+  - Enables tree-shaking in Webpack 5 / Vite, lets bundlers consume modern un-polyfilled source directly instead of ES5 `dist/browser/src/`, and avoids pulling Node-only transports (`net.js`, `socks`, `iconv-lite`) into browser bundles.
 - **Typed/documented middleware hooks:**
   - Document and stabilize `raw_middleware`, `parsed_middleware`, and `IrcMessage` mutation APIs so clients like KiwiIRC can safely layer experimental IRCv3 draft specs before upstream adoption.

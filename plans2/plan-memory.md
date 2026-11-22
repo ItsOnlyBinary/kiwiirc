@@ -12,7 +12,7 @@ Living handoff file shared across plan executions.
 |---|---|---|---|
 | **01** | `01-vitest-migration.md` | `a1deb24f` | Migrated Jest → Vitest (`vitest@5.1.1`, `vite@8.3.8`, `jsdom@31.0.1`), 12/12 suites (136 tests) passing, baseline metrics recorded in `plans2/baseline-metrics.md`. |
 | **02** | `02-dependency-updates-and-playwright.md` | `cc7fffc5` + follow-up | Upgraded runtime/dev deps, added Playwright (`@playwright/test@1.65.1`) + local mock IRCv3 WS server + 3 offline smoke tests, migrated off `@vue/cli-service` to direct Webpack 5 (`webpack.config.js`, `build/commands/*`, `build/configs/*`, `build/plugins/*`), upgraded to ESLint 10 (`eslint.config.mjs`) & Stylelint 18 (SCSS + `recess-order`), aligned `plans2/`. |
-| **03** | `03-deps-and-bundle-cleanup.md` | *(pending commit)* | Removed `lodash`, `xhr`, `tinycon`, `@babel/runtime-corejs3`, `@babel/plugin-transform-runtime`; added `src/helpers/utils.js` & `src/libs/FaviconBadge.js`; switched `ConfigLoader` to `fetch()`; pinned `.browserslistrc` to Safari 14.1+ floor; configured Babel `overrides` (CJS for `src/`, ESM for `node_modules`); tightened Webpack budgets (`1.45 MiB` / `850 KiB`). |
+| **03** | `03-deps-and-bundle-cleanup.md` | `2a6d0fe2` | Removed `lodash`, `xhr`, `tinycon`, `@babel/runtime-corejs3`, `@babel/plugin-transform-runtime`; added `src/helpers/utils.js` & `src/libs/FaviconBadge.js`; switched `ConfigLoader` to `fetch()`; pinned `.browserslistrc` to Safari 14.1+ floor; configured Babel `overrides` (CJS for `src/`, ESM for `node_modules`); tightened Webpack budgets (`1.45 MiB` / `850 KiB`). |
 
 ---
 

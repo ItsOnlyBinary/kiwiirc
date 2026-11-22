@@ -916,10 +916,10 @@ function createNewState() {
 
                     // Add the buffer to the users buffer list
                     if (!userObj.buffers[buffer.id]) {
-                        userObj.buffers[buffer.id] = {
+                        userObj.buffers[buffer.id] = reactive({
                             modes: modes || [],
                             buffer: buffer,
-                        };
+                        });
                     } else {
                         userObj.buffers[buffer.id].modes = modes || [];
                     }
@@ -948,10 +948,10 @@ function createNewState() {
 
             // Add the buffer to the users buffer list
             if (!userObj.buffers[buffer.id]) {
-                userObj.buffers[buffer.id] = {
+                userObj.buffers[buffer.id] = reactive({
                     modes: modes || [],
                     buffer: buffer,
-                };
+                });
             } else {
                 userObj.buffers[buffer.id].modes = modes || [];
             }

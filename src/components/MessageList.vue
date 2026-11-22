@@ -25,77 +25,78 @@
                 <a v-else>{{ $t('messages_loading') }}</a>
             </div>
 
-            <remove-before-update>
-                <template v-for="day in filteredMessagesGroupedDay">
-                    <div
-                        v-if="filteredMessagesGroupedDay.length > 1 && day.messages.length > 0"
-                        :key="`msgdatemarker${day.dayNum}`"
-                        class="kiwi-messagelist-seperator"
-                    >
-                        <span>{{ (new Date(day.messages[0].time)).toDateString() }}</span>
-                    </div>
-                    <remove-before-update :key="day.dayNum">
-                        <template v-for="message in day.messages">
-                            <div
-                                v-if="shouldShowUnreadMarker(message)"
-                                :key="`msgunreadmarker${message.id}`"
-                                class="kiwi-messagelist-seperator"
-                            >
-                                <span>{{ $t('unread_messages') }}</span>
-                            </div>
-
-                            <div
-                                :key="`msg${message.id}`"
-                                :class="[
-                                    'kiwi-messagelist-item',
-                                    selectedMessages[message.id]
-                                        ? 'kiwi-messagelist-item--selected'
-                                        : '',
-                                ]"
-                            >
-                                <!-- message.template is checked first for a custom component,
-                                    then each message layout checks for a message.bodyTemplate
-                                    custom component to apply only to the body area
-                                -->
-                                <div
-                                    v-if="message.render()
-                                        && message.template
-                                        && message.template.$el
-                                        && isTemplateVue(message.template)"
-                                    v-rawElement="message.template.$el"
-                                />
-                                <component
-                                    :is="message.template"
-                                    v-else-if="message.render() && message.template"
-                                    v-bind="message.templateProps"
-                                    :buffer="buffer"
-                                    :message="message"
-                                    :idx="filteredMessages.indexOf(message)"
-                                    :ml="thisMl"
-                                />
-                                <message-list-message-modern
-                                    v-else-if="listType === 'modern'"
-                                    :message="message"
-                                    :idx="filteredMessages.indexOf(message)"
-                                    :ml="thisMl"
-                                />
-                                <message-list-message-inline
-                                    v-else-if="listType === 'inline'"
-                                    :message="message"
-                                    :idx="filteredMessages.indexOf(message)"
-                                    :ml="thisMl"
-                                />
-                                <message-list-message-compact
-                                    v-else-if="listType === 'compact'"
-                                    :message="message"
-                                    :idx="filteredMessages.indexOf(message)"
-                                    :ml="thisMl"
-                                />
-                            </div>
-                        </template>
-                    </remove-before-update>
-                </template>
-            </remove-before-update>
+            <div>
+                <div
+                    v-for="item in flatMessageItems"
+                    :key="item.key"
+                    v-memo="itemMemo(item)"
+                    :class="item.kind === 'date' || item.kind === 'unread'
+                        ? 'kiwi-messagelist-seperator'
+                        : [
+                            'kiwi-messagelist-item',
+                            selectedMessages[item.message.id]
+                                ? 'kiwi-messagelist-item--selected'
+                                : '',
+                        ]"
+                >
+                    <span v-if="item.kind === 'date'">{{ (new Date(item.time)).toDateString() }}</span>
+                    <span v-else-if="item.kind === 'unread'">{{ $t('unread_messages') }}</span>
+                    <template v-else>
+                        <!-- message.template is checked first for a custom component,
+                            then each message layout checks for a message.bodyTemplate
+                            custom component to apply only to the body area
+                        -->
+                        <div
+                            v-if="item.message.template
+                                && item.message.template.$el
+                                && isTemplateVue(item.message.template)"
+                            v-rawElement="item.message.template.$el"
+                        />
+                        <component
+                            :is="item.message.template"
+                            v-else-if="item.message.template"
+                            v-bind="item.message.templateProps"
+                            :buffer="buffer"
+                            :message="item.message"
+                            :idx="item.idx"
+                            :ml="thisMl"
+                        />
+                        <message-list-message-modern
+                            v-else-if="listType === 'modern'"
+                            :message="item.message"
+                            :idx="item.idx"
+                            :is-repeat="item.isRepeat"
+                            :is-hovered="isHoveringOverMessage(item.message)"
+                            :is-unread="Boolean(buffer.last_read && item.message.time > buffer.last_read)"
+                            :is-info-open="message_info_open === item.message"
+                            :is-blurred="Boolean(message_info_open && message_info_open !== item.message)"
+                            :ml="thisMl"
+                        />
+                        <message-list-message-inline
+                            v-else-if="listType === 'inline'"
+                            :message="item.message"
+                            :idx="item.idx"
+                            :is-repeat="item.isRepeat"
+                            :is-hovered="isHoveringOverMessage(item.message)"
+                            :is-unread="Boolean(buffer.last_read && item.message.time > buffer.last_read)"
+                            :is-info-open="message_info_open === item.message"
+                            :is-blurred="Boolean(message_info_open && message_info_open !== item.message)"
+                            :ml="thisMl"
+                        />
+                        <message-list-message-compact
+                            v-else-if="listType === 'compact'"
+                            :message="item.message"
+                            :idx="item.idx"
+                            :is-repeat="item.isRepeat"
+                            :is-hovered="isHoveringOverMessage(item.message)"
+                            :is-unread="Boolean(buffer.last_read && item.message.time > buffer.last_read)"
+                            :is-info-open="message_info_open === item.message"
+                            :is-blurred="Boolean(message_info_open && message_info_open !== item.message)"
+                            :ml="thisMl"
+                        />
+                    </template>
+                </div>
+            </div>
 
             <transition name="kiwi-messagelist-joinloadertrans">
                 <div v-if="shouldShowJoiningLoader" class="kiwi-messagelist-joinloader">
@@ -115,18 +116,14 @@
 <script>
 'kiwi public';
 
-import Vue from 'vue';
 import strftime from 'strftime';
 import Logger from '@/libs/Logger';
 import * as bufferTools from '@/libs/bufferTools';
-import RemoveBeforeUpdate from './utils/RemoveBeforeUpdate';
 import MessageListMessageCompact from './MessageListMessageCompact';
 import MessageListMessageModern from './MessageListMessageModern';
 import MessageListMessageInline from './MessageListMessageInline';
 import LoadingAnimation from './LoadingAnimation';
 import BufferKey from './BufferKey';
-
-require('@/libs/polyfill/Element.closest');
 
 let log = Logger.namespace('MessageList.vue');
 
@@ -136,7 +133,6 @@ const BOTTOM_SCROLL_MARGIN = 60;
 
 export default {
     components: {
-        RemoveBeforeUpdate,
         MessageListMessageModern,
         MessageListMessageCompact,
         MessageListMessageInline,
@@ -201,20 +197,77 @@ export default {
                 '';
         },
         filteredMessagesGroupedDay() {
-            // Group messages by day
-
+            // Group messages by day in a single O(N) pass, inserting unread markers
+            // and precomputing idx and isRepeat to avoid O(N^2) indexOf calls.
             const days = [];
+            const messages = this.filteredMessages;
+            const lastRead = this.buffer.last_read;
+            const checkDayNum = this.listType === 'modern';
             let lastDay = null;
-            this.filteredMessages.forEach((message) => {
-                if (!lastDay || message.day_num !== lastDay) {
-                    days.push({ dayNum: message.day_num, messages: [] });
+            let currentDay = null;
+
+            for (let idx = 0; idx < messages.length; idx++) {
+                const message = messages[idx];
+                const prevMessage = idx > 0 ? messages[idx - 1] : null;
+
+                if (!currentDay || message.day_num !== lastDay) {
+                    currentDay = {
+                        dayNum: message.day_num,
+                        firstTime: message.time,
+                        items: [],
+                    };
+                    days.push(currentDay);
                     lastDay = message.day_num;
                 }
 
-                days[days.length - 1].messages.push(message);
-            });
+                if (lastRead && prevMessage && prevMessage.time < lastRead && message.time > lastRead) {
+                    currentDay.items.push({
+                        kind: 'unread',
+                        key: `msgunreadmarker${message.id}`,
+                    });
+                }
+
+                const isRepeat = Boolean(
+                    prevMessage &&
+                    prevMessage.nick === message.nick &&
+                    message.time - prevMessage.time < 60000 &&
+                    prevMessage.type !== 'traffic' &&
+                    message.type !== 'traffic' &&
+                    message.type === prevMessage.type &&
+                    (!checkDayNum || message.day_num === prevMessage.day_num)
+                );
+
+                currentDay.items.push({
+                    kind: 'message',
+                    key: `msg${message.id}`,
+                    message,
+                    idx,
+                    isRepeat,
+                });
+            }
 
             return days;
+        },
+        flatMessageItems() {
+            const days = this.filteredMessagesGroupedDay;
+            const showDateHeaders = days.length > 1;
+            const flat = [];
+
+            for (let i = 0; i < days.length; i++) {
+                const day = days[i];
+                if (showDateHeaders && day.firstTime) {
+                    flat.push({
+                        kind: 'date',
+                        key: `msgdatemarker${day.dayNum}`,
+                        time: day.firstTime,
+                    });
+                }
+                for (let j = 0; j < day.items.length; j++) {
+                    flat.push(day.items[j]);
+                }
+            }
+
+            return flat;
         },
         filteredMessages() {
             return bufferTools.orderedMessages(this.buffer);
@@ -270,7 +323,7 @@ export default {
         });
 
         this.listen(this.$state, 'mediaviewer.opened', () => {
-            this.$nextTick(this.maybeScrollToBottom.apply(this));
+            this.$nextTick(() => this.maybeScrollToBottom());
         });
 
         this.listen(this.$state, 'messagelist.scrollto', (opt) => {
@@ -280,8 +333,69 @@ export default {
         });
     },
     methods: {
+        toString() {
+            return '[object Object]';
+        },
+        itemMemo(item) {
+            if (item.kind === 'date') {
+                return [item.key, item.time];
+            }
+            if (item.kind === 'unread') {
+                return [item.key, this.$i18n && this.$i18n.i18nLoadedAt];
+            }
+
+            const message = item.message;
+            message.render();
+            if (!message.template && !message.bodyTemplate && !message.hasRendered) {
+                message.toHtml(this);
+            }
+
+            const user = message.user;
+            const colour = this.userColour(user);
+            const avatarCache = user && user.avatarCache;
+            const mode = user ? this.buffer.userMode(user) : '';
+
+            return [
+                message.id,
+                message.html,
+                message.embed.payload,
+                message.template,
+                message.bodyTemplate,
+                message.isHighlight,
+                item.isRepeat,
+                this.listType,
+                Boolean(this.selectedMessages[message.id]),
+                this.message_info_open === message,
+                Boolean(this.message_info_open),
+                this.isHoveringOverMessage(message),
+                Boolean(this.buffer.last_read && message.time > this.buffer.last_read),
+                colour,
+                user && user.colour,
+                user && user.away,
+                user && user.realname,
+                avatarCache && avatarCache.small,
+                avatarCache && avatarCache.large,
+                mode,
+                this.bufferSetting('show_timestamps'),
+                this.bufferSetting('timestamp_format'),
+                this.bufferSetting('timestamp_full_format'),
+                this.bufferSetting('show_realnames'),
+                this.bufferSetting('colour_nicknames_in_messages'),
+                this.bufferSetting('show_emoticons'),
+                this.bufferSetting('who_loop'),
+                this.useExtraFormatting,
+                this.shouldAutoEmbed,
+                this.ourNick,
+                this.$state.setting('avatars.initials_length'),
+                this.$state.setting('avatars.show_image_background'),
+                this.$state.setting('avatars.show_without_user'),
+                this.$state.setting('showAwayStatusIndicators'),
+                this.buffer.getNetwork().state,
+                this.$i18n && this.$i18n.i18nLoadedAt,
+            ];
+        },
         isTemplateVue(template) {
-            const isVue = template instanceof Vue;
+            const isVue = Boolean(template && template.$el instanceof Node);
             if (isVue && !window.kiwi_deprecations_messageTemplate) {
                 window.kiwi_deprecations_messageTemplate = true;
                 // eslint-disable-next-line no-console
@@ -290,7 +404,7 @@ export default {
             return isVue;
         },
         isHoveringOverMessage(message) {
-            return message.nick && message.nick.toLowerCase() === this.hover_nick.toLowerCase();
+            return Boolean(message.nick && message.nick.toLowerCase() === this.hover_nick.toLowerCase());
         },
         toggleMessageInfo(message) {
             if (!message) {
@@ -392,10 +506,10 @@ export default {
                 });
             }
         },
-        onListClick(event) {
+        onListClick() {
             this.toggleMessageInfo();
         },
-        onMessageDblClick(event, message) {
+        onMessageDblClick(event) {
             clearTimeout(this.messageClickTmr);
 
             let dataNick = event.target.getAttribute('data-nick');
@@ -499,7 +613,7 @@ export default {
                 this.smooth_scroll = false;
             }
         },
-        onListResize(e) {
+        onListResize() {
             // The messagelist or interface has resized or had new content added
             // check if we should auto scroll down to the bottom
             this.maybeScrollToBottom();
@@ -564,17 +678,17 @@ export default {
                 let text = '';
 
                 switch (msg.type) {
-                case 'privmsg':
-                    text = `<${msg.nick}> ${msg.message}`;
-                    break;
-                case 'nick':
-                case 'mode':
-                case 'action':
-                case 'traffic':
-                    text = `${msg.message}`;
-                    break;
-                default:
-                    text = msg.message;
+                    case 'privmsg':
+                        text = `<${msg.nick}> ${msg.message}`;
+                        break;
+                    case 'nick':
+                    case 'mode':
+                    case 'action':
+                    case 'traffic':
+                        text = `${msg.message}`;
+                        break;
+                    default:
+                        text = msg.message;
                 }
                 if (text.length) {
                     return `[${(new Date(msg.time)).toLocaleTimeString({ hour: '2-digit', minute: '2-digit', second: '2-digit' })}] ${text}`;
@@ -607,7 +721,7 @@ export default {
                 selecting = false;
             });
 
-            let onSelectionChange = (e) => {
+            let onSelectionChange = () => {
                 if (!this.$el) {
                     return true;
                 }
@@ -663,7 +777,7 @@ export default {
                 return false;
             };
 
-            this.listen(document, 'copy', (e) => {
+            this.listen(document, 'copy', () => {
                 if (!copyData || !copyData.length) { // Just do a normal copy if no special data
                     return true;
                 }
@@ -775,6 +889,10 @@ div.kiwi-messagelist-item.kiwi-messagelist-item--selected .kiwi-messagelist-mess
     overflow: hidden;
 }
 
+.kiwi-messagelist-item:last-of-type {
+    margin-bottom: 5px;
+}
+
 .kiwi-messagelist-message {
     padding: 0 10px;
 
@@ -870,7 +988,8 @@ div.kiwi-messagelist-item.kiwi-messagelist-item--selected .kiwi-messagelist-mess
     padding: 5px;
 }
 
-.kiwi-messagelist-seperator + .kiwi-messagelist-message {
+.kiwi-messagelist-seperator + .kiwi-messagelist-message,
+.kiwi-messagelist-seperator + .kiwi-messagelist-item .kiwi-messagelist-message {
     border-top: none;
 }
 
@@ -1019,14 +1138,14 @@ div.kiwi-messagelist-item.kiwi-messagelist-item--selected .kiwi-messagelist-mess
     overflow: hidden;
 }
 
-.kiwi-messagelist-joinloadertrans-enter,
+.kiwi-messagelist-joinloadertrans-enter-from,
 .kiwi-messagelist-joinloadertrans-leave-to {
     height: 0;
     opacity: 0;
 }
 
 .kiwi-messagelist-joinloadertrans-enter-to,
-.kiwi-messagelist-joinloadertrans-leave {
+.kiwi-messagelist-joinloadertrans-leave-from {
     height: 150px;
     opacity: 1;
 }

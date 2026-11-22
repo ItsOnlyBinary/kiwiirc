@@ -393,6 +393,12 @@ body {
     padding: 0;
 }
 
+#app {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+}
+
 .kiwi-wrap {
     font-size: 90%;
     line-height: 1.6em;

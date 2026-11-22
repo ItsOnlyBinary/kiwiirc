@@ -6,6 +6,8 @@ jest.mock('@/components/MessageList', () => ({
     template: '<div class="kiwi-messagelist-stub" />',
 }));
 
+import fs from 'fs';
+import path from 'path';
 import { isProxy, isReactive, markRaw, nextTick, reactive } from 'vue';
 import { mount } from '@vue/test-utils';
 import VueVirtualScroller from 'vue-virtual-scroller';
@@ -275,6 +277,16 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             wrapper.unmount();
             mountedWrappers.pop();
             expect(destroySpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('styles #app with height: 100% so Vue 3 mount container preserves full-viewport layout', () => {
+            const appSource = fs.readFileSync(
+                path.resolve('src/components/App.vue'),
+                'utf8'
+            );
+            const styleMatch = appSource.match(/<style[^>]*>([\s\S]*?)<\/style>/);
+            expect(styleMatch).not.toBeNull();
+            expect(styleMatch[1]).toMatch(/#app\s*\{[^}]*height:\s*100%/);
         });
     });
 

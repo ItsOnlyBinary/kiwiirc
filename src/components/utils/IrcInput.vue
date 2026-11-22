@@ -30,15 +30,13 @@ import * as Colours from '@/helpers/Colours';
 import * as Misc from '@/helpers/Misc';
 import * as EmojiProvider from '@/libs/EmojiProvider';
 
-let Vue = require('vue');
-
-export default Vue.component('irc-input', {
+export default {
     props: ['placeholder'],
+    emits: ['keypress', 'keydown', 'keyup', 'textInput', 'click', 'blur', 'focus', 'input'],
     data() {
         return {
             last_known_value: '',
             text_value: '',
-            current_el: null,
             current_el_pos: 0,
             default_colour: null,
             code_map: Object.create(null),
@@ -48,6 +46,9 @@ export default Vue.component('irc-input', {
         editor() {
             return this.$refs.editor;
         },
+    },
+    created() {
+        this.current_el = null;
     },
     mounted() {
         this.resetStyles();
@@ -212,7 +213,6 @@ export default Vue.component('irc-input', {
             }
         },
         setValue(newVal) {
-            this.value = newVal;
             this.$refs.editor.innerHTML = newVal;
         },
         getValue() {
@@ -321,7 +321,7 @@ export default Vue.component('irc-input', {
                 ontext: (text) => {
                     textValue += text;
                 },
-                onclosetag: (tagName) => {
+                onclosetag: () => {
                     textValue += getToggles();
                     toggles.pop();
                 },
@@ -444,7 +444,7 @@ export default Vue.component('irc-input', {
 
         // Replace the word at the current position with another
         setCurrentWord(text, keepPosition, toPosition) {
-            let el = this.current_el;
+            let el = this.current_el || this.$refs.editor;
             let pos = this.current_el_pos;
             let val = el.textContent || '';
 
@@ -491,7 +491,7 @@ export default Vue.component('irc-input', {
         },
 
         getCurrentWord(toPosition) {
-            let el = this.current_el;
+            let el = this.current_el || this.$refs.editor;
             let pos = this.current_el_pos;
             let val = el.textContent;
             let cleanVal = val.replace(/\xA0/g, ' ');
@@ -545,7 +545,7 @@ export default Vue.component('irc-input', {
             selection.addRange(range);
         },
     },
-});
+};
 </script>
 
 <style>

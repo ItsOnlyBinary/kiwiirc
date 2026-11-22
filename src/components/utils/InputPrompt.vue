@@ -25,10 +25,11 @@
 <script>
 'kiwi public';
 
-let Vue = require('vue');
+import { hasRenderedSlot } from '@/helpers/SlotUtils';
 
-export default Vue.component('input-prompt', {
+export default {
     props: ['label', 'hideCancel', 'block'],
+    emits: ['submit', 'cancel'],
     data() {
         return {
             value: '',
@@ -38,7 +39,7 @@ export default Vue.component('input-prompt', {
     },
     computed: {
         hasChildren() {
-            return !!this.$slots.default;
+            return hasRenderedSlot(this.$slots.default);
         },
     },
     created() {
@@ -50,7 +51,7 @@ export default Vue.component('input-prompt', {
         prompt() {
             this.state = 'prompt';
             this.$nextTick(() => {
-                this.$el.querySelector('input').focus();
+                this.$el?.querySelector('input')?.focus();
             });
         },
         complete() {
@@ -78,7 +79,7 @@ export default Vue.component('input-prompt', {
             this.$emit('cancel');
         },
     },
-});
+};
 </script>
 
 <style>

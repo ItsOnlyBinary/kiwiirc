@@ -5,19 +5,24 @@
         @after-enter="afterEnter"
         @leave="leave"
     >
-        <div v-if="$slots.default"><slot /></div>
+        <div v-if="hasSlotContent"><slot /></div>
     </transition>
 </template>
 
 <script>
 'kiwi public';
 
-const Vue = require('vue');
+import { hasRenderedSlot } from '@/helpers/SlotUtils';
 
 // Code created from https://markus.oberlehner.net/blog/transition-to-height-auto-with-vue/
 
-export default Vue.component('transition-expand', {
+export default {
     name: 'TransitionExpand',
+    computed: {
+        hasSlotContent() {
+            return hasRenderedSlot(this.$slots.default);
+        },
+    },
     methods: {
         enter(element) {
             const width = getComputedStyle(element).width;
@@ -36,7 +41,6 @@ export default Vue.component('transition-expand', {
 
             // Force repaint to make sure the
             // animation is triggered correctly.
-            // eslint-disable-next-line no-unused-expressions
             getComputedStyle(element).height;
 
             // Trigger the animation.
@@ -58,7 +62,6 @@ export default Vue.component('transition-expand', {
 
             // Force repaint to make sure the
             // animation is triggered correctly.
-            // eslint-disable-next-line no-unused-expressions
             getComputedStyle(element).height;
 
             requestAnimationFrame(() => {
@@ -66,7 +69,7 @@ export default Vue.component('transition-expand', {
             });
         },
     },
-});
+};
 </script>
 
 <style>
@@ -76,7 +79,7 @@ export default Vue.component('transition-expand', {
     overflow: hidden;
 }
 
-.u-transition-expand-enter,
+.u-transition-expand-enter-from,
 .u-transition-expand-leave-to {
     opacity: 0;
     height: 0;

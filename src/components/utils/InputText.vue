@@ -61,7 +61,7 @@
                 @paste="$emit('paste', $event)"
             >
 
-            <div v-if="$slots.default" class="u-input-text-c">
+            <div v-if="hasDefaultSlot" class="u-input-text-c">
                 <slot />
             </div>
         </div>
@@ -71,10 +71,11 @@
 <script>
 'kiwi public';
 
-let Vue = require('vue');
+import { hasRenderedSlot } from '@/helpers/SlotUtils';
 
-export default Vue.component('input-text', {
-    props: ['value', 'label', 'type', 'showPlainText', 'disabled'],
+export default {
+    props: ['modelValue', 'label', 'type', 'showPlainText', 'disabled'],
+    emits: ['update:modelValue', 'keypress', 'paste'],
     data: function data() {
         return {
             plainTextEnabled: false,
@@ -82,6 +83,9 @@ export default Vue.component('input-text', {
         };
     },
     computed: {
+        hasDefaultSlot() {
+            return hasRenderedSlot(this.$slots.default);
+        },
         inputId() {
             if (!this.inputIdCache) {
                 // eslint-disable-next-line
@@ -92,22 +96,22 @@ export default Vue.component('input-text', {
         },
         currentValue: {
             get: function getCurrentValue() {
-                return this.value;
+                return this.modelValue;
             },
             set: function setCurrentValue(newVal) {
-                this.$emit('input', newVal);
+                this.$emit('update:modelValue', newVal);
             },
         },
     },
     methods: {
         updateValue(newValue) {
-            this.$emit('input', newValue);
+            this.$emit('update:modelValue', newValue);
         },
         isEdgeBrowser() {
             return navigator.appVersion.indexOf('Edge') > -1;
         },
     },
-});
+};
 </script>
 
 <style>

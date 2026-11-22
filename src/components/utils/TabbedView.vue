@@ -1,6 +1,6 @@
 <template>
     <div class="u-tabbed-view">
-        <div v-if="showTabs" :key="prefixID + a" class="u-tabbed-view-tabs">
+        <div v-if="showTabs" class="u-tabbed-view-tabs">
             <a
                 v-for="c in tabs"
                 :key="c.name || c.header"
@@ -18,54 +18,120 @@
 <script>
 'kiwi public';
 
-let Vue = require('vue');
+import { shallowReactive } from 'vue';
+import TabbedTab from './TabbedTab.vue';
 
-Vue.component('tabbed-tab', {
-    props: {
-        header: { status: String },
-        focus: { status: Boolean },
-        name: { status: String },
-    },
-    data() {
-        return { active: false };
-    },
-    template: '<div v-if="active" class="u-tabbed-content"><slot></slot></div>',
-});
+export { TabbedTab };
 
-export default Vue.component('tabbed-view', {
+export default {
+    provide() {
+        return {
+            'kiwi-tabbed-view': {
+                registerTab: this.registerTab,
+                unregisterTab: this.unregisterTab,
+                syncTabOrder: this.syncTabOrder,
+            },
+        };
+    },
     props: {
-        value: String,
+        modelValue: String,
         showTabs: {
             type: Boolean,
             default: true,
         },
     },
+    emits: ['changed', 'update:modelValue'],
     data() {
         return {
-            // We increment this when we need to re-render the tabs.
-            // Vue doesn't pick up on the $children changes all the time so we handle
-            // it ourselves.
-            a: 1,
-            prefixID: Math.floor(Math.random() * 100000).toString(36),
+            tabs: shallowReactive([]),
         };
     },
-    computed: {
-        tabs: function computedtabs() {
-            return this.$children;
+    watch: {
+        modelValue(newValue) {
+            const active = this.getActive();
+            if (!active || active.name !== newValue) {
+                this.setActiveByName(newValue);
+            }
         },
     },
-    watch: {
-        value(newValue) {
-            this.setActiveByName(newValue);
-        },
+    created() {
+        this.isUnmounting = false;
     },
     mounted() {
+        this.syncTabOrder();
         this.setActiveCheck();
     },
+    updated() {
+        this.syncTabOrder();
+    },
+    beforeUnmount() {
+        this.isUnmounting = true;
+    },
     methods: {
+        registerTab(tab) {
+            if (this.tabs.includes(tab)) {
+                return;
+            }
+            this.tabs.push(tab);
+
+            const matchesModel = this.modelValue !== undefined
+                && tab.name !== undefined
+                && tab.name === this.modelValue;
+
+            if (matchesModel) {
+                this.tabs.forEach((child) => {
+                    child.active = child === tab;
+                });
+            } else if (tab.focus && !this.getActive()) {
+                tab.active = true;
+            }
+        },
+        unregisterTab(tab) {
+            const idx = this.tabs.indexOf(tab);
+            if (idx !== -1) {
+                this.tabs.splice(idx, 1);
+            }
+            if (this.isUnmounting) {
+                return;
+            }
+            if (tab.active && this.tabs.length > 0) {
+                this.setActiveCheck();
+                if (!this.getActive()) {
+                    this.setActive(this.tabs[0]);
+                }
+            }
+        },
+        syncTabOrder() {
+            if (this.tabs.length < 2) {
+                return;
+            }
+            if (this.tabs.some((t) => !t.$el || !t.$el.parentNode)) {
+                return;
+            }
+            const sorted = [...this.tabs].sort((a, b) => {
+                if (a.$el === b.$el) {
+                    return 0;
+                }
+                const pos = a.$el.compareDocumentPosition(b.$el);
+                if (pos & Node.DOCUMENT_POSITION_DISCONNECTED) {
+                    return 0;
+                }
+                if (pos & Node.DOCUMENT_POSITION_FOLLOWING) {
+                    return -1;
+                }
+                if (pos & Node.DOCUMENT_POSITION_PRECEDING) {
+                    return 1;
+                }
+                return 0;
+            });
+            const changed = sorted.some((tab, idx) => tab !== this.tabs[idx]);
+            if (changed) {
+                this.tabs.splice(0, this.tabs.length, ...sorted);
+            }
+        },
         getActive: function getActive() {
             let foundChild = null;
-            this.$children.forEach((child) => {
+            this.tabs.forEach((child) => {
                 if (child.active) {
                     foundChild = child;
                 }
@@ -74,34 +140,46 @@ export default Vue.component('tabbed-view', {
             return foundChild;
         },
         setActive: function setActive(c) {
-            this.$children.forEach((child) => {
+            if (!c) {
+                return;
+            }
+            this.tabs.forEach((child) => {
                 if (child !== c) {
                     child.active = false;
                 }
             });
             c.active = true;
 
-            // Without this, vue doesnt update itself with the new $children :(
-            this.a++;
             this.$emit('changed', c.name);
-            this.$emit('input', c.name);
+            this.$emit('update:modelValue', c.name);
         },
         setActiveByName: function setActiveByName(name) {
-            this.$children.forEach((child) => {
+            this.tabs.forEach((child) => {
                 if (child.name === name) {
                     this.setActive(child);
                 }
             });
         },
         setActiveCheck: function setActiveCheck() {
-            this.$children.forEach((t) => {
-                if (t.focus || t.name === this.value) {
-                    this.setActive(t);
-                }
-            });
+            let target = null;
+            if (this.modelValue !== undefined) {
+                target = this.tabs.find(
+                    (t) => t.name !== undefined && t.name === this.modelValue
+                ) || null;
+            }
+            if (!target) {
+                this.tabs.forEach((t) => {
+                    if (t.focus) {
+                        target = t;
+                    }
+                });
+            }
+            if (target) {
+                this.setActive(target);
+            }
         },
     },
-});
+};
 </script>
 
 <style>

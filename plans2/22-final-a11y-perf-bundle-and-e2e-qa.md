@@ -6,7 +6,7 @@
 
 **Architecture:** Clean out the temporary legacy `--brand-*`/`--comp-*` CSS aliases from `src/styles/main.scss` (confirming zero references remain anywhere in `src/` or `static/themes/`), audit `dist/` bundle composition (confirming `dist/static/themes/*/theme.css` remain unminified and readable), expand Playwright E2E coverage across desktop, mobile, embedded video-sidebar, decoupled local storage, IRCv3 interactive flows, and runtime plugin compatibility, and produce a final before/after report in `plans2/modernization-report.md`.
 
-**Tech Stack:** Vitest, Playwright, Webpack 5, ESLint 9, Stylelint 16.
+**Tech Stack:** Vitest, Playwright, Webpack 5, ESLint 10, Stylelint 18.
 
 **Spec:** [plans2/00-design-overview.md](./00-design-overview.md)
 
@@ -30,12 +30,12 @@
 
 **Files:**
 - Modify: `src/styles/main.scss` (remove temporary `--brand-*`/`--comp-*` alias bridge)
-- Modify: `vue.config.js` (tighten `performance.maxEntrypointSize` & `maxAssetSize` to match modernized lean bundle)
+- Modify: `build/configs/base.js` (tighten `performance.maxEntrypointSize` & `maxAssetSize` to match modernized lean bundle)
 - Clean up any orphaned files or unused helpers discovered via grep across `src/` and `static/`
 
 - [ ] **Step 1: Remove temporary `--brand-*`/`--comp-*` aliases and verify zero remaining legacy references**
   - Run grep checks for `--brand-`, `--comp-`, `font-awesome`, `lodash`, `vue-virtual-scroller`, `tinycon`, `xhr`, `lang="less"` across `src/` and `static/themes/`.
-- [ ] **Step 2: Audit unused exports/files and tighten `vue.config.js` bundle size budgets**
+- [ ] **Step 2: Audit unused exports/files and tighten `build/configs/base.js` bundle size budgets**
 
 ---
 

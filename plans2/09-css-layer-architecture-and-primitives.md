@@ -6,7 +6,7 @@
 
 **Architecture:** Standardize all styles on **SCSS (`sass` + `sass-loader`)** with `autoprefixer` (targeting `.browserslistrc` Safari 14.1+ floor) and Stylelint SCSS (`stylelint-config-standard-scss`, `stylelint-scss`, `stylelint-config-recommended-vue/scss`). Keep component `<style lang="scss">` blocks **unscoped** (zero `[data-v-*]` specificity barriers for plugins/themes) and wrap all element resets (`h1..h6`, `p`, `ul`, `input`, `select`, `textarea`, `button`, `::selection`) inside `:where(.kiwi-wrap)` (Safari 14.0+, `0,0,1` specificity) with `color-scheme: var(--kiwi-color-scheme)` + explicit `<select>`/`<option>` dark-mode contrast tokens so embedded deployments never leak styles into or inherit breakage from host pages. Fix legacy bugs (`UserAvatar.vue` missing `@font-face` comma, `UserAvatarCommon.vue` inline `position: fixed`, `.u-checkbox-wrapper` DOM order inconsistency via Flexbox `order: -1`, zero `float:`/`clear:`/`transition: all`), and remove `less`, `less-loader`, and all IE 11 / vendor-prefix hacks.
 
-**Tech Stack:** Dart Sass (`sass`, `sass-loader`), PostCSS (`autoprefixer`), CSS Custom Properties, Stylelint 16 SCSS, Webpack 5.
+**Tech Stack:** Dart Sass (`sass`, `sass-loader`), PostCSS (`autoprefixer`), CSS Custom Properties, Stylelint 18 SCSS, Webpack 5.
 
 **Spec:** [plans2/00-design-overview.md](./00-design-overview.md) (§3, §5.4)
 
@@ -20,7 +20,7 @@
 
 ## Review Focus
 - Removing `html, body, #app` global resets from `App.vue` and moving standalone viewport height rules into `index.html` guarantees embedding KiwiIRC into a host page does NOT override host `body` / `html` / `h1`–`h6` / `p` / `ul` styles!
-- `.stylelintrc.js` MUST extend `stylelint-config-standard-scss` + `stylelint-config-recommended-vue/scss` and lint `src/**/*.{vue,htm,html,css,scss}` cleanly with 4-space indent, single quotes, and `declaration-no-important: true`.
+- `.stylelintrc.js` ALREADY extends `stylelint-config-standard-scss`, `stylelint-config-recommended-vue/scss`, and `stylelint-config-recess-order` — verify it lints `src/**/*.{vue,htm,html,css,scss}` cleanly with 4-space indent, single quotes, and `declaration-no-important: true`.
 - `src/styles/tokens/_schema.scss` defines and validates the complete token contract (4-layer surface elevation `--kiwi-bg-canvas/surface/surface-alt/elevated`, `--kiwi-text-*` & `--kiwi-text-on-accent`, `--kiwi-color-scheme`, centralized z-index scale `--kiwi-z-base: 1`..`crt: 60`, spacing `--kiwi-space-1..8`, radii `sm/md/lg/pill`, shadows `sm/md/lg`, motion `--kiwi-ease-out`/`--kiwi-duration-*`, user-scalable `--kiwi-font-size-base`, and `--kiwi-irc-0..15`).
 - `src/styles/tokens/_breakpoints.scss` provides Safari 14.1+-safe container-width mixins (`wrap-below('xs'|'sm'|'md')` / `wrap-above('lg')` matching `.kiwi-wrap--size-*` with `@at-root` compound-selector safety!).
 - `.u-checkbox-wrapper` MUST normalize both `<span><input>` and `<input><span>` DOM orders cleanly via Flexbox (`order: -1` on checkbox/radio) with unclipped focus rings (no `overflow: hidden` on `.u-form`).
@@ -29,19 +29,20 @@
 
 ---
 
-### Task 1: Switch Toolchain from Less to Dart Sass (SCSS) + Stylelint SCSS
+### Task 1: Remove Less Toolchain & Finalize SCSS / Stylelint Config
+
+**Note:** `sass`, `sass-loader` (`modern-compiler`), `autoprefixer`, `postcss-loader`, and Stylelint 18 SCSS configs (`stylelint-config-standard-scss`, `stylelint-config-recommended-vue/scss`, `stylelint-config-recess-order`) are ALREADY installed and configured in `build/configs/css.js` and `.stylelintrc.js` (no separate `postcss.config.js` is needed because `build/configs/css.js` configures `postcss-loader` + `autoprefixer` directly).
 
 **Files:**
-- Modify: `package.json` (remove `less`, `less-loader`; add latest `sass`, `sass-loader`, `autoprefixer`, `stylelint-config-standard-scss`, `stylelint-scss`)
-- Create: `postcss.config.js` (`autoprefixer`)
-- Modify: `.stylelintrc.js` (extend `stylelint-config-standard-scss` + `stylelint-config-recommended-vue/scss`, preserving 4-space indent, single quotes, `declaration-no-important: true`)
-- Modify: `vue.config.js` (update `StyleLintPlugin` files glob to `src/**/*.{vue,htm,html,css,scss}`)
+- Modify: `package.json` (remove `less` & `less-loader` from `devDependencies`; remove `less` from the `lint:stylelint` glob)
+- Modify: `build/configs/css.js` (remove the `.less` rule)
+- Modify: `.stylelintrc.js` (remove the legacy FA4 `@fa-font-path` ignore from `scss/at-rule-no-unknown`)
 
 **Interfaces:**
-- Produces: Working Dart Sass + PostCSS (`autoprefixer`) + Stylelint SCSS toolchain integrated with Webpack 5 and Vitest.
+- Produces: Clean Dart Sass + PostCSS (`autoprefixer`) + Stylelint 18 SCSS toolchain in `build/configs/css.js` and `.stylelintrc.js` with zero Less remnants.
 
-- [ ] **Step 1: Swap Less deps for Sass + Stylelint SCSS deps in `package.json` and run `yarn install`**
-- [ ] **Step 2: Configure `postcss.config.js`, `.stylelintrc.js`, and `vue.config.js`**
+- [ ] **Step 1: Remove `less` and `less-loader` from `package.json` (and `less` from `lint:stylelint` glob) and run `yarn install`**
+- [ ] **Step 2: Remove the `.less` rule from `build/configs/css.js` and the legacy FA4 `@fa-font-path` ignore from `.stylelintrc.js`**
 
 ---
 

@@ -13,7 +13,7 @@
 ## Global Constraints
 - Work directly on branch `vue3-20261119`; do NOT use git worktrees.
 - Keep JavaScript (ES2022+); no TypeScript.
-- Preserve `build/webpack/exports-loader.js`, `window._kiwi_exports`, `kiwi.require()`, and `kiwi.replaceModule()`.
+- Preserve `build/plugins/webpack/exports-loader.js`, `window._kiwi_exports`, `kiwi.require()`, and `kiwi.replaceModule()`.
 - Keep `buffer` and `stream-browserify` while `irc-framework@4.14.0` requires them.
 - Verify and fix all issues in one pass at the end of this plan.
 
@@ -74,18 +74,18 @@
 **Files:**
 - Modify: `babel.config.js`
 - Modify: `.browserslistrc`
-- Modify: `vue.config.js`
+- Modify: `build/configs/base.js`
 - Modify: `src/helpers/Misc.js` (remove iOS 9 `Intl.Collator` fallback check)
 - Modify: `package.json` (remove `@babel/runtime-corejs3` if unused after Babel cleanup)
 
 **Interfaces:**
-- Produces: Explicit 6-year browser support floor in `.browserslistrc` (`chrome >= 88`, `edge >= 88`, `firefox >= 85`, `safari >= 14.1`, `ios_saf >= 14.5`, `not dead`, `not ie 11`) and leaner Babel config without Core-JS 3 runtime polyfill bloat, using Babel `overrides` so `src/` files stay CommonJS (`modules: 'commonjs'` for `exports-loader.js` & `replaceModule`) while ESM `node_modules` (`virtua`, `lexical`, `vue`, `i18next`) retain ES modules for Webpack 5 tree-shaking.
+- Produces: Explicit 6-year browser support floor in `.browserslistrc` (`chrome >= 88`, `edge >= 88`, `firefox >= 85`, `safari >= 14.1`, `ios_saf >= 14.5`, `not dead`, `not ie 11`) and leaner Babel config (`babel.config.js` already uses `@babel/preset-env` directly with `@vue/cli-plugin-babel/preset` removed) without Core-JS 3 runtime polyfill bloat, using Babel `overrides` so `src/` files stay CommonJS (`modules: 'commonjs'` for `exports-loader.js` & `replaceModule`) while ESM `node_modules` (`virtua`, `lexical`, `vue`, `i18next`) retain ES modules for Webpack 5 tree-shaking.
 
 - [ ] **Step 1: Pin `.browserslistrc` to the 6-year Safari 14.1+ floor, simplify `babel.config.js`, and remove IE11/iOS9 fallbacks in `Misc.js`**
   - Avoid `structuredClone`, `Array.prototype.at`, and `Object.hasOwn` in `src/helpers/utils.js` so Safari 14.1–15.3 work without polyfills.
-  - Drop `useBuiltIns: 'entry'`, `corejs: { version: 3, proposals: true }`, and `@babel/plugin-transform-runtime` `corejs: 3`.
+  - Drop `useBuiltIns: 'entry'`, `corejs: { version: 3, proposals: true }`, and `@babel/plugin-transform-runtime` `corejs: 3` / `@babel/runtime-corejs3`.
   - Configure `overrides` so `src/**/*.{js,vue}` keeps `modules: 'commonjs'`, while `node_modules` stay ESM (`modules: false`) for Webpack 5 tree-shaking.
-- [ ] **Step 2: Tighten `vue.config.js` performance budgets and inspect bundle delta**
+- [ ] **Step 2: Tighten `build/configs/base.js` performance budgets and inspect bundle delta**
   - Compare new `dist/` raw + gzip sizes against `plans2/baseline-metrics.md` and record the improvement.
 
 ---

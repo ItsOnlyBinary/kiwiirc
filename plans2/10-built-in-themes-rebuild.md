@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. Verify & fix issues at the end of the plan rather than running full suites after every minor step.
 
-**Goal:** Build the SCSS theme builder (`src/styles/themes/_builder.scss`) and deterministic build-time compiler (`build/webpack/theme-compiler-plugin.js` + `yarn build:themes`) that outputs **unminified, human-readable** `static/themes/<name>/theme.css` files committed directly to the repo for all **12 built-in themes** (`Default`, `Dark`, `Coffee`, `GrayFox`, `Nightswatch`, `Osprey`, `Radioactive`, `Sky`, `Elite`, `Midnight`, `Nordic`, `High Contrast`), delete legacy `static/themes/common/base.css`, and modernize `ThemeManager.js`.
+**Goal:** Build the SCSS theme builder (`src/styles/themes/_builder.scss`) and deterministic build-time compiler (`build/plugins/webpack/theme-compiler-plugin.js` + `yarn build:themes`) that outputs **unminified, human-readable** `static/themes/<name>/theme.css` files committed directly to the repo for all **12 built-in themes** (`Default`, `Dark`, `Coffee`, `GrayFox`, `Nightswatch`, `Osprey`, `Radioactive`, `Sky`, `Elite`, `Midnight`, `Nordic`, `High Contrast`), delete legacy `static/themes/common/base.css`, and modernize `ThemeManager.js`.
 
 **Architecture:** Author every built-in theme as a concise SCSS map in `src/styles/themes/<name>.scss` validated by Plan 09's `src/styles/tokens/_schema.scss`. Compile each theme using Dart Sass with `style: 'expanded'` (**explicitly unminified**, with clean section header comments) + `autoprefixer` into `static/themes/<name>/theme.css`. The compiler ONLY overwrites a file on disk when the compiled output bytes actually differ, so `yarn build` / `yarn dev` keep themes in sync without creating noisy git diffs—while committed, readable CSS files let users/admins easily download and customize any theme! Keep output stylesheets unlayered `.kiwi-wrap { --kiwi-... }` blocks (Safari 14.1–15.3 safe, zero host `:root` pollution).
 
@@ -32,8 +32,8 @@
 **Files:**
 - Create: `src/styles/themes/_builder.scss`
 - Create: `scripts/build-themes.js` (compiles `src/styles/themes/*.scss` → unminified `static/themes/<name>/theme.css`, writing only when content changes; skips `_*.scss` partials)
-- Create: `build/webpack/theme-compiler-plugin.js` (hooks `beforeRun` / `watchRun` and watches `src/styles/themes/` + `src/styles/tokens/` to invoke `buildThemes()`)
-- Modify: `vue.config.js` (register `ThemeCompilerPlugin`; ensure `CopyWebpackPlugin` copies the freshly updated `static/themes/` without minifying them — `info: { minimized: true }` already prevents Webpack's CSS minimizer from touching copied `static/` files!)
+- Create: `build/plugins/webpack/theme-compiler-plugin.js` (hooks `beforeRun` / `watchRun` and watches `src/styles/themes/` + `src/styles/tokens/` to invoke `buildThemes()`)
+- Modify: `build/configs/base.js` (register `ThemeCompilerPlugin`; ensure `CopyPlugin` copies the freshly updated `static/themes/` without minifying them — `info: { minimized: true }` already prevents Webpack's CSS minimizer from touching copied `static/` files!)
 - Modify: `package.json` (add `"build:themes": "node scripts/build-themes.js"`; include `static/themes/**/*.css` in `lint:stylelint`)
 - Modify: `src/libs/ThemeManager.js` (support `layout.assetBaseUrl`, clean `<link>` swap, safe `themeVar()`)
 - Modify: `static/config.json` & `src/res/configTemplates.js` (register all 12 themes: `Default`, `Dark`, `Coffee`, `GrayFox`, `Nightswatch`, `Osprey`, `Radioactive`, `Sky`, `Elite`, `Midnight`, `Nordic`, `High Contrast`)
@@ -43,7 +43,7 @@
   - `buildThemes({ themesDir, outDir })` compiling every theme with Dart Sass `style: 'expanded'` + `autoprefixer` and prepending a crisp 3-line header comment explaining how admins can edit the file as a custom theme.
   - `ThemeManager.themeUrl(theme, assetBaseUrl = '')`, `setTheme`, `setCustomThemeUrl`, `reload`, `themeVar`.
 
-- [ ] **Step 1: Implement `_builder.scss`, `scripts/build-themes.js`, and `build/webpack/theme-compiler-plugin.js`**
+- [ ] **Step 1: Implement `_builder.scss`, `scripts/build-themes.js`, and `build/plugins/webpack/theme-compiler-plugin.js`**
 - [ ] **Step 2: Modernize `ThemeManager.js` and register all 12 themes in `static/config.json` & `configTemplates.js`**
 
 ---

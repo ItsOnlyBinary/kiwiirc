@@ -28,8 +28,8 @@ import { SoundBleep } from '@/libs/SoundBleep';
 import WindowTitle from '@/libs/WindowTitle';
 import { configTemplates } from '@/res/configTemplates';
 
-import AvailableLocales from '@/res/locales/available.json';
-import FallbackLocale from '@/../static/locales/en-us.json';
+import AvailableLocales from 'locale:available';
+import FallbackLocale from 'locale:en-us';
 
 // Global utilities
 import TabbedView from '@/components/utils/TabbedView';
@@ -240,7 +240,7 @@ function loadPlugins() {
 function initLocales() {
     i18next.use(i18nextHTTP);
     i18next.init({
-        supportedLngs: AvailableLocales.locales,
+        supportedLngs: AvailableLocales,
         fallbackLng: 'en-us',
         lowerCaseLng: true,
         returnEmptyString: false,
@@ -318,7 +318,7 @@ function initLocales() {
                 preferredLangs.splice(idx + 1, 0, lang + '-' + lang);
             }
 
-            if (_.includes(AvailableLocales.locales, lang.toLowerCase())) {
+            if (_.includes(AvailableLocales, lang.toLowerCase())) {
                 i18next.changeLanguage(lang, (err) => {
                     if (err) {
                         // setting the language failed so set default again

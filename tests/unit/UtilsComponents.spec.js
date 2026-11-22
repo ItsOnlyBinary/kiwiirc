@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils';
 import EventEmitter from 'eventemitter3';
 import i18next from 'i18next';
 import I18NextVue from 'i18next-vue';
-import ConvertLocalesPlugin from '@/../build/webpack/convert-locales';
+import ConvertLocalesPlugin from '@/../build/plugins/webpack/convert-locales';
 import { hasRenderedSlot } from '@/helpers/SlotUtils';
 import state from '@/libs/state';
 import {

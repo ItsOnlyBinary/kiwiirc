@@ -48,17 +48,17 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 - **Revisit Action:** Decide post-roadmap whether to add `@vue/compiler-dom` to `devDependencies` (or suppress via Yarn `packageExtensions`) to eliminate the warning.
 - **Status:** Open
 
-### [Plan 02] ESLint 10 & `@stylistic/eslint-plugin` 6 Held at v9 / v5
-- **Area / Files:** `package.json`, `eslint.config.js`
-- **Decision / Issue:** Held `eslint` / `@eslint/js` at `^9.39.5` because `@eslint/js@10.0.1`'s `js.configs.recommended` enables `no-useless-assignment`, triggering 47 errors across legacy `src/` files. Held `@stylistic/eslint-plugin` at `^5.10.0` because `eslint-plugin-vue@10.12.1` declares optional peer range `^2..^5`.
-- **Revisit Action:** Re-evaluate upgrading to ESLint 10 (fixing remaining `no-useless-assignment` occurrences after component rewrites) and `@stylistic/eslint-plugin` 6 (once `eslint-plugin-vue` supports it) during Plan 22 or post-roadmap hygiene.
-- **Status:** Open
+### [Plan 02] ESLint 10 Legacy Override & `@stylistic/eslint-plugin` 6
+- **Area / Files:** `package.json`, `eslint.config.mjs`
+- **Decision / Issue:** Upgraded to `eslint@10.15.0` / `@eslint/js@10.0.1` + `eslint-plugin-import-x@4.18.1` + `eslint-plugin-vuejs-accessibility@2.6.3` + `eslint-plugin-jsdoc@65.x` + `@kiwiirc/eslint-plugin` (`build/plugins/eslint-rules`), placing `'no-useless-assignment': 'off'` (47 legacy `src/` sites) and legacy Vue/a11y relaxations in the legacy override block. Held `@stylistic/eslint-plugin` at `^5.10.0` because `eslint-plugin-vue@10.12.1` declares optional peer range `^2..^5`.
+- **Revisit Action:** Re-enable `no-useless-assignment` and tighten the legacy override block in `eslint.config.mjs` after components are rewritten in Plans 11–21, and upgrade `@stylistic/eslint-plugin` to v6 once `eslint-plugin-vue` adds v6 peer support.
+- **Status:** Open (ESLint 10 upgrade resolved in Plan 02 follow-up)
 
-### [Plan 02] Stylelint 18 & Babel 8 Held at v17 / v7
-- **Area / Files:** `package.json`
-- **Decision / Issue:** Upgraded Stylelint stack to v17 (`stylelint@17.16.0`, `stylelint-config-standard@40.0.0`, `stylelint-config-recommended-vue@2.0.0`, `@stylistic/stylelint-plugin@5.3.1`), holding back Stylelint 18 because `stylelint-webpack-plugin@5.1.0` supports `stylelint ^13..^17`. Held Babel packages at v7.x because `@vue/cli-plugin-babel@5.0.9` requires Babel 7.
-- **Revisit Action:** Upgrade Stylelint to v18 if `stylelint-webpack-plugin` adds Stylelint 18 peer support (or if Stylelint moves purely to CLI/lint-staged). Keep Babel 7 while on `@vue/cli-service@5`.
-- **Status:** Open
+### [Plan 02] Stylelint 18 & Babel 8
+- **Area / Files:** `package.json`, `.stylelintrc.js`, `babel.config.js`
+- **Decision / Issue:** Removing `@vue/cli-service` and `stylelint-webpack-plugin` unlocked Stylelint 18 (`stylelint@18.1.0`, `stylelint-config-standard@41.1.0`, `stylelint-config-standard-scss@18.0.0`, `stylelint-config-recommended-scss@18.0.0`, `stylelint-config-recommended-vue@2.0.0`, `stylelint-config-recess-order@7.10.1`, `@stylistic/stylelint-plugin@6.0.1`). Babel remains on v7.x (`@babel/core@7`, `@babel/preset-env@7`, `@babel/plugin-transform-runtime@7`) until Plan 03 drops Core-JS 3 / evaluates Babel 8.
+- **Revisit Action:** Evaluate upgrading Babel 7 → Babel 8 in Plan 03 or post-roadmap hygiene once `@babel/runtime-corejs3` is removed.
+- **Status:** Open (Stylelint 18 resolved in Plan 02 follow-up; Babel 8 deferred)
 
 ### [Plan 02] `i18next-http-backend` Pinned to `4.1.0` (Yarn Quarantine on `4.1.1`)
 - **Area / Files:** `package.json`, `yarn.lock`

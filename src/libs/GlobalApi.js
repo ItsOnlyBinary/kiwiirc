@@ -5,9 +5,9 @@
 import EventEmitter from 'eventemitter3';
 import { shallowReactive } from 'vue';
 import JSON5 from 'json5';
-import _ from 'lodash';
 import { compareVersions } from 'compare-versions';
 import * as Misc from '@/helpers/Misc';
+import { getByPath } from '@/helpers/utils';
 import Logger from './Logger';
 import { createVueCompatFacade } from './VueCompat';
 
@@ -109,7 +109,7 @@ export default class GlobalApi extends EventEmitter {
      */
     require(modPath) {
         let path = modPath.replace(/\//g, '.');
-        let mod = _.get(this.exports, path);
+        let mod = getByPath(this.exports, path);
         if (typeof mod === 'undefined') {
             Logger.error('Module does not exist: ' + modPath);
         }
@@ -310,10 +310,13 @@ export default class GlobalApi extends EventEmitter {
         let getSetting = (key) => this.state.getSetting(`${base}.${key}`);
         let setSetting = (key, value) => this.state.setSetting(`${base}.${key}`, value);
         let walkConfig = (obj, _target) => {
-            _.each(obj, (val, key) => {
+            if (!obj || typeof obj !== 'object') {
+                return;
+            }
+            Object.entries(obj).forEach(([key, val]) => {
                 let target = [..._target, key];
                 let targetName = target.join('.');
-                if (typeof val === 'object' && !_.isArray(val)) {
+                if (typeof val === 'object' && !Array.isArray(val)) {
                     walkConfig(val, target);
                 } else if (typeof getSetting(targetName) === 'undefined') {
                     setSetting(targetName, val);

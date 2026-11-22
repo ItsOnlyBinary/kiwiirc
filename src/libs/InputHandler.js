@@ -1,7 +1,5 @@
 'kiwi public';
 
-import _ from 'lodash';
-
 import * as TextFormatting from '@/helpers/TextFormatting';
 import * as Misc from '@/helpers/Misc';
 import AliasRewriter from './AliasRewriter';
@@ -315,7 +313,7 @@ inputCommands.part = function inputCommandPart(event, command, line, context) {
         let lineParts = line.split(' ');
         if (network.isChannelName(lineParts[0])) {
             // /part #channel,#possible_channel possible part message
-            bufferNames = _.compact(lineParts[0].split(','));
+            bufferNames = lineParts[0].split(',').filter(Boolean);
             message = lineParts.slice(1).join(' ');
         } else {
             // /part possible part message
@@ -440,7 +438,7 @@ inputCommands.close = function inputCommandClose(event, command, line, context) 
     event.handled = true;
     const { network } = context;
 
-    let bufferNames = _.compact(line.split(/[, ]/));
+    let bufferNames = line.split(/[, ]/).filter(Boolean);
     if (bufferNames.length === 0) {
         bufferNames = [this.state.getActiveBuffer().name];
     }
@@ -657,11 +655,11 @@ inputCommands.whois = function inputCommandWhois(event, command, line, context) 
             }
         }
 
-        _.each(whoisData, (val, key) => {
+        Object.entries(whoisData).forEach(([key, val]) => {
             // Only include lines we haven't already used
             if (typeof formats[key] === 'undefined') {
                 // Some keys such as `special` are arrays of values
-                if (_.isArray(val)) {
+                if (Array.isArray(val)) {
                     val.forEach((v) => display(`${key}: ${v}`));
                 } else {
                     display(`${key}: ${val}`);
@@ -727,7 +725,7 @@ inputCommands.mode = function inputCommandMode(event, command, line, context) {
         buffer.name :
         network.nick;
 
-    let parts = _.compact(line.split(' '));
+    let parts = line.split(' ').filter(Boolean);
 
     if (line && line[0] !== '+' && line[0] !== '-') {
         target = parts.shift();

@@ -56,12 +56,18 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 
 ### [Plan 02] Stylelint 18 & Babel 8
 - **Area / Files:** `package.json`, `.stylelintrc.js`, `babel.config.js`
-- **Decision / Issue:** Removing `@vue/cli-service` and `stylelint-webpack-plugin` unlocked Stylelint 18 (`stylelint@18.1.0`, `stylelint-config-standard@41.1.0`, `stylelint-config-standard-scss@18.0.0`, `stylelint-config-recommended-scss@18.0.0`, `stylelint-config-recommended-vue@2.0.0`, `stylelint-config-recess-order@7.10.1`, `@stylistic/stylelint-plugin@6.0.1`). Babel remains on v7.x (`@babel/core@7`, `@babel/preset-env@7`, `@babel/plugin-transform-runtime@7`) until Plan 03 drops Core-JS 3 / evaluates Babel 8.
-- **Revisit Action:** Evaluate upgrading Babel 7 → Babel 8 in Plan 03 or post-roadmap hygiene once `@babel/runtime-corejs3` is removed.
-- **Status:** Open (Stylelint 18 resolved in Plan 02 follow-up; Babel 8 deferred)
+- **Decision / Issue:** Removing `@vue/cli-service` and `stylelint-webpack-plugin` unlocked Stylelint 18 (`stylelint@18.1.0`, `stylelint-config-standard@41.1.0`, `stylelint-config-standard-scss@18.0.0`, `stylelint-config-recommended-scss@18.0.0`, `stylelint-config-recommended-vue@2.0.0`, `stylelint-config-recess-order@7.10.1`, `@stylistic/stylelint-plugin@6.0.1`). Plan 03 removed `@babel/runtime-corejs3` and `@babel/plugin-transform-runtime`, leaving only `@babel/core@7` + `@babel/preset-env@7` + `babel-loader@10`.
+- **Revisit Action:** Evaluate upgrading Babel 7 → Babel 8 post-roadmap hygiene once remaining plans are complete.
+- **Status:** Open (Stylelint 18 resolved in Plan 02 follow-up; Core-JS 3 removed in Plan 03; Babel 8 deferred)
 
 ### [Plan 02] `i18next-http-backend` Pinned to `4.1.0` (Yarn Quarantine on `4.1.1`)
 - **Area / Files:** `package.json`, `yarn.lock`
 - **Decision / Issue:** `i18next-http-backend@4.1.1` was published on 2026-11-22 and tripped Yarn 4's minimum release-age quarantine, so `^4.1.0` (`4.1.0`) was installed.
 - **Revisit Action:** Refresh `i18next-http-backend` on the next dependency sweep once `4.1.1` ages past quarantine.
+- **Status:** Open
+
+### [Plan 03] Transitive `lodash@4.17.21` & `core-js@3.45.0` from `irc-framework@4.14.0`
+- **Area / Files:** `package.json`, `dist/static/js/chunk-vendors.*.js`, `plans2/irc-framework-improvements.md`
+- **Decision / Issue:** Removing KiwiIRC's direct `lodash`, `xhr`, `tinycon`, `@babel/runtime-corejs3`, and `@babel/plugin-transform-runtime` dependencies eliminated our duplicate `lodash@4.18.1` and Core-JS runtime helpers, cutting `chunk-vendors` to `791.14 KiB` raw / `254.61 KiB` gz9 (`-107.04 KiB` raw / `-53.99 KiB` gz9 vs Plan 01 baseline). However, `irc-framework@4.14.0` still depends on `lodash@^4.17.21` and `core-js@^3.38.1` (plus `buffer` / `stream-browserify`), which remain in `chunk-vendors`.
+- **Revisit Action:** Track dropping `lodash` and `core-js` alongside Node `Buffer`/`stream` polyfills in upstream `irc-framework` (see `plans2/irc-framework-improvements.md`) to unlock another ~100+ KiB vendor reduction.
 - **Status:** Open

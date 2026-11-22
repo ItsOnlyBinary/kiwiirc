@@ -1,7 +1,7 @@
 'kiwi public';
 
-import _ from 'lodash';
 import { markRaw } from 'vue';
+import { debounce } from '@/helpers/utils';
 
 export default class StatePersistence {
     constructor(storageKey, state, storage, logger) {
@@ -57,7 +57,7 @@ export default class StatePersistence {
         this.stopWatchingState();
 
         // Throttle saving the state into storage so we don't thrash the disk
-        let debouncedSaveState = _.debounce(() => {
+        let debouncedSaveState = debounce(() => {
             if (this.logger) {
                 this.logger('State updated, setting localStorage');
             }

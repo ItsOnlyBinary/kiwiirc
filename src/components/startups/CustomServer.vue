@@ -113,7 +113,7 @@
 <script>
 'kiwi public';
 
-import _ from 'lodash';
+import { escapeRegExp } from '@/helpers/utils';
 import * as Misc from '@/helpers/Misc';
 import * as TextFormatting from '@/helpers/TextFormatting';
 import Logger from '@/libs/Logger';
@@ -205,7 +205,7 @@ export default {
                     flags = nickPatternStr.substr(pos + 1);
                 } else {
                     // Basic contains rule
-                    pattern = _.escapeRegExp(nickPatternStr);
+                    pattern = escapeRegExp(nickPatternStr);
                     flags = 'i';
                 }
 

@@ -1,4 +1,7 @@
-> 1%
-last 2 versions
+chrome >= 88
+edge >= 88
+firefox >= 85
+safari >= 14.1
+ios_saf >= 14.5
 not dead
 not ie 11

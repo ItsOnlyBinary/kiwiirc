@@ -2,11 +2,11 @@
 
 /** @module */
 
-import _ from 'lodash';
 import { defineComponent, markRaw } from 'vue';
 import strftime from 'strftime';
 import PluginWrapper from '@/components/utils/PluginWrapper';
 import * as TextFormatting from '@/helpers/TextFormatting';
+import { escapeRegExp, setByPath } from '@/helpers/utils';
 import { urlRegex } from './TextFormatting';
 
 const strftimeUTC = strftime.timezone('+0');
@@ -59,7 +59,7 @@ export function mentionsNick(input, nick) {
         return false;
     }
     let punc = '\\s,.!:;+()\\[\\]?¿\\/<>@-';
-    let escapedNick = _.escapeRegExp(nick);
+    let escapedNick = escapeRegExp(nick);
     let stylesStrippedInput = stripStyles(input);
     let r = new RegExp(`(^|[${punc}])${escapedNick}([${punc}]|$)`, 'i');
     return r.test(stylesStrippedInput);
@@ -72,7 +72,7 @@ export function mentionsNick(input, nick) {
  */
 export function queryStringVal(_name, _url) {
     let url = _url || window.location.href;
-    let name = _.escapeRegExp(_name);
+    let name = escapeRegExp(_name);
     let regex = new RegExp('[?&]' + name + '(=([^&#]*)|&|#|$)');
     let results = regex.exec(url);
 
@@ -205,8 +205,8 @@ export function parseIrcUri(str) {
         });
 
         let channels = (m[5] || params.channel || '');
-        channels = _(channels.split(','))
-            .compact()
+        channels = channels.split(',')
+            .filter(Boolean)
             .map((_channelName) => {
                 let hasPrefix = _channelName[0] === '#' ||
                     _channelName[0] === '&';
@@ -338,18 +338,21 @@ export function connectionToUri(conn) {
  * @param {Object} confObj Source object to traverse
  */
 export function dedotObject(confObj, _place) {
+    if (confObj === null || typeof confObj !== 'object') {
+        return;
+    }
     let place = _place || [];
     let regex = /\w\.\w/;
 
-    _.each(confObj, (val, key) => {
+    Object.entries(confObj).forEach(([key, val]) => {
         let ourPlace = place.concat([key]);
-        if (typeof val === 'object') {
+        if (val !== null && typeof val === 'object') {
             dedotObject(confObj[key], ourPlace);
             return;
         }
         if (regex.test(key)) {
             delete confObj[key];
-            _.set(confObj, ourPlace.join('.'), val);
+            setByPath(confObj, ourPlace.join('.'), val);
         }
     });
 }
@@ -465,22 +468,8 @@ export function hasUnmatchedTrailingBracket(str) {
     return (unmatched === 1);
 }
 
-// This provides a better sort for numbered nicks but does not work on ios9
-let intlCollator;
-if (global.Intl) {
-    intlCollator = new Intl.Collator({}, { numeric: true });
-}
+const intlCollator = new Intl.Collator({}, { numeric: true });
 
 export function strCompare(a, b) {
-    if (intlCollator) {
-        return intlCollator.compare(a, b);
-    }
-
-    if (a === b) {
-        return 0;
-    }
-
-    return a > b ?
-        1 :
-        -1;
+    return intlCollator.compare(a, b);
 }

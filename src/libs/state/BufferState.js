@@ -1,7 +1,6 @@
 /** @module */
 
 import { reactive, shallowReactive, markRaw } from 'vue';
-import _ from 'lodash';
 import { def } from './common';
 import batchedAdd from '../batchedAdd';
 import * as bufferTools from '../bufferTools';
@@ -165,10 +164,9 @@ export default class BufferState {
     }
 
     getMessages() {
-        let bufMessages = _.find(this.messageDict, {
-            networkid: this.networkid,
-            buffer: this.name,
-        });
+        let bufMessages = this.messageDict.find(
+            (m) => m.networkid === this.networkid && m.buffer === this.name
+        );
 
         return bufMessages ?
             bufMessages.messages :
@@ -255,7 +253,7 @@ export default class BufferState {
 
         let modes = userBufferInfo.modes;
         let opModes = ['Y', 'y', 'q', 'a', 'o', 'h'];
-        let hasOp = _.find(modes, (mode) => opModes.indexOf(mode.toLowerCase()) > -1);
+        let hasOp = (modes || []).find((mode) => opModes.indexOf(mode.toLowerCase()) > -1);
 
         return !!hasOp;
     }
@@ -278,7 +276,7 @@ export default class BufferState {
         let network = this.getNetwork();
         let netPrefixes = network.ircClient.network.options.PREFIX;
         // Find the first (highest) netPrefix in the users buffer modes
-        let prefix = _.find(netPrefixes, (p) => modes.indexOf(p.mode) > -1);
+        let prefix = (netPrefixes || []).find((p) => modes.indexOf(p.mode) > -1);
 
         return prefix ?
             prefix.symbol :
@@ -308,7 +306,7 @@ export default class BufferState {
         let network = this.getNetwork();
         let netPrefixes = network.ircClient.network.options.PREFIX;
         // Find the first (highest) netPrefix in the users buffer modes
-        let prefix = _.find(netPrefixes, (p) => modes.indexOf(p.mode) > -1);
+        let prefix = (netPrefixes || []).find((p) => modes.indexOf(p.mode) > -1);
 
         return prefix ?
             prefix.mode :
@@ -340,7 +338,9 @@ export default class BufferState {
         }
 
         // update the buffer name on our messages
-        let bufferMessages = _.find(this.messageDict, { networkid: network.id, buffer: oldName });
+        let bufferMessages = this.messageDict.find(
+            (m) => m.networkid === network.id && m.buffer === oldName
+        );
         bufferMessages.buffer = newName;
     }
 
@@ -490,7 +490,12 @@ export default class BufferState {
 
         // A user could be queued to be added, so make sure it's not there as it
         // would just be added again. Eg. user joins/parts during a flood
-        _.pull(this.addUserBatch.queue(), userObj);
+        let queue = this.addUserBatch.queue();
+        for (let i = queue.length - 1; i >= 0; i--) {
+            if (queue[i] === userObj) {
+                queue.splice(i, 1);
+            }
+        }
 
         delete this.users[nick.toUpperCase()];
 
@@ -504,7 +509,7 @@ export default class BufferState {
         // would just be added again. Eg. user joins/parts during a flood
         this.addUserBatch && this.addUserBatch.queue().splice(0);
 
-        _.each(this.users, (userObj) => {
+        Object.values(this.users).forEach((userObj) => {
             delete userObj.buffers[this.id];
         });
 

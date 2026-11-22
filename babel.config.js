@@ -3,11 +3,24 @@ module.exports = {
         [
             '@babel/preset-env',
             {
-                useBuiltIns: 'entry',
-                modules: 'commonjs',
-                corejs: { version: 3, proposals: true },
+                modules: false,
             },
+            'kiwi-env',
         ],
     ],
-    plugins: [['@babel/plugin-transform-runtime', { corejs: 3, useESModules: true }]],
+    overrides: [
+        {
+            test: /[\\/]src[\\/]/,
+            exclude: /[\\/]node_modules[\\/]/,
+            presets: [
+                [
+                    '@babel/preset-env',
+                    {
+                        modules: 'commonjs',
+                    },
+                    'kiwi-env',
+                ],
+            ],
+        },
+    ],
 };

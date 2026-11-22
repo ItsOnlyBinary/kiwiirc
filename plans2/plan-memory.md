@@ -12,6 +12,7 @@ Living handoff file shared across plan executions.
 |---|---|---|---|
 | **01** | `01-vitest-migration.md` | `a1deb24f` | Migrated Jest → Vitest (`vitest@5.1.1`, `vite@8.3.8`, `jsdom@31.0.1`), 12/12 suites (136 tests) passing, baseline metrics recorded in `plans2/baseline-metrics.md`. |
 | **02** | `02-dependency-updates-and-playwright.md` | `cc7fffc5` + follow-up | Upgraded runtime/dev deps, added Playwright (`@playwright/test@1.65.1`) + local mock IRCv3 WS server + 3 offline smoke tests, migrated off `@vue/cli-service` to direct Webpack 5 (`webpack.config.js`, `build/commands/*`, `build/configs/*`, `build/plugins/*`), upgraded to ESLint 10 (`eslint.config.mjs`) & Stylelint 18 (SCSS + `recess-order`), aligned `plans2/`. |
+| **03** | `03-deps-and-bundle-cleanup.md` | *(pending commit)* | Removed `lodash`, `xhr`, `tinycon`, `@babel/runtime-corejs3`, `@babel/plugin-transform-runtime`; added `src/helpers/utils.js` & `src/libs/FaviconBadge.js`; switched `ConfigLoader` to `fetch()`; pinned `.browserslistrc` to Safari 14.1+ floor; configured Babel `overrides` (CJS for `src/`, ESM for `node_modules`); tightened Webpack budgets (`1.45 MiB` / `850 KiB`). |
 
 ---
 
@@ -64,11 +65,23 @@ Living handoff file shared across plan executions.
   - `app.*.css`: `111.25 KiB` raw / `20.82 KiB` gz-9 / `19.32 KiB` br (`-0.25 KiB` raw / `-0.49 KiB` gz-9 vs baseline).
   - `Browserslist` / `caniuse-lite` build warning resolved (`caniuse-lite@1.0.30001826` deduped).
   - `yarn test:unit`: 12 files / 136 tests in `53.34 s`; `yarn test:e2e`: 3/3 smoke tests in `1.4 s` (Chromium installed in `~/.cache/ms-playwright`).
-- **For Plan 03 (`03-deps-and-bundle-cleanup.md`):**
-  - Packages intentionally left untouched for removal in Plans 03–04, 09 & 15: `lodash`, `xhr`, `tinycon`, `@babel/runtime-corejs3`, `font-awesome`, `less`, `less-loader`, `vue-virtual-scroller`.
-  - `babel.config.js` already uses `@babel/preset-env` directly (no `@vue/cli-plugin-babel/preset`); Plan 03 drops Core-JS 3 polyfills and configures Babel `overrides` + tightens `build/configs/base.js` performance budgets.
-  - `tests/e2e/smoke.spec.js` guards `window._kiwi_exports`, `kiwi.require()`, and `kiwi.replaceModule()` in a real production `dist/` build — run `yarn build && yarn test:e2e` after Babel `overrides` changes in Plan 03.
 - **For Plan 04 (`04-fontawesome-svg-system.md`):**
   - Option B selected: lightweight `<KiwiIcon>` + `build/plugins/webpack/import-icons.js` (zero `@fortawesome/fontawesome-svg-core`/`@fortawesome/vue-fontawesome`) + `shallowReactive` `kiwi.icons` runtime registry supporting plugin-added icons alongside built-in icons with duplicate-safe multi-plugin registration (`plans2/04-fontawesome-svg-system.md`).
+  - Remaining legacy deps scheduled for removal in upcoming plans: `font-awesome` (Plan 04), `less` / `less-loader` (Plan 09), `vue-virtual-scroller` (Plan 15).
 - **For Plan 09 (`09-css-layer-architecture-and-primitives.md`):**
   - `sass`, `sass-loader` (`modern-compiler`), `autoprefixer`, and Stylelint 18 SCSS configs are already wired in `build/configs/css.js` and `.stylelintrc.js` — Plan 09 Task 1 only needs to remove `less` / `less-loader` and the `.less` rule.
+
+### Plan 03 → Plan 04+
+- **New public helpers & interfaces:**
+  - `src/helpers/utils.js` (`'kiwi public'`): `debounce` (with `.cancel()` / `.flush()`), `throttle` (leading+trailing, returns last result, `.cancel()` / `.flush()`), `escapeHtml`, `escapeRegExp`, `getByPath`, `setByPath` (prototype-pollution guarded), `trimChars`, `cloneDeep` (`toRaw` + `WeakMap`, Safari 14.1+-safe with zero `structuredClone`/`Object.hasOwn`/`Array.prototype.at`).
+  - `src/libs/FaviconBadge.js` (`'kiwi public'`): `FaviconBadge` + `createFaviconBadge(opts)` with `setCount(count)` / `reset()` and safe jsdom/headless no-op.
+  - `src/libs/ConfigLoader.js`: uses native `fetch()`, rejects on `!res.ok`, preserves JSON5 line/position error formatting.
+- **Babel, Browserslist & Webpack budgets:**
+  - `.browserslistrc` pinned to `chrome >= 88`, `edge >= 88`, `firefox >= 85`, `safari >= 14.1`, `ios_saf >= 14.5`, `not dead`, `not ie 11`.
+  - `babel.config.js` dropped Core-JS 3 / `@babel/plugin-transform-runtime`; top-level `modules: false` keeps `node_modules` (incl. `irc-framework/src/`) as ESM for Webpack 5 tree-shaking, while `overrides` (`test: /[\\/]src[\\/]/`, `exclude: /[\\/]node_modules[\\/]/`) keeps `src/` as CommonJS for `exports-loader` / `kiwi.replaceModule()`.
+  - `build/configs/base.js` performance budgets tightened to `maxEntrypointSize: 1.45 * utils.MiB`, `maxAssetSize: 850 * utils.KiB`.
+- **Bundle & verification deltas vs Plan 01 baseline:**
+  - `chunk-vendors.*.js`: `791.14 KiB` raw / `254.61 KiB` gz9 / `234.90 KiB` br (`-107.04 KiB` raw / `-53.99 KiB` gz9 vs baseline; note `irc-framework@4.14.0` still transitively pulls `lodash@4.17.21` + `core-js@3.45.0`, tracked in `revisit-decisions.md`).
+  - `app.*.js`: `508.49 KiB` raw / `113.51 KiB` gz9 / `99.08 KiB` br (`-9.58 KiB` raw / `-9.10 KiB` gz9 vs baseline).
+  - Total JS (excl. `.map`): `1,299.63 KiB` raw / `368.11 KiB` gz9 (`-127.06 KiB` raw / `-66.63 KiB` gz9 vs baseline).
+  - `yarn test:unit`: 13 files / 165 tests passed; `yarn test:e2e`: 3/3 passed against `dist/`.

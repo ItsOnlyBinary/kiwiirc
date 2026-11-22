@@ -24,7 +24,6 @@
 <script>
 'kiwi public';
 
-import _ from 'lodash';
 import * as htmlparser from 'htmlparser2';
 import * as Colours from '@/helpers/Colours';
 import * as Misc from '@/helpers/Misc';
@@ -401,13 +400,13 @@ export default {
         addImg(alt, url, props) {
             this.focus();
 
-            let existingImages = [..._.values(this.$refs.editor.querySelectorAll('img'))];
+            let existingImages = Array.from(this.$refs.editor.querySelectorAll('img'));
 
             document.execCommand('styleWithCSS', false, true);
             document.execCommand('insertImage', false, url);
 
             let newImg = null;
-            let images = [..._.values(this.$refs.editor.querySelectorAll('img'))];
+            let images = Array.from(this.$refs.editor.querySelectorAll('img'));
 
             // Find image that has just been inserted
             images.forEach((img) => {

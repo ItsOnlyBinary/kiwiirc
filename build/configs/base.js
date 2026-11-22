@@ -65,8 +65,8 @@ module.exports = (env, argv, config) => {
         },
 
         performance: {
-            maxEntrypointSize: 1.7 * utils.MiB,
-            maxAssetSize: 1 * utils.MiB,
+            maxEntrypointSize: 1.45 * utils.MiB,
+            maxAssetSize: 850 * utils.KiB,
         },
 
         plugins: [

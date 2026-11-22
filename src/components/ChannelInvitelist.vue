@@ -107,7 +107,6 @@
 <script>
 'kiwi public';
 
-import _ from 'lodash';
 import * as IrcdDiffs from '@/helpers/IrcdDiffs';
 import * as Misc from '@/helpers/Misc';
 
@@ -207,7 +206,17 @@ export default {
                 return { text, user };
             };
 
-            return _.orderBy(accountUsers, ['account', 'nick']).map(autocompleteMapper);
+            return [...accountUsers].sort((a, b) => {
+                if (a.account !== b.account) {
+                    return a.account < b.account ? -1 : 1;
+                }
+                const aNick = a.nick || '';
+                const bNick = b.nick || '';
+                if (aNick !== bNick) {
+                    return aNick < bNick ? -1 : 1;
+                }
+                return 0;
+            }).map(autocompleteMapper);
         },
     },
     watch: {

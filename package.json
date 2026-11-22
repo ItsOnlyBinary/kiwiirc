@@ -18,7 +18,6 @@
     "gendocs": "rm -rf srcdocs/ && jsdoc -c jsdoc.json"
   },
   "dependencies": {
-    "@babel/runtime-corejs3": "^7.29.15",
     "buffer": "^6.0.3",
     "compare-versions": "^6.1.1",
     "eventemitter3": "^5.0.4",
@@ -30,19 +29,15 @@
     "ip-regex": "^5.0.0",
     "irc-framework": "^4.14.0",
     "json5": "^2.2.3",
-    "lodash": "^4.18.1",
     "murmurhash3js": "^3.0.1",
     "sockjs-client": "^1.6.1",
     "stream-browserify": "^3.0.0",
     "strftime": "^0.10.3",
-    "tinycon": "^0.6.8",
     "vue": "^3.5.46",
-    "vue-virtual-scroller": "^3.0.5",
-    "xhr": "^2.6.0"
+    "vue-virtual-scroller": "^3.0.5"
   },
   "devDependencies": {
     "@babel/core": "^7.29.13",
-    "@babel/plugin-transform-runtime": "^7.29.7",
     "@babel/preset-env": "^7.29.14",
     "@eslint/js": "^10.0.1",
     "@nuxt/friendly-errors-webpack-plugin": "^2.6.0",

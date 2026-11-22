@@ -1,6 +1,6 @@
 'kiwi public';
 
-import { escape } from 'lodash';
+import { escapeHtml } from '@/helpers/utils';
 import getState from '@/libs/state';
 
 export function matchEmoji(word) {
@@ -28,7 +28,7 @@ export function blockToHtml(block, isSingle, showEmoticons) {
     const classes = 'kiwi-messagelist-emoji' + (isSingle ? ' kiwi-messagelist-emoji--single' : '');
     const src = `${emojiLocation}${emoji}`;
 
-    return `<img class="${classes}" src="${src}" alt="${escape(block.content)}" title="${escape(block.content)}" />`;
+    return `<img class="${classes}" src="${src}" alt="${escapeHtml(block.content)}" title="${escapeHtml(block.content)}" />`;
 }
 
 export function getEmojis(word) {

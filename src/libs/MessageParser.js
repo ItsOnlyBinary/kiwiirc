@@ -1,6 +1,6 @@
 'kiwi public';
 
-import { trim } from 'lodash';
+import { trimChars } from '@/helpers/utils';
 
 import * as EmojiProvider from '@/libs/EmojiProvider';
 import * as Misc from '@/helpers/Misc';
@@ -192,7 +192,7 @@ function matchUser(word, userList) {
     let hasProp = Object.prototype.hasOwnProperty;
     let nickIdx = 0;
 
-    const trimWord = trim(word, punc);
+    const trimWord = trimChars(word, punc);
     let normWord = trimWord.toUpperCase();
 
     if (hasProp.call(userList, normWord)) {

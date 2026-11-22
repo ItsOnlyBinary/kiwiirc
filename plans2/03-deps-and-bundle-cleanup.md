@@ -44,7 +44,7 @@
   - `trimChars(str, chars)` → trims leading/trailing characters in `chars`
   - `cloneDeep(val)` → deep plain-object/array clone (handling reactive proxies safely without throwing `DataCloneError`!)
 
-- [ ] **Step 1: Implement `src/helpers/utils.js` and `tests/unit/Utils.spec.js`**
+- [x] **Step 1: Implement `src/helpers/utils.js` and `tests/unit/Utils.spec.js`**
   - Note: Vue reactive proxies throw with `structuredClone`; `cloneDeep` should recursively clone plain objects/arrays/primitives (or unwrap `toRaw` first).
   - Replace all `_.find`, `_.each`, `_.values`, `_.filter`, `_.compact`, `_.isArray`, `_.findIndex`, `_.includes`, `_.pull`, `_.orderBy`, `_.reduce`, `_.clone`, `_.extend`, `_.assign`, `_.debounce`, `_.escape`, `_.escapeRegExp`, `_.trim`, `_.get`, `_.set`, `_.cloneDeep` usages across `src/` with native ES methods or `src/helpers/utils.js`.
   - Remove `lodash` from `package.json`.
@@ -62,9 +62,9 @@
 **Interfaces:**
 - Produces (`src/libs/FaviconBadge.js`): `createFaviconBadge(opts)` / `FaviconBadge` with `setCount(count)` and `reset()`, drawing a crisp badge onto a 32×32 canvas and updating `<link rel="icon">`, falling back to title/no-op if canvas context is unavailable.
 
-- [ ] **Step 1: Replace `xhr` in `src/libs/ConfigLoader.js`**
+- [x] **Step 1: Replace `xhr` in `src/libs/ConfigLoader.js`**
   - Use `fetch(configUrl)` checking `if (!res.ok) throw new Error(...)`, reading `res.text()`, and preserving the exact JSON5 parsing + error formatting.
-- [ ] **Step 2: Implement `src/libs/FaviconBadge.js` and wire into `App.vue`**
+- [x] **Step 2: Implement `src/libs/FaviconBadge.js` and wire into `App.vue`**
   - Remove `xhr` and `tinycon` from `package.json`.
 
 ---
@@ -81,21 +81,21 @@
 **Interfaces:**
 - Produces: Explicit 6-year browser support floor in `.browserslistrc` (`chrome >= 88`, `edge >= 88`, `firefox >= 85`, `safari >= 14.1`, `ios_saf >= 14.5`, `not dead`, `not ie 11`) and leaner Babel config (`babel.config.js` already uses `@babel/preset-env` directly with `@vue/cli-plugin-babel/preset` removed) without Core-JS 3 runtime polyfill bloat, using Babel `overrides` so `src/` files stay CommonJS (`modules: 'commonjs'` for `exports-loader.js` & `replaceModule`) while ESM `node_modules` (`virtua`, `lexical`, `vue`, `i18next`) retain ES modules for Webpack 5 tree-shaking.
 
-- [ ] **Step 1: Pin `.browserslistrc` to the 6-year Safari 14.1+ floor, simplify `babel.config.js`, and remove IE11/iOS9 fallbacks in `Misc.js`**
+- [x] **Step 1: Pin `.browserslistrc` to the 6-year Safari 14.1+ floor, simplify `babel.config.js`, and remove IE11/iOS9 fallbacks in `Misc.js`**
   - Avoid `structuredClone`, `Array.prototype.at`, and `Object.hasOwn` in `src/helpers/utils.js` so Safari 14.1–15.3 work without polyfills.
   - Drop `useBuiltIns: 'entry'`, `corejs: { version: 3, proposals: true }`, and `@babel/plugin-transform-runtime` `corejs: 3` / `@babel/runtime-corejs3`.
   - Configure `overrides` so `src/**/*.{js,vue}` keeps `modules: 'commonjs'`, while `node_modules` stay ESM (`modules: false`) for Webpack 5 tree-shaking.
-- [ ] **Step 2: Tighten `build/configs/base.js` performance budgets and inspect bundle delta**
+- [x] **Step 2: Tighten `build/configs/base.js` performance budgets and inspect bundle delta**
   - Compare new `dist/` raw + gzip sizes against `plans2/baseline-metrics.md` and record the improvement.
 
 ---
 
 ### Task 4: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Verify `smoke.spec.js` plugin `kiwi.require` + `kiwi.replaceModule` test passes on the production bundle and `chunk-vendors` size dropped substantially vs Plan 01 baseline.
   - Fix any issues discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit Plan 03 changes on `vue3-20261119` (`perf(bundle): remove lodash, xhr, tinycon, and Core-JS 3 bloat while preserving CommonJS plugin exports`).

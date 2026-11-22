@@ -150,7 +150,6 @@
 'kiwi public';
 
 import { markRaw } from 'vue';
-import _ from 'lodash';
 
 import * as Misc from '@/helpers/Misc';
 import * as TextFormatting from '@/helpers/TextFormatting';
@@ -690,7 +689,7 @@ export default {
             let list = [];
 
             if (opts.users) {
-                let userList = _.values(this.buffer.users).map((user) => {
+                let userList = Object.values(this.buffer.users || {}).map((user) => {
                     let item = {
                         text: user.nick,
                         type: 'user',

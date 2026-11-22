@@ -2,10 +2,10 @@
 
 import { reactive, shallowReactive, watch, effectScope, markRaw } from 'vue';
 import EventEmitter from 'eventemitter3';
-import _ from 'lodash';
 
 import * as Misc from '@/helpers/Misc';
 import * as TextFormatting from '@/helpers/TextFormatting';
+import { cloneDeep } from '@/helpers/utils';
 import { configTemplates } from '@/res/configTemplates';
 import NetworkState from './state/NetworkState';
 import BufferState from './state/BufferState';
@@ -196,7 +196,7 @@ function createNewState() {
                             bncnetid: network.connection.bncnetid,
                         },
                         auto_commands: network.auto_commands,
-                        settings: _.cloneDeep(network.settings),
+                        settings: cloneDeep(network.settings),
                         username: network.username,
                         gecos: network.gecos,
                         password: network.password,
@@ -210,7 +210,7 @@ function createNewState() {
                             name: buffer.name,
                             key: buffer.key,
                             enabled: !!buffer.enabled,
-                            settings: _.cloneDeep(buffer.settings),
+                            settings: cloneDeep(buffer.settings),
                             latest_messages: [],
                         };
 
@@ -357,22 +357,20 @@ function createNewState() {
         },
 
         getNetwork(networkid) {
-            let network = _.find(this.networks, {
-                id: networkid,
-            });
+            let network = this.networks.find((net) => net.id === networkid);
 
             return network;
         },
 
         getNetworkFromAddress(netAddr) {
-            return _.find(this.networks, (net) => {
+            return this.networks.find((net) => {
                 let isMatch = netAddr.toLowerCase() === net.connection.server.toLowerCase();
                 return isMatch;
             });
         },
 
         getNetworkFromBncNetId(bncnetid) {
-            return _.find(this.networks, (net) => bncnetid === net.connection.bncnetid);
+            return this.networks.find((net) => bncnetid === net.connection.bncnetid);
         },
 
         addNetwork(name, nick, serverInfo) {
@@ -384,7 +382,7 @@ function createNewState() {
             }
             let networkid = serverInfo.channelId ?
                 parseInt(serverInfo.channelId, 10) :
-                _.reduce(this.networks, networkidReduce, 0) + 1;
+                this.networks.reduce(networkidReduce, 0) + 1;
 
             let network = new NetworkState(networkid, state, userDict, bufferDict);
             network.name = name;
@@ -556,7 +554,7 @@ function createNewState() {
             }
 
             let toMatch = bufferName.toLowerCase();
-            let buffer = _.find(network.buffers, (b) => b.name.toLowerCase() === toMatch);
+            let buffer = network.buffers.find((b) => b.name.toLowerCase() === toMatch);
 
             if (!buffer) {
                 buffer = this.addBuffer(networkid, bufferName);
@@ -576,7 +574,7 @@ function createNewState() {
             }
 
             let toMatch = bufferName.toLowerCase();
-            let buffer = _.find(network.buffers, (b) => b.name.toLowerCase() === toMatch);
+            let buffer = network.buffers.find((b) => b.name.toLowerCase() === toMatch);
 
             return buffer;
         },
@@ -623,10 +621,9 @@ function createNewState() {
                 network.buffers.splice(bufferIdx, 1);
             }
 
-            let messageIdx = _.findIndex(messages, {
-                networkid: network.id,
-                buffer: buffer.name,
-            });
+            let messageIdx = messages.findIndex(
+                (m) => m.networkid === network.id && m.buffer === buffer.name
+            );
             if (messageIdx > -1) {
                 messages.splice(messageIdx, 1);
             }
@@ -875,7 +872,7 @@ function createNewState() {
             } else {
                 // Update the existing user object with any new info we have
                 userObj = state.getUser(network.id, user.nick, usersArr);
-                _.each(user, (val, prop) => {
+                Object.entries(user).forEach(([prop, val]) => {
                     if (typeof val !== 'undefined') {
                         userObj[prop] = val;
                     }
@@ -937,7 +934,7 @@ function createNewState() {
                 userObj = this.addUser(network, user);
             } else {
                 // Verify the user object is correct
-                _.each(user, (val, prop) => {
+                Object.entries(user).forEach(([prop, val]) => {
                     if (userObj[prop] !== val) {
                         userObj[prop] = val;
                     }

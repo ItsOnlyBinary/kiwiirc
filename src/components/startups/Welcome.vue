@@ -95,7 +95,7 @@
 <script>
 'kiwi public';
 
-import _ from 'lodash';
+import { escapeRegExp } from '@/helpers/utils';
 import * as Misc from '@/helpers/Misc';
 import Logger from '@/libs/Logger';
 import BouncerProvider from '@/libs/BouncerProvider';
@@ -179,7 +179,7 @@ export default {
                     flags = nickPatternStr.substr(pos + 1);
                 } else {
                     // Basic contains rule
-                    pattern = _.escapeRegExp(nickPatternStr);
+                    pattern = escapeRegExp(nickPatternStr);
                     flags = 'i';
                 }
 
@@ -328,7 +328,7 @@ export default {
 
             let options = Object.assign({}, this.$state.settings.startupOptions);
             let connectOptions = this.connectOptions();
-            let netAddress = _.trim(connectOptions.hostname);
+            let netAddress = (connectOptions.hostname || '').trim();
 
             // Check if we have this network already
             let net = this.network || this.$state.getNetworkFromAddress(netAddress);
@@ -341,7 +341,7 @@ export default {
                 port: connectOptions.port,
                 tls: connectOptions.tls,
                 password: password,
-                encoding: _.trim(options.encoding),
+                encoding: (options.encoding || '').trim(),
                 direct: connectOptions.direct,
                 path: connectOptions.direct_path || '',
                 gecos: options.gecos,
@@ -365,8 +365,8 @@ export default {
                 net.password = password;
             }
 
-            if (_.trim(options.encoding || '')) {
-                net.connection.encoding = _.trim(options.encoding);
+            if ((options.encoding || '').trim()) {
+                net.connection.encoding = (options.encoding || '').trim();
             }
 
             this.network = net;
@@ -424,7 +424,7 @@ export default {
         processNickRandomNumber(nick) {
             // Replace ? with a random number
             let tmp = (nick || '').replace(/\?/g, () => Math.floor(Math.random() * 100).toString());
-            return _.trim(tmp);
+            return tmp.trim();
         },
         handleCaptcha(isReady) {
             this.captchaReady = isReady;

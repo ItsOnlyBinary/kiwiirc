@@ -1,7 +1,5 @@
 'kiwi public';
 
-import xhr from 'xhr';
-import _ from 'lodash';
 import JSON5 from 'json5';
 import Logger from './Logger';
 
@@ -19,16 +17,17 @@ export default class ConfigLoader {
     }
 
     loadFromUrl(configUrl) {
-        return new Promise((resolve, reject) => {
-            xhr({ url: configUrl }, (err, response) => {
-                if (err) {
-                    reject();
-                    return;
+        return fetch(configUrl)
+            .then((res) => {
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status} loading config from ${configUrl}`);
                 }
-
+                return res.text();
+            })
+            .then((body) => {
                 let configObj = null;
                 try {
-                    configObj = JSON5.parse(response.body);
+                    configObj = JSON5.parse(body);
                 } catch (parseErr) {
                     log.error('Config ' + parseErr.message);
                     let errMsg = 'Config file error: ' + parseErr.message.replace('JSON5: ', '');
@@ -36,14 +35,12 @@ export default class ConfigLoader {
                     errMsg = errMsg.replace(/at (\d+):(\d+)/g, (m, m1, m2) => {
                         return `line ${m1}, position ${m2}`;
                     });
-                    reject(errMsg);
-                    return;
+                    return Promise.reject(errMsg);
                 }
 
                 this.setConfig(configObj);
-                resolve(this.config);
+                return this.config;
             });
-        });
     }
 
     loadFromObj(configObj) {
@@ -55,13 +52,16 @@ export default class ConfigLoader {
 
     setConfig(confObj) {
         let walkObject = (obj, target) => {
-            _.each(obj, (_val, key) => {
+            if (obj === null || typeof obj !== 'object') {
+                return;
+            }
+            Object.entries(obj).forEach(([key, _val]) => {
                 let val = _val;
                 if (typeof val === 'string') {
                     val = this.insertReplacements(val);
                     target[key] = val;
-                } else if (typeof val === 'object') {
-                    target[key] = _.isArray(val) ?
+                } else if (val !== null && typeof val === 'object') {
+                    target[key] = Array.isArray(val) ?
                         [] :
                         {};
                     walkObject(val, target[key]);

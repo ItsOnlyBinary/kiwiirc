@@ -53,7 +53,6 @@
 <script>
 'kiwi public';
 
-import _ from 'lodash';
 import * as Misc from '@/helpers/Misc';
 import StartupLayout from './CommonLayout';
 
@@ -134,7 +133,7 @@ export default {
             password += ':' + this.password;
 
             let net = this.$state.addNetwork(netName, 'ZNC', {
-                server: _.trim(options.server),
+                server: (options.server || '').trim(),
                 port: options.port,
                 tls: options.tls,
                 password: password,
@@ -148,7 +147,7 @@ export default {
                 this.$state.removeNetwork(this.network.id);
             }
 
-            let netList = _.compact(this.znc_network.split(','));
+            let netList = this.znc_network.split(',').filter(Boolean);
             if (netList.length === 0) {
                 netList.push('');
             }
@@ -167,7 +166,7 @@ export default {
                 net.ircClient.off('close', onClosed);
                 net.ircClient.off('irc error', onError);
                 this.network_extras.forEach((netName) => {
-                    let extraNet = this.addNetwork(_.trim(netName));
+                    let extraNet = this.addNetwork((netName || '').trim());
                     extraNet.ircClient.connect();
                 });
             };

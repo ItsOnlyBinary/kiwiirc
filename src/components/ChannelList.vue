@@ -65,7 +65,6 @@
 <script>
 'kiwi public';
 
-import _ from 'lodash';
 import toHtml from '@/libs/renderers/Html';
 import parseMessage from '@/libs/MessageParser';
 
@@ -111,7 +110,7 @@ export default {
                 });
             }
 
-            return _.sortBy(list, 'num_users').reverse();
+            return [...list].sort((a, b) => (b.num_users || 0) - (a.num_users || 0));
         },
         paginated() {
             let offset = this.page * this.page_size;

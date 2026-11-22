@@ -1,4 +1,3 @@
-import _ from 'lodash';
 import { createApp, markRaw, ref } from 'vue';
 import JSON5 from 'json5';
 import i18next from 'i18next';
@@ -149,7 +148,10 @@ function applyConfig(config) {
 function applyConfigObj(obj, target) {
     // Keys in the newObjects array will get new objects created (empty) before merging from config
     let newObjects = ['emojis', 'autocompleteTokens'];
-    _.each(obj, (val, key) => {
+    if (!obj || typeof obj !== 'object') {
+        return;
+    }
+    Object.entries(obj).forEach(([key, val]) => {
         if (val !== null && typeof val === 'object') {
             if (
                 // Key does not exist or is not the correct data type
@@ -159,7 +161,7 @@ function applyConfigObj(obj, target) {
                 (target === getState().settings && newObjects.includes(key))
             ) {
                 // Create the correct type of object
-                let newVal = _.isArray(val) ?
+                let newVal = Array.isArray(val) ?
                     [] :
                     {};
 
@@ -298,7 +300,9 @@ function initLocales() {
 
     const setDefaultLanguage = () => {
         let defaultLang = getState().setting('language');
-        let preferredLangs = _.clone(window.navigator && window.navigator.languages) || [];
+        let preferredLangs = window.navigator && window.navigator.languages ?
+            [...window.navigator.languages] :
+            [];
 
         // our configs default lang overrides all others
         if (defaultLang) {
@@ -318,7 +322,7 @@ function initLocales() {
                 preferredLangs.splice(idx + 1, 0, lang + '-' + lang);
             }
 
-            if (_.includes(AvailableLocales, lang.toLowerCase())) {
+            if (AvailableLocales.includes(lang.toLowerCase())) {
                 i18next.changeLanguage(lang, (err) => {
                     if (err) {
                         // setting the language failed so set default again

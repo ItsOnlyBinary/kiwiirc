@@ -16,7 +16,6 @@
 <script>
 'kiwi public';
 
-import _ from 'lodash';
 import * as Misc from '@/helpers/Misc';
 
 export default {
@@ -25,7 +24,7 @@ export default {
         emojis() {
             let list = {};
             let available = this.$state.setting('emojis');
-            _.each(available, (code, ascii) => {
+            Object.entries(available || {}).forEach(([ascii, code]) => {
                 if (!code) {
                     // Emoji has an empty value, skip
                     return;

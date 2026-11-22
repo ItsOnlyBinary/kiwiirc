@@ -218,7 +218,7 @@
 <script>
 'kiwi public';
 
-import _ from 'lodash';
+import { debounce } from '@/helpers/utils';
 import ThemeManager from '@/libs/ThemeManager';
 import GlobalApi from '@/libs/GlobalApi';
 import localesList from '@/res/localesList';
@@ -327,7 +327,9 @@ export default {
         settingMessageLayout: {
             get() {
                 let s = this.$state.setting('buffers.messageLayout');
-                let l = _.invert(this.messageLayouts);
+                let l = Object.fromEntries(
+                    Object.entries(this.messageLayouts).map(([k, v]) => [v, k]),
+                );
                 return l[s];
             },
             set(newVal) {
@@ -385,11 +387,11 @@ export default {
                 }
             };
 
-            let watchCustomThemeUrl = _.debounce((newVal) => {
+            let watchCustomThemeUrl = debounce((newVal) => {
                 if (this.theme.toLowerCase() === 'custom') {
                     themeMgr.setCustomThemeUrl(newVal);
                 }
-            }, 800, { leading: false, trailing: true });
+            }, 800);
 
             // Remove all our attached events to cleanup
             let teardownFn = () => {

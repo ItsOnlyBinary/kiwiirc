@@ -66,7 +66,7 @@
 
 import { markRaw } from 'vue';
 import '@/res/globalStyle.css';
-import Tinycon from 'tinycon';
+import FaviconBadge from '@/libs/FaviconBadge';
 
 import StateBrowser from '@/components/StateBrowser';
 import AppSettings from '@/components/AppSettings';
@@ -233,7 +233,7 @@ export default {
         },
         configureFavicon() {
             // favicon bubble
-            Tinycon.setOptions({
+            const faviconBadge = new FaviconBadge({
                 width: 7,
                 height: 9,
                 color: '#ffffff',
@@ -243,9 +243,9 @@ export default {
 
             this.$state.$watch('ui.favicon_counter', (newVal) => {
                 if (newVal) {
-                    Tinycon.setBubble(newVal);
+                    faviconBadge.setCount(newVal);
                 } else {
-                    Tinycon.reset();
+                    faviconBadge.reset();
                 }
             });
 

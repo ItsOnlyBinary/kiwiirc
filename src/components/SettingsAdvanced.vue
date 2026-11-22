@@ -69,7 +69,6 @@
 <script>
 'kiwi public';
 
-import _ from 'lodash';
 import * as settingTools from '@/libs/settingTools';
 
 export default {
@@ -97,10 +96,16 @@ export default {
             settingTools.buildTree(out, base, this.$state.getSetting('settings'), false);
             settingTools.buildTree(out, base, this.$state.getSetting('user_settings'), true);
 
-            return _.orderBy(Object.keys(out).map((key) => out[key]), [
-                (o) => o.key.split('.').length - 1,
-                'key',
-            ], ['asc']);
+            return Object.values(out).sort((a, b) => {
+                const depthDiff = (a.key.split('.').length - 1) - (b.key.split('.').length - 1);
+                if (depthDiff !== 0) {
+                    return depthDiff;
+                }
+                if (a.key !== b.key) {
+                    return a.key < b.key ? -1 : 1;
+                }
+                return 0;
+            });
         },
     },
     methods: {

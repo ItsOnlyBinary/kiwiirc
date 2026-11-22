@@ -1,6 +1,6 @@
 'kiwi public';
 
-import _ from 'lodash';
+import { throttle } from '@/helpers/utils';
 
 let isEnabled = false;
 
@@ -47,7 +47,7 @@ export function show(title, body, opts) {
     return notify;
 }
 
-const throttledShow = _.throttle(show, 2000);
+const throttledShow = throttle(show, 2000);
 
 export function listenForNewMessages(state) {
     state.$on('notification.show', (message, _opts) => {

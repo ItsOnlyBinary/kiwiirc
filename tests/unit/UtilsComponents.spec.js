@@ -1,6 +1,17 @@
-import { Comment, Fragment, Text, createVNode, isProxy, nextTick } from 'vue';
+import { Comment, Fragment, Text, createVNode, isProxy, markRaw, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
+import EventEmitter from 'eventemitter3';
 import { hasRenderedSlot } from '@/helpers/SlotUtils';
+import state from '@/libs/state';
+import {
+    rawElementDirective,
+    focusDirective,
+    resizeObserverDirective
+} from '@/libs/Directives';
+import {
+    listenerMixin,
+    timerMixin
+} from '@/libs/GlobalMixins';
 import TabbedView, { TabbedTab } from '@/components/utils/TabbedView.vue';
 import TabbedTabDirect from '@/components/utils/TabbedTab.vue';
 import TransitionExpand from '@/components/utils/TransitionExpand.vue';
@@ -680,6 +691,432 @@ describe('Global Utility Components (Vue 3)', () => {
 
             await truthyWrapper.find('.confirm-trigger').trigger('click');
             expect(truthyWrapper.findAll('a.u-button')).toHaveLength(2);
+        });
+    });
+
+    describe('v-rawElement directive', () => {
+        it('mounts a bare DOM Element and does not call appendChild again on re-render with the same value', async() => {
+            const rawEl = document.createElement('span');
+            rawEl.className = 'raw-child';
+            rawEl.textContent = 'hello raw';
+
+            const Host = {
+                directives: { rawElement: rawElementDirective },
+                data() {
+                    return {
+                        elRef: markRaw(rawEl),
+                        counter: 0,
+                    };
+                },
+                template: '<div class="raw-host" :data-count="counter" v-rawElement="elRef" />',
+            };
+
+            const wrapper = trackMount(Host);
+            const hostEl = wrapper.find('.raw-host').element;
+
+            expect(hostEl.childNodes).toHaveLength(1);
+            expect(hostEl.firstChild).toBe(rawEl);
+            expect(isProxy(hostEl.firstChild)).toBe(false);
+
+            const appendSpy = jest.spyOn(hostEl, 'appendChild');
+            wrapper.vm.counter = 1;
+            await nextTick();
+
+            expect(hostEl.getAttribute('data-count')).toBe('1');
+            expect(appendSpy).not.toHaveBeenCalled();
+            expect(hostEl.firstChild).toBe(rawEl);
+            appendSpy.mockRestore();
+        });
+
+        it('mounts { el, data, props }, applies dataset and properties, skips re-append for same el, and swaps when el changes', async() => {
+            const rawEl = document.createElement('div');
+            rawEl.className = 'plugin-el';
+            const rawEl2 = document.createElement('div');
+            rawEl2.className = 'plugin-el-2';
+
+            const Host = {
+                directives: { rawElement: rawElementDirective },
+                data() {
+                    return {
+                        pluginEl: markRaw(rawEl),
+                        counter: 0,
+                    };
+                },
+                template: `
+                    <div
+                        class="raw-host"
+                        :data-count="counter"
+                        v-rawElement="{ el: pluginEl, data: { foo: 'bar' }, props: { kiwi: { a: 1 } } }"
+                    />
+                `,
+            };
+
+            const wrapper = trackMount(Host);
+            const hostEl = wrapper.find('.raw-host').element;
+
+            expect(hostEl.childNodes).toHaveLength(1);
+            expect(hostEl.firstChild).toBe(rawEl);
+            expect(rawEl.dataset.foo).toBe('bar');
+            expect(rawEl.kiwi).toEqual({ a: 1 });
+
+            // Re-render creates a fresh object literal with the same el -> must not re-append
+            const appendSpy = jest.spyOn(hostEl, 'appendChild');
+            wrapper.vm.counter = 1;
+            await nextTick();
+
+            expect(appendSpy).not.toHaveBeenCalled();
+            expect(hostEl.firstChild).toBe(rawEl);
+
+            // Replacing with a different el swaps the child cleanly
+            wrapper.vm.pluginEl = markRaw(rawEl2);
+            await nextTick();
+
+            expect(appendSpy).toHaveBeenCalledTimes(1);
+            expect(hostEl.childNodes).toHaveLength(1);
+            expect(hostEl.firstChild).toBe(rawEl2);
+            expect(rawEl2.dataset.foo).toBe('bar');
+            expect(rawEl2.kiwi).toEqual({ a: 1 });
+            appendSpy.mockRestore();
+        });
+    });
+
+    describe('v-focus directive', () => {
+        it('focuses <input v-focus> on mount', () => {
+            const Host = {
+                directives: { focus: focusDirective },
+                template: '<input class="direct-input" v-focus />',
+            };
+
+            const wrapper = trackMount(Host, { attachTo: document.body });
+            const inputEl = wrapper.find('.direct-input').element;
+
+            expect(inputEl.dataset.focus).toBe('true');
+            expect(document.activeElement).toBe(inputEl);
+        });
+
+        it('focuses inner <input> on <div v-focus><input /></div> and <input-text v-focus />', () => {
+            const DivHost = {
+                directives: { focus: focusDirective },
+                template: '<div v-focus><input class="nested-input" /></div>',
+            };
+
+            const divWrapper = trackMount(DivHost, { attachTo: document.body });
+            const nestedInput = divWrapper.find('.nested-input').element;
+            expect(document.activeElement).toBe(nestedInput);
+
+            const InputTextHost = {
+                components: { InputText },
+                directives: { focus: focusDirective },
+                data() {
+                    return { val: '' };
+                },
+                template: '<input-text v-model="val" v-focus />',
+            };
+
+            const inputTextWrapper = trackMount(InputTextHost, { attachTo: document.body });
+            const innerInput = inputTextWrapper.find('input').element;
+            expect(document.activeElement).toBe(innerInput);
+        });
+
+        it('does NOT focus when v-focus="false"', () => {
+            const Host = {
+                directives: { focus: focusDirective },
+                template: '<div><input class="no-focus" v-focus="false" /></div>',
+            };
+
+            const wrapper = trackMount(Host, { attachTo: document.body });
+            const inputEl = wrapper.find('.no-focus').element;
+
+            expect(inputEl.dataset.focus).toBe('false');
+            expect(document.activeElement).not.toBe(inputEl);
+        });
+    });
+
+    describe('v-resizeobserver directive', () => {
+        let origResizeObserver;
+        let observeSpy;
+        let unobserveSpy;
+        let disconnectSpy;
+        let recordedCallbacks;
+
+        beforeEach(() => {
+            origResizeObserver = global.ResizeObserver;
+            observeSpy = jest.fn();
+            unobserveSpy = jest.fn();
+            disconnectSpy = jest.fn();
+            recordedCallbacks = [];
+
+            class MockResizeObserver {
+                constructor(cb) {
+                    recordedCallbacks.push(cb);
+                }
+            }
+            MockResizeObserver.prototype.observe = observeSpy;
+            MockResizeObserver.prototype.unobserve = unobserveSpy;
+            MockResizeObserver.prototype.disconnect = disconnectSpy;
+
+            global.ResizeObserver = MockResizeObserver;
+        });
+
+        afterEach(() => {
+            if (origResizeObserver === undefined) {
+                delete global.ResizeObserver;
+            } else {
+                global.ResizeObserver = origResizeObserver;
+            }
+        });
+
+        it('calls ResizeObserver.prototype.observe(el) on mount and unobserve(el) + disconnect() on unmount', () => {
+            const onResize = jest.fn();
+            const Host = {
+                directives: { resizeobserver: resizeObserverDirective },
+                methods: { onResize },
+                template: '<div class="ro-target" v-resizeobserver="onResize" />',
+            };
+
+            const wrapper = trackMount(Host);
+            const targetEl = wrapper.find('.ro-target').element;
+
+            expect(recordedCallbacks).toHaveLength(1);
+            recordedCallbacks[0]([{ target: targetEl }]);
+            expect(onResize).toHaveBeenCalledTimes(1);
+            expect(onResize).toHaveBeenCalledWith([{ target: targetEl }]);
+            expect(observeSpy).toHaveBeenCalledTimes(1);
+            expect(observeSpy).toHaveBeenCalledWith(targetEl);
+            expect(unobserveSpy).not.toHaveBeenCalled();
+
+            wrapper.unmount();
+
+            expect(unobserveSpy).toHaveBeenCalledTimes(1);
+            expect(unobserveSpy).toHaveBeenCalledWith(targetEl);
+            expect(disconnectSpy).toHaveBeenCalledTimes(1);
+        });
+
+        it('falls back to a noop callback when no handler is provided', () => {
+            const Host = {
+                directives: { resizeobserver: resizeObserverDirective },
+                template: '<div class="ro-noop" v-resizeobserver />',
+            };
+
+            const wrapper = trackMount(Host);
+            const targetEl = wrapper.find('.ro-noop').element;
+
+            expect(recordedCallbacks).toHaveLength(1);
+            expect(typeof recordedCallbacks[0]).toBe('function');
+            expect(() => recordedCallbacks[0]()).not.toThrow();
+            expect(observeSpy).toHaveBeenCalledWith(targetEl);
+
+            wrapper.unmount();
+            expect(unobserveSpy).toHaveBeenCalledWith(targetEl);
+            expect(disconnectSpy).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('listenerMixin', () => {
+        it('automatically unsubscribes DOM, $state ($on/$off), and EventEmitter (on/off) listeners on unmount without leaking listeningEvents', () => {
+            const domTarget = document.createElement('button');
+            const stateTarget = state.create();
+            const emitterTarget = new EventEmitter();
+
+            const onDomClick = jest.fn();
+            const onStateEv = jest.fn();
+            const onEmitterEv = jest.fn();
+
+            const Host = {
+                mixins: [listenerMixin],
+                template: '<div />',
+            };
+
+            const wrapper = trackMount(Host);
+            const offDom = wrapper.vm.listen(domTarget, 'click', onDomClick);
+            wrapper.vm.listen(stateTarget, 'ev', onStateEv);
+            wrapper.vm.listen(emitterTarget, 'ping', onEmitterEv);
+
+            expect(typeof offDom).toBe('function');
+
+            domTarget.dispatchEvent(new MouseEvent('click'));
+            stateTarget.$emit('ev', 'payload');
+            emitterTarget.emit('ping', 42);
+
+            expect(onDomClick).toHaveBeenCalledTimes(1);
+            expect(onStateEv).toHaveBeenCalledTimes(1);
+            expect(onStateEv).toHaveBeenCalledWith('payload');
+            expect(onEmitterEv).toHaveBeenCalledTimes(1);
+            expect(onEmitterEv).toHaveBeenCalledWith(42);
+
+            wrapper.unmount();
+
+            domTarget.dispatchEvent(new MouseEvent('click'));
+            stateTarget.$emit('ev', 'after-unmount');
+            emitterTarget.emit('ping', 99);
+
+            expect(onDomClick).toHaveBeenCalledTimes(1);
+            expect(onStateEv).toHaveBeenCalledTimes(1);
+            expect(onEmitterEv).toHaveBeenCalledTimes(1);
+            expect(wrapper.vm.listeningEvents).toEqual([]);
+        });
+
+        it('supports manual unsubscribe via returned off() function and removes entry from listeningEvents', () => {
+            const domTarget = document.createElement('button');
+            const onClick = jest.fn();
+
+            const Host = {
+                mixins: [listenerMixin],
+                template: '<div />',
+            };
+
+            const wrapper = trackMount(Host);
+            const off = wrapper.vm.listen(domTarget, 'click', onClick);
+
+            expect(wrapper.vm.listeningEvents).toHaveLength(1);
+            off();
+            expect(wrapper.vm.listeningEvents).toHaveLength(0);
+
+            domTarget.dispatchEvent(new MouseEvent('click'));
+            expect(onClick).not.toHaveBeenCalled();
+        });
+
+        it('listenOnce on DOM target fires handler exactly once on two clicks without infinite recursion and cleans up if unmounted early', () => {
+            const domTarget = document.createElement('button');
+            const onClick = jest.fn();
+
+            const Host = {
+                mixins: [listenerMixin],
+                template: '<div />',
+            };
+
+            const wrapper = trackMount(Host);
+            wrapper.vm.listenOnce(domTarget, 'click', onClick);
+
+            const clickEvent1 = new MouseEvent('click');
+            const clickEvent2 = new MouseEvent('click');
+            domTarget.dispatchEvent(clickEvent1);
+            domTarget.dispatchEvent(clickEvent2);
+
+            expect(onClick).toHaveBeenCalledTimes(1);
+            expect(onClick).toHaveBeenCalledWith(clickEvent1);
+            expect(wrapper.vm.listeningEvents).toHaveLength(0);
+
+            // Early unmount before click must also detach the listener
+            const earlyTarget = document.createElement('button');
+            const earlyHandler = jest.fn();
+            const earlyWrapper = trackMount(Host);
+            earlyWrapper.vm.listenOnce(earlyTarget, 'click', earlyHandler);
+            earlyWrapper.unmount();
+
+            earlyTarget.dispatchEvent(new MouseEvent('click'));
+            expect(earlyHandler).not.toHaveBeenCalled();
+        });
+
+        it('listenOnce on $state fires once on two emits and unsubscribes on early unmount', () => {
+            const stateTarget = state.create();
+            const onEv = jest.fn();
+            const onEarlyEv = jest.fn();
+
+            const Host = {
+                mixins: [listenerMixin],
+                template: '<div />',
+            };
+
+            const wrapper = trackMount(Host);
+            wrapper.vm.listenOnce(stateTarget, 'ev', onEv);
+            stateTarget.$emit('ev', 'first');
+            stateTarget.$emit('ev', 'second');
+
+            expect(onEv).toHaveBeenCalledTimes(1);
+            expect(onEv).toHaveBeenCalledWith('first');
+
+            const earlyWrapper = trackMount(Host);
+            earlyWrapper.vm.listenOnce(stateTarget, 'early', onEarlyEv);
+            earlyWrapper.unmount();
+
+            stateTarget.$emit('early', 'never');
+            expect(onEarlyEv).not.toHaveBeenCalled();
+        });
+
+        it('unmounts cleanly with zero warnings when no listeners were registered', () => {
+            const Host = {
+                mixins: [listenerMixin],
+                template: '<div />',
+            };
+
+            const wrapper = trackMount(Host);
+            expect(() => wrapper.unmount()).not.toThrow();
+        });
+    });
+
+    describe('timerMixin', () => {
+        beforeEach(() => {
+            jest.useFakeTimers();
+        });
+
+        afterEach(() => {
+            jest.useRealTimers();
+        });
+
+        it('automatically clears pending setTimeout and setInterval on unmount', () => {
+            const onTimeout = jest.fn();
+            const onInterval = jest.fn();
+
+            const Host = {
+                mixins: [timerMixin],
+                template: '<div />',
+            };
+
+            const wrapper = trackMount(Host);
+            wrapper.vm.setTimeout(onTimeout, 1000);
+            wrapper.vm.setInterval(onInterval, 1000);
+
+            jest.advanceTimersByTime(500);
+            expect(onTimeout).not.toHaveBeenCalled();
+            expect(onInterval).not.toHaveBeenCalled();
+
+            wrapper.unmount();
+
+            jest.advanceTimersByTime(3000);
+            expect(onTimeout).not.toHaveBeenCalled();
+            expect(onInterval).not.toHaveBeenCalled();
+        });
+
+        it('runs setTimeout and setInterval while mounted and cancels immediately via clearTimeout / clearInterval returning true', () => {
+            const onTimeout = jest.fn();
+            const onInterval = jest.fn();
+            const onActiveTimeout = jest.fn();
+
+            const Host = {
+                mixins: [timerMixin],
+                template: '<div />',
+            };
+
+            const wrapper = trackMount(Host);
+            const tId = wrapper.vm.setTimeout(onTimeout, 1000);
+            const iId = wrapper.vm.setInterval(onInterval, 1000);
+            wrapper.vm.setTimeout(onActiveTimeout, 500);
+
+            expect(wrapper.vm.clearTimeout(tId)).toBe(true);
+            expect(wrapper.vm.clearTimeout(tId)).toBe(false);
+            expect(wrapper.vm.clearTimeout(999999)).toBe(false);
+
+            jest.advanceTimersByTime(1000);
+            expect(onTimeout).not.toHaveBeenCalled();
+            expect(onActiveTimeout).toHaveBeenCalledTimes(1);
+            expect(onInterval).toHaveBeenCalledTimes(1);
+
+            expect(wrapper.vm.clearInterval(iId)).toBe(true);
+            expect(wrapper.vm.clearInterval(iId)).toBe(false);
+
+            jest.advanceTimersByTime(3000);
+            expect(onInterval).toHaveBeenCalledTimes(1);
+        });
+
+        it('unmounts cleanly with zero warnings when no timers were registered', () => {
+            const Host = {
+                mixins: [timerMixin],
+                template: '<div />',
+            };
+
+            const wrapper = trackMount(Host);
+            expect(() => wrapper.unmount()).not.toThrow();
         });
     });
 });

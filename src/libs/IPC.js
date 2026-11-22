@@ -41,7 +41,7 @@ class IpcLocalStorage extends EventEmitter {
                     data: JSON.parse(msg.newValue),
                 };
                 this.emit('message', parsedMsg);
-            } catch (e) {
+            } catch {
                 this.emit('error');
             }
         }

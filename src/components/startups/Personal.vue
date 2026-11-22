@@ -137,7 +137,7 @@ const Personal = {
             network.showServerBuffer('settings');
         },
         async findOtherTabs() { // ping other tabs to try find one with added networks
-            return new Promise((resolve, reject) => {
+            return new Promise((resolve) => {
                 const handleIPCMessage = (e) => {
                     let msg = e.data;
                     if (msg.type === 'pong') {
@@ -146,7 +146,7 @@ const Personal = {
                     }
                 };
 
-                let timer = setTimeout((e) => {
+                let timer = setTimeout(() => {
                     IPC.removeListener('message', handleIPCMessage);
                     resolve(false);
                 }, 200);

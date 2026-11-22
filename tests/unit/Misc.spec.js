@@ -40,7 +40,7 @@ describe('Misc.js', () => {
         ['[2600:1406:bc00:53::b81e:94ce]', 'irc://[2600:1406:bc00:53::b81e:94ce]:6667', { name: '[2600:1406:bc00:53::b81e:94ce]', server: '[2600:1406:bc00:53::b81e:94ce]', port: 6667, tls: false, direct: false }],
         ['23.192.228.84', 'irc://23.192.228.84:6667', { name: '23.192.228.84', server: '23.192.228.84', port: 6667, tls: false, direct: false }],
     ];
-    test.each(networkParseTest)('should parse network preset [%#]', (item, uri, obj, ...args) => {
+    test.each(networkParseTest)('should parse network preset [%#]', (item, uri, obj) => {
         let server = Misc.parsePresetServer(item);
         expect(server.toUri()).toEqual(uri);
         expect(server).toMatchObject(obj);

@@ -48,7 +48,14 @@ module.exports = [
             '@stylistic/indent': ['error', 4],
             '@stylistic/quotes': ['error', 'single', { avoidEscape: true }],
             '@stylistic/semi': ['error', 'always'],
-            '@stylistic/space-before-function-paren': ['error', 'never'],
+            // Match ESLint 8 space-before-function-paren: 'never' while preserving Kiwi's `catch (err)` spacing
+            // (@stylistic/eslint-plugin v5 extends space-before-function-paren to `catch` clauses)
+            '@stylistic/space-before-function-paren': ['error', {
+                anonymous: 'never',
+                named: 'never',
+                asyncArrow: 'never',
+                catch: 'always',
+            }],
             '@stylistic/comma-dangle': ['error', {
                 arrays: 'always-multiline',
                 objects: 'always-multiline',
@@ -92,6 +99,7 @@ module.exports = [
             'babel.config.js',
             'jest.config.js',
             'eslint.config.js',
+            '.prettierrc.js',
             '.stylelintrc.js',
         ],
         languageOptions: {
@@ -99,6 +107,9 @@ module.exports = [
             globals: {
                 ...globals.node,
             },
+        },
+        rules: {
+            'no-console': 'off',
         },
     },
 ];

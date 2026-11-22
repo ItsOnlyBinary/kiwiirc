@@ -23,7 +23,7 @@ import { urlRegex, channelRegex } from '@/helpers/TextFormatting';
 export default function parseMessage(message, formatOpts = {}, userList = null) {
     const blocks = formatIrcMessage(message, formatOpts);
     let formatedBlocks = blocks.reduce(
-        (acc, block, i) => acc.concat(processBlock(block, userList)),
+        (acc, block) => acc.concat(processBlock(block, userList)),
         []
     );
 
@@ -49,7 +49,6 @@ function processBlock(block, userList) {
     //    block: <the block that will replace the match>
     // }
 
-    // eslint-disable-next-line no-cond-assign
     while ((wordMatch = wordsRegex.exec(block.content)) !== null) {
         // `wordMatch` is an array with the match and the index of the match. We need that so
         // we can re-construct the original message.
@@ -226,7 +225,7 @@ function mergeMatches(block, specialMatches) {
 
     // for each special content, creat a block with the text up to the match, and a block with the
     // special content itself.
-    specialMatches.forEach((specialMatch, index) => {
+    specialMatches.forEach((specialMatch) => {
         const beforeMatchContent = block.content.substr(
             lastProcessedIndex,
             specialMatch.index - lastProcessedIndex

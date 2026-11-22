@@ -91,7 +91,7 @@ function loadApp() {
     } else if (typeof window.kiwiConfig === 'function') {
         try {
             configObj = window.kiwiConfig();
-        } catch(err) {
+        } catch (err) {
             log.error('Config file: ' + err.stack);
             showError();
         }
@@ -102,7 +102,7 @@ function loadApp() {
 
         try {
             configObj = JSON5.parse(configContents);
-        } catch(parseErr) {
+        } catch (parseErr) {
             log.error('Config file: ' + parseErr.stack);
             showError();
         }

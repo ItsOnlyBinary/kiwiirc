@@ -113,7 +113,7 @@ describe('batchedAdd.vue', () => {
     });
 
     it('should process 3 items in a batch', (done) => {
-        let singleItem = (item) => {};
+        let singleItem = () => {};
         let batchItems = (items) => {
             if (items.length !== 3) {
                 done(new Error(`Expected 3 items in a batch, found ${items.length}`));
@@ -135,7 +135,7 @@ describe('batchedAdd.vue', () => {
             }
             singleCount++;
         };
-        let batchItems = (items) => {
+        let batchItems = () => {
             if (batchCount > 0) {
                 done(new Error('Processing a batch more than once'));
             }
@@ -159,7 +159,7 @@ describe('batchedAdd.vue', () => {
                 done();
             }
         };
-        let batchItems = (items) => {
+        let batchItems = () => {
             done(new Error('Items should not be batched'));
         };
 

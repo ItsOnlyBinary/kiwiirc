@@ -115,15 +115,15 @@ export default {
             let target = event.target;
             let val = target.type === 'checkbox' ? target.checked : target.value;
             switch (target.type) {
-            case 'checkbox':
-                val = target.checked;
-                break;
-            case 'number':
-                val = parseInt(target.value, 10);
-                break;
-            default:
-                val = target.value;
-                break;
+                case 'checkbox':
+                    val = target.checked;
+                    break;
+                case 'number':
+                    val = parseInt(target.value, 10);
+                    break;
+                default:
+                    val = target.value;
+                    break;
             }
             if (this.$state.setting(settingKey) === val) {
                 return;

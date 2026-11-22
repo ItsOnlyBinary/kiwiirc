@@ -303,18 +303,18 @@ export default {
         emitDocumentClick(event) {
             this.$state.$emit('document.clicked', event);
         },
-        onTouchStart(event) {
+        onTouchStart() {
             // Parts of the UI adjust themselves if we're known to be using a touchscreen
             this.$state.ui.is_touch = true;
         },
-        onBlur(event) {
+        onBlur() {
             this.$state.ui.app_has_focus = false;
         },
-        onFocus(event) {
+        onFocus() {
             this.$state.ui.app_has_focus = true;
             this.$state.ui.favicon_counter = 0;
         },
-        onVisibilityChange(event) {
+        onVisibilityChange() {
             const newState = (document.visibilityState === 'visible');
 
             const buffer = this.$state.getActiveBuffer();

@@ -161,7 +161,6 @@ export const configTemplates = {
         embedly: {
             Key: '',
         },
-        /* eslint-disable quote-props */
         emojis: {
             '-___-': '1f611.png',
             ':\'-)': '1f602.png',

@@ -181,24 +181,24 @@ export default {
                 }
 
                 switch (newProto) {
-                case 'irc':
-                    this.connection.tls = false;
-                    this.connection.direct = false;
-                    break;
-                case 'ircs':
-                    this.connection.tls = true;
-                    this.connection.direct = false;
-                    break;
-                case 'ws':
-                    this.connection.tls = false;
-                    this.connection.direct = true;
-                    break;
-                case 'wss':
-                    this.connection.tls = true;
-                    this.connection.direct = true;
-                    break;
-                default:
-                    log.error('invalid protocol');
+                    case 'irc':
+                        this.connection.tls = false;
+                        this.connection.direct = false;
+                        break;
+                    case 'ircs':
+                        this.connection.tls = true;
+                        this.connection.direct = false;
+                        break;
+                    case 'ws':
+                        this.connection.tls = false;
+                        this.connection.direct = true;
+                        break;
+                    case 'wss':
+                        this.connection.tls = true;
+                        this.connection.direct = true;
+                        break;
+                    default:
+                        log.error('invalid protocol');
                 }
             },
         },

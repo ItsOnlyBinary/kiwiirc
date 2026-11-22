@@ -196,6 +196,31 @@ export default {
                 this.buffer.getNetwork().nick :
                 '';
         },
+        hoverNickLower() {
+            return this.hover_nick ? this.hover_nick.toLowerCase() : '';
+        },
+        listMemoState() {
+            const network = this.buffer.getNetwork();
+            return {
+                listType: this.listType,
+                showTimestamps: this.buffer.setting('show_timestamps'),
+                timestampFormat: this.buffer.setting('timestamp_format'),
+                timestampFullFormat: this.buffer.setting('timestamp_full_format'),
+                showRealnames: this.buffer.setting('show_realnames'),
+                colourNicknames: this.buffer.setting('colour_nicknames_in_messages'),
+                showEmoticons: this.buffer.setting('show_emoticons'),
+                whoLoop: this.buffer.setting('who_loop'),
+                useExtraFormatting: this.useExtraFormatting,
+                shouldAutoEmbed: this.shouldAutoEmbed,
+                ourNick: this.ourNick,
+                initialsLength: this.$state.setting('avatars.initials_length'),
+                showImageBackground: this.$state.setting('avatars.show_image_background'),
+                showWithoutUser: this.$state.setting('avatars.show_without_user'),
+                showAwayStatusIndicators: this.$state.setting('showAwayStatusIndicators'),
+                networkState: network && network.state,
+                i18nLoadedAt: this.$i18n && this.$i18n.i18nLoadedAt,
+            };
+        },
         filteredMessagesGroupedDay() {
             // Group messages by day in a single O(N) pass, inserting unread markers
             // and precomputing idx and isRepeat to avoid O(N^2) indexOf calls.
@@ -340,8 +365,9 @@ export default {
             if (item.kind === 'date') {
                 return [item.key, item.time];
             }
+            const listState = this.listMemoState;
             if (item.kind === 'unread') {
-                return [item.key, this.$i18n && this.$i18n.i18nLoadedAt];
+                return [item.key, listState.i18nLoadedAt];
             }
 
             const message = item.message;
@@ -351,11 +377,12 @@ export default {
             }
 
             const user = message.user;
-            const colour = this.userColour(user);
+            const colour = (user && listState.colourNicknames) ? user.getColour() : '';
             const avatarCache = user && user.avatarCache;
             const mode = user ? this.buffer.userMode(user) : '';
 
             return [
+                listState,
                 message.id,
                 message.html,
                 message.embed.payload,
@@ -363,7 +390,6 @@ export default {
                 message.bodyTemplate,
                 message.isHighlight,
                 item.isRepeat,
-                this.listType,
                 Boolean(this.selectedMessages[message.id]),
                 this.message_info_open === message,
                 Boolean(this.message_info_open),
@@ -376,35 +402,19 @@ export default {
                 avatarCache && avatarCache.small,
                 avatarCache && avatarCache.large,
                 mode,
-                this.bufferSetting('show_timestamps'),
-                this.bufferSetting('timestamp_format'),
-                this.bufferSetting('timestamp_full_format'),
-                this.bufferSetting('show_realnames'),
-                this.bufferSetting('colour_nicknames_in_messages'),
-                this.bufferSetting('show_emoticons'),
-                this.bufferSetting('who_loop'),
-                this.useExtraFormatting,
-                this.shouldAutoEmbed,
-                this.ourNick,
-                this.$state.setting('avatars.initials_length'),
-                this.$state.setting('avatars.show_image_background'),
-                this.$state.setting('avatars.show_without_user'),
-                this.$state.setting('showAwayStatusIndicators'),
-                this.buffer.getNetwork().state,
-                this.$i18n && this.$i18n.i18nLoadedAt,
             ];
         },
         isTemplateVue(template) {
             const isVue = Boolean(template && template.$el instanceof Node);
             if (isVue && !window.kiwi_deprecations_messageTemplate) {
                 window.kiwi_deprecations_messageTemplate = true;
-                // eslint-disable-next-line no-console
-                console.warn('deprecated message.template or message.bodyTemplate, please use `message.template = kiwi.Vue.extend(component object)`');
+                window.console.warn('deprecated message.template or message.bodyTemplate, please use `message.template = kiwi.Vue.extend(component object)`');
             }
             return isVue;
         },
         isHoveringOverMessage(message) {
-            return Boolean(message.nick && message.nick.toLowerCase() === this.hover_nick.toLowerCase());
+            const hoverNick = this.hoverNickLower;
+            return Boolean(hoverNick && message.nick && message.nick.toLowerCase() === hoverNick);
         },
         toggleMessageInfo(message) {
             if (!message) {
@@ -493,7 +503,7 @@ export default {
             return message.isHighlight;
         },
         userColour(user) {
-            if (user && this.bufferSetting('colour_nicknames_in_messages')) {
+            if (user && this.listMemoState.colourNicknames) {
                 return user.getColour();
             }
             return '';

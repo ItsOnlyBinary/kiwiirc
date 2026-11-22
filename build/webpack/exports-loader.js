@@ -17,7 +17,8 @@ function accesorString(value) {
 }
 
 module.exports = function(source) {
-    if (source.indexOf('\'kiwi public\'') > -1) {
+    let output = source;
+    if (output.indexOf('\'kiwi public\'') > -1) {
         let resource = this.resourcePath;
         let pos = resource.lastIndexOf(path.sep + 'src' + path.sep);
         resource = resource.substr(pos + 5);
@@ -29,8 +30,8 @@ module.exports = function(source) {
         a += accesorString(resource);
         a += `\r\n${entry}.${resource} = exports.default ? exports.default : exports;\r\n`;
 
-        source += a;
+        output += a;
     }
 
-    return source;
+    return output;
 };

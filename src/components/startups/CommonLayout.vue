@@ -62,7 +62,7 @@ export default {
     methods: {
         close() {
             this.closing = true;
-            let startApp = (event) => {
+            let startApp = () => {
                 this.$el.removeEventListener('transitionend', startApp);
                 this.$state.persistence.watchStateForChanges();
                 // Hacky to be using $parent but this component should only be used in a sepcific

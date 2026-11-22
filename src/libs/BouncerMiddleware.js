@@ -12,7 +12,7 @@ export default function bouncerMiddleware() {
     let networks = [];
     let buffers = {};
 
-    return function middleware(client, rawEvents, parsedEvents) {
+    return function middleware(client, rawEvents) {
         client.requestCap('bouncer');
         addFunctionsToClient(client);
         rawEvents.use(theMiddleware);
@@ -116,7 +116,7 @@ function addFunctionsToClient(client) {
     };
 
     bnc.getNetworks = function getNetworks() {
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
             client.raw('BOUNCER listnetworks');
             client.once('bouncer networks', (networks) => {
                 resolve(networks);
@@ -125,7 +125,7 @@ function addFunctionsToClient(client) {
     };
 
     bnc.getBuffers = function getBuffers(netId) {
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
             client.raw('BOUNCER listbuffers ' + netId);
             client.once('bouncer buffers ' + netId, (buffers) => {
                 resolve(buffers);
@@ -134,13 +134,13 @@ function addFunctionsToClient(client) {
     };
 
     bnc.closeBuffer = function closeBuffer(netId, bufferName) {
-        return new Promise((resolve, reject) => {
+        return new Promise(() => {
             client.raw(`BOUNCER delbuffer ${netId} ${bufferName}`);
         });
     };
 
     bnc.bufferSeen = function bufferSeen(netId, bufferName, seenTime) {
-        return new Promise((resolve, reject) => {
+        return new Promise(() => {
             // 1 tells the bouncer to use the current time
             let timeStr = seenTime ? Misc.dateIso(seenTime) : '1';
             client.raw(`BOUNCER changebuffer ${netId} ${bufferName} seen=${timeStr}`);
@@ -180,8 +180,8 @@ function addFunctionsToClient(client) {
         });
     };
 
-    bnc.removeNetwork = function removeNetwork(netId, bufferName) {
-        return new Promise((resolve, reject) => {
+    bnc.removeNetwork = function removeNetwork(netId) {
+        return new Promise(() => {
             client.raw(`BOUNCER delnetwork ${netId}`);
         });
     };
@@ -218,7 +218,7 @@ function addFunctionsToClient(client) {
         }
 
         let tagString = createTagString(tags);
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
             if (tagString.length === 0) {
                 resolve();
             } else {

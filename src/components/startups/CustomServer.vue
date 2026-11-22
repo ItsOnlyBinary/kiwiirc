@@ -389,7 +389,7 @@ export default {
                 this.network.ircClient.off('close', onClosed);
                 this.network.ircClient.off('irc error', onError);
 
-                netList.forEach((netName) => {
+                netList.forEach(() => {
                     const net = this.createNetwork(conn, this.nick, this.password, netList.shift());
                     net.ircClient.connect();
                 });

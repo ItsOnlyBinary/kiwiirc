@@ -96,7 +96,7 @@ export default class GlobalApi extends EventEmitter {
         try {
             plugin.fn(this, pluginLogger);
             this.state.$emit('plugin.loaded', { name: plugin.name });
-        } catch(err) {
+        } catch (err) {
             pluginLogger.error(err.stack);
         }
     }
@@ -129,7 +129,7 @@ export default class GlobalApi extends EventEmitter {
             try {
                 thisEmit.call(this, 'all', args[0], ...args.slice(1));
                 thisEmit.call(this, ...args);
-            } catch(err) {
+            } catch (err) {
                 Logger.error(err.stack);
             }
 

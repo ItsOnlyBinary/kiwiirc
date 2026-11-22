@@ -6,7 +6,7 @@
  * Adds the +typing IRCv3 spec to irc-framework
  */
 export default function typingMiddleware() {
-    return function middleware(client, rawEvents, parsedEvents) {
+    return function middleware(client, rawEvents) {
         addFunctionsToClient(client);
         rawEvents.use(theMiddleware);
     };

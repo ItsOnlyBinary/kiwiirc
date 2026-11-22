@@ -33,7 +33,6 @@ export default class ConfigLoader {
                     log.error('Config ' + parseErr.message);
                     let errMsg = 'Config file error: ' + parseErr.message.replace('JSON5: ', '');
                     // Convert "at 22:16" to "at line 22, position 16"
-                    /* eslint-disable arrow-body-style */
                     errMsg = errMsg.replace(/at (\d+):(\d+)/g, (m, m1, m2) => {
                         return `line ${m1}, position ${m2}`;
                     });
@@ -48,7 +47,7 @@ export default class ConfigLoader {
     }
 
     loadFromObj(configObj) {
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve) => {
             this.setConfig(configObj);
             resolve(this.config);
         });

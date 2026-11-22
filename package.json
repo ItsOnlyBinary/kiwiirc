@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vue-cli-service build --no-module",
     "test:unit": "jest",
-    "lint": "npm-run-all lint:*",
+    "lint": "npm-run-all \"lint:*\"",
     "lint:eslint": "eslint .",
     "lint:stylelint": "stylelint \"src/**/*.{vue,htm,html,css,sss,less,scss}\"",
     "dev": "vue-cli-service serve",

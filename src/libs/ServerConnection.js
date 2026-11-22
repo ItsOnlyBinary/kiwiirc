@@ -67,60 +67,60 @@ function createNewConnection(wsAddr, sessionId) {
     connection.connected = false;
 
     connection.reconnect =
-    connection.connect = function connect() {
-        if (connection.ws) {
-            try {
-                connection.ws.close();
-            } catch (err) {
-                // Ignore any closing errors. Most likely due to not
-                // being connected yet.
-            }
-
-            connection.ws = null;
-        }
-        connection.ws = new SockJS(wsAddr);
-        connection.ws.onopen = () => {
-            let connectStr = sessionId ?
-                'CONTROL SESSION ' + sessionId :
-                'CONTROL START';
-            connection.ws.send(`:${controlChannel} ${connectStr}`);
-            connection.connected = true;
-            connection.emit('open');
-        };
-        connection.ws.onclose = (err) => {
-            connection.connected = false;
-            connection.ws = null;
-            connection.emit('close', err);
-        };
-        connection.ws.onmessage = (event) => {
-            connection.emit('message', event);
-
-            // If the message starts with ":channel " then extract that channel and emit
-            // an event for it.
-            if (event.data[0] === ':') {
-                let message = event.data;
-                let spacePos = message.indexOf(' ');
-
-                // If no space, ie. ":1", this is the server acknowledging this channel
-                // is now open and ready to be used.
-                if (spacePos === -1) {
-                    connection.emit('open.' + message.substr(1));
-                    return;
+        connection.connect = function connect() {
+            if (connection.ws) {
+                try {
+                    connection.ws.close();
+                } catch {
+                    // Ignore any closing errors. Most likely due to not
+                    // being connected yet.
                 }
 
-                let channelId = message.substr(1, spacePos - 1);
-                event.data = message.substr(spacePos + 1);
-                connection.emit('message.' + channelId, event);
-            } else {
-                // Core messages. Used for session handling and session syncing
-                let parts = event.data.split(' ');
-
-                if (parts[0] === 'SESSION') {
-                    connection.sessionId = parts[1];
-                }
+                connection.ws = null;
             }
+            connection.ws = new SockJS(wsAddr);
+            connection.ws.onopen = () => {
+                let connectStr = sessionId ?
+                    'CONTROL SESSION ' + sessionId :
+                    'CONTROL START';
+                connection.ws.send(`:${controlChannel} ${connectStr}`);
+                connection.connected = true;
+                connection.emit('open');
+            };
+            connection.ws.onclose = (err) => {
+                connection.connected = false;
+                connection.ws = null;
+                connection.emit('close', err);
+            };
+            connection.ws.onmessage = (event) => {
+                connection.emit('message', event);
+
+                // If the message starts with ":channel " then extract that channel and emit
+                // an event for it.
+                if (event.data[0] === ':') {
+                    let message = event.data;
+                    let spacePos = message.indexOf(' ');
+
+                    // If no space, ie. ":1", this is the server acknowledging this channel
+                    // is now open and ready to be used.
+                    if (spacePos === -1) {
+                        connection.emit('open.' + message.substr(1));
+                        return;
+                    }
+
+                    let channelId = message.substr(1, spacePos - 1);
+                    event.data = message.substr(spacePos + 1);
+                    connection.emit('message.' + channelId, event);
+                } else {
+                    // Core messages. Used for session handling and session syncing
+                    let parts = event.data.split(' ');
+
+                    if (parts[0] === 'SESSION') {
+                        connection.sessionId = parts[1];
+                    }
+                }
+            };
         };
-    };
 
     connection.connect();
     return connection;

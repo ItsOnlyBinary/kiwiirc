@@ -12,7 +12,7 @@ function render(blocks, renderEmoticons) {
         state.setting('buffers.show_emoticons') :
         !!renderEmoticons;
 
-    const retHtml = blocks.reduce((html, block, i) => {
+    const retHtml = blocks.reduce((html, block) => {
         // a
         let style = '';
         let classes = '';
@@ -37,23 +37,23 @@ function render(blocks, renderEmoticons) {
 
         let content;
         switch (block.type) {
-        case 'url':
-            content = linkifyUrl(block, {
-                addHandle: state.setting('buffers.show_link_previews'),
-                handleClass: 'fa fa-share-square u-link kiwi-messagelist-message-linkhandle',
-            });
-            break;
-        case 'user':
-            content = linkifyUser(block);
-            break;
-        case 'channel':
-            content = linkifyChannel(block);
-            break;
-        case 'emoji':
-            content = EmojiProvider.blockToHtml(block, blocks.length === 1, showEmoticons);
-            break;
-        default:
-            content = escape(block.content);
+            case 'url':
+                content = linkifyUrl(block, {
+                    addHandle: state.setting('buffers.show_link_previews'),
+                    handleClass: 'fa fa-share-square u-link kiwi-messagelist-message-linkhandle',
+                });
+                break;
+            case 'user':
+                content = linkifyUser(block);
+                break;
+            case 'channel':
+                content = linkifyChannel(block);
+                break;
+            case 'emoji':
+                content = EmojiProvider.blockToHtml(block, blocks.length === 1, showEmoticons);
+                break;
+            default:
+                content = escape(block.content);
         }
 
         return html + buildSpan(content, classes, style);

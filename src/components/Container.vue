@@ -124,7 +124,7 @@ export default {
         this.listen(this.$state, 'sidebar.hide', () => {
             this.sidebarState.close();
         });
-        this.listen(this.$state, 'userbox.show', (user, opts) => {
+        this.listen(this.$state, 'userbox.show', (user) => {
             this.sidebarState.showUser(user);
         });
         this.listen(this.$state, 'userbox.hide', () => {

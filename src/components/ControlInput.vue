@@ -276,7 +276,7 @@ export default {
         },
     },
     watch: {
-        history_pos(newVal) {
+        history_pos() {
             let val = this.history[this.history_pos];
             this.$refs.input.setValue(val || '');
         },
@@ -419,12 +419,12 @@ export default {
         onAutocompleteCancel() {
             this.autocomplete_open = false;
         },
-        onAutocompleteTemp(selectedValue, selectedItem) {
+        onAutocompleteTemp(selectedValue) {
             if (!this.autocomplete_filtering) {
                 this.$refs.input.setCurrentWord(selectedValue);
             }
         },
-        onAutocompleteSelected(selectedValue, selectedItem) {
+        onAutocompleteSelected(selectedValue) {
             let word = selectedValue;
             if (word.length > 0) {
                 this.$refs.input.setCurrentWord(word);

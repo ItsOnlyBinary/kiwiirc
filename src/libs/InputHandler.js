@@ -18,7 +18,7 @@ export default class InputHandler {
         this.aliasRewriter.importFromString(state.setting('aliases'));
 
         // Only watch the user setting changes in order to reload them
-        state.$watch('user_settings.aliases', (newVal) => {
+        state.$watch('user_settings.aliases', () => {
             this.aliasRewriter.importFromString(state.setting('aliases'));
         });
 
@@ -128,7 +128,7 @@ export default class InputHandler {
  */
 
 // /lines allows aliases to send multiple commands, separated by |
-inputCommands.lines = function inputCommandLines(event, command, line, context) {
+inputCommands.lines = function inputCommandLines(event, command, line) {
     event.handled = true;
 
     line.split('|').forEach((subLine) => {
@@ -274,7 +274,7 @@ inputCommands.join = function inputCommandJoin(event, command, line, context) {
 
     // Only switch to the first channel we join if multiple are being joined
     let hasSwitchedActiveBuffer = false;
-    bufferObjs.forEach((bufferObj, idx) => {
+    bufferObjs.forEach((bufferObj) => {
         // /join 0 parts all channels and is only ever used to troll IRC newbies.
         // Just disable it entirely.
         if (bufferObj.name === '0') {
@@ -511,14 +511,14 @@ inputCommands.nick = function inputCommandNick(event, command, line, context) {
     network.ircClient.changeNick(newNick);
 };
 
-inputCommands.away = function inputCommandAway(event, command, line, context) {
+inputCommands.away = function inputCommandAway(event, command, line) {
     event.handled = true;
 
     let network = this.state.getActiveNetwork();
     network.ircClient.raw('AWAY', line || 'Currently away');
 };
 
-inputCommands.back = function inputCommandBack(event, command, line, context) {
+inputCommands.back = function inputCommandBack(event) {
     event.handled = true;
 
     let network = this.state.getActiveNetwork();
@@ -832,15 +832,15 @@ inputCommands.set = function inputCommandSet(event, command, line, context) {
         setting = line.substr(0, spacePos);
         let value = line.substr(spacePos + 1).trim();
         switch (value.toLowerCase().trim()) {
-        case 'true':
-        case 'on':
-            value = true;
-            break;
-        case 'false':
-        case 'off':
-            value = false;
-            break;
-        default:
+            case 'true':
+            case 'on':
+                value = true;
+                break;
+            case 'false':
+            case 'off':
+                value = false;
+                break;
+            default:
         }
 
         // Unquote any quoted values
@@ -872,7 +872,7 @@ inputCommands.list = function inputCommandList(event, command, line, context) {
     network.showServerBuffer('channels');
 };
 
-inputCommands.server = function inputCommandServer(event, command, line, context) {
+inputCommands.server = function inputCommandServer(event, command, line) {
     event.handled = true;
 
     if (this.state.getSetting('settings.restricted')) {
@@ -902,12 +902,12 @@ inputCommands.server = function inputCommandServer(event, command, line, context
     });
 };
 
-inputCommands.beep = function inputCommandBeep(event, command, line, context) {
+inputCommands.beep = function inputCommandBeep(event) {
     event.handled = true;
     this.state.$emit('audio.bleep');
 };
 
-inputCommands.notify = function inputCommandNotify(event, command, line, context) {
+inputCommands.notify = function inputCommandNotify(event, command, line) {
     event.handled = true;
     this.state.$emit('notification.show', line);
 };

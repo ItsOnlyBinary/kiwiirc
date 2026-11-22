@@ -9,7 +9,6 @@ const tokens = Object.create(null);
  * 0+ - move to this point in the input
  */
 
-/* eslint-disable dot-notation */
 tokens['_'] = {
     token: '_',
     extra: true,
@@ -231,7 +230,7 @@ tokens['\x0F'] = {
 tokens['\x03'] = {
     token: '\x03',
     extra: false,
-    fn: function parseToken(inp, pos, block, prevBlock, openToks) {
+    fn: function parseToken(inp, pos, block) {
         let colours = {
             0: 'white',
             1: 'black',
@@ -279,7 +278,7 @@ tokens['\x03'] = {
 tokens['\x16'] = {
     token: '\x16',
     extra: false,
-    fn: function parseToken(inp, pos, block, prevBlock, openToks) {
+    fn: function parseToken() {
         return null;
     },
 };

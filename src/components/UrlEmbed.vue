@@ -86,7 +86,7 @@ export default {
                         return;
                     }
 
-                    this.embedlyObject.on('card.error', (iframe) => {
+                    this.embedlyObject.on('card.error', () => {
                         // not sure this event will be triggered
                         if (this.showPin) {
                             // showPin is true when its an inline embed

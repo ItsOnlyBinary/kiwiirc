@@ -29,8 +29,8 @@
                 v-bind="componentProps"
                 :component-props="componentProps"
                 @close="$emit('close')"
-                @setHeight="setHeight"
-                @setMaxHeight="setMaxHeight"
+                @set-height="setHeight"
+                @set-max-height="setMaxHeight"
             />
             <url-embed
                 v-else
@@ -38,8 +38,8 @@
                 :show-pin="showPin"
                 :iframe-sandbox-options="iframeSandboxOptions"
                 @close="$emit('close')"
-                @setHeight="setHeight"
-                @setMaxHeight="setMaxHeight"
+                @set-height="setHeight"
+                @set-max-height="setMaxHeight"
             />
         </div>
     </div>

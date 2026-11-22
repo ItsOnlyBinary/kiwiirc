@@ -166,7 +166,7 @@ export default {
                 net.ircClient.off('registered', onRegistered);
                 net.ircClient.off('close', onClosed);
                 net.ircClient.off('irc error', onError);
-                this.network_extras.forEach((netName, idx) => {
+                this.network_extras.forEach((netName) => {
                     let extraNet = this.addNetwork(_.trim(netName));
                     extraNet.ircClient.connect();
                 });

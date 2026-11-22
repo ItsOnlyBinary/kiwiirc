@@ -8,6 +8,7 @@ jest.mock('@/components/MessageList', () => ({
 
 import { isProxy, isReactive, markRaw, nextTick, reactive } from 'vue';
 import { mount } from '@vue/test-utils';
+import VueVirtualScroller from 'vue-virtual-scroller';
 import state from '@/libs/state';
 import ThemeManager from '@/libs/ThemeManager';
 import GlobalApi from '@/libs/GlobalApi';
@@ -51,6 +52,7 @@ import ContainerHeader from '@/components/ContainerHeader.vue';
 import MediaViewer from '@/components/MediaViewer.vue';
 import MessageInfo from '@/components/MessageInfo.vue';
 import Nicklist from '@/components/Nicklist.vue';
+import UserAvatar from '@/components/UserAvatar.vue';
 import StateBrowser from '@/components/StateBrowser.vue';
 import UserBox from '@/components/UserBox.vue';
 import SelfUser from '@/components/SelfUser.vue';
@@ -60,6 +62,9 @@ import kiwiirccom from '@/thirdparty/kiwiirccom.vue';
 
 function createGlobalConfig(appState, extra = {}) {
     return {
+        plugins: [
+            ...(extra.plugins || []),
+        ],
         mixins: [listenerMixin, timerMixin],
         directives: {
             rawElement: rawElementDirective,
@@ -786,6 +791,208 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             expect(typeof StateBrowser.computed.self).toBe('function');
             expect(typeof UserBox.computed.self).toBe('function');
             expect(MessageInfo).toBeDefined();
+        });
+    });
+
+    describe('12. Nicklist.vue (RecycleScroller) with 500 users, sorting, and filtering', () => {
+        it('mounts with VueVirtualScroller and 500 UserState objects, sorts by prefix/away/nick, and filters cleanly', async() => {
+            const network = appState.addNetwork('TestNet', 'selfnick', { server: 'irc.example.com' });
+            network.nick = 'selfnick';
+            network.state = 'connected';
+            network.ircClient.network.options.PREFIX = [
+                { symbol: '@', mode: 'o' },
+                { symbol: '+', mode: 'v' },
+            ];
+            appState.setting('nicklistGroupAway', true);
+
+            const buffer = appState.addBuffer(network.id, '#bigchan');
+            const sidebarState = new SidebarState();
+
+            const usersToAdd = [
+                // Ops (online and away, added out of alphabetical order)
+                { user: { nick: 'op_charlie', away: 'AFK' }, modes: ['o'] },
+                { user: { nick: 'op_bob', away: '' }, modes: ['o'] },
+                { user: { nick: 'op_alice', away: '' }, modes: ['o'] },
+                // Voices (online and away)
+                { user: { nick: 'voice_zoe', away: 'Lunch' }, modes: ['v'] },
+                { user: { nick: 'voice_ben', away: '' }, modes: ['v'] },
+                { user: { nick: 'voice_amy', away: '' }, modes: ['v'] },
+                // Regular users (distinct online and away markers)
+                { user: { nick: 'z_away_user', away: 'Sleeping' }, modes: [] },
+                { user: { nick: 'a_online_user', away: '' }, modes: [] },
+                { user: { nick: 'special_needle_away', away: 'BRB' }, modes: [] },
+                { user: { nick: 'special_needle_online', away: '' }, modes: [] },
+            ];
+
+            // Fill remaining 490 users to reach 500 total UserState objects
+            for (let i = 0; i < 490; i++) {
+                const padded = String(i).padStart(3, '0');
+                const isAway = i % 5 === 0;
+                usersToAdd.push({
+                    user: {
+                        nick: `member_${padded}`,
+                        away: isAway ? 'Away' : '',
+                    },
+                    modes: [],
+                });
+            }
+
+            expect(usersToAdd).toHaveLength(500);
+            appState.addMultipleUsersToBuffer(buffer, usersToAdd);
+
+            const wrapper = trackMount(Nicklist, {
+                props: { network, buffer, sidebarState },
+                global: createGlobalConfig(appState, {
+                    plugins: [VueVirtualScroller],
+                }),
+            });
+            await nextTick();
+
+            expect(wrapper.find('.vue-recycle-scroller').exists()).toBe(true);
+            expect(wrapper.vm.allUsersCount).toBe(500);
+
+            const sortedNicks = wrapper.vm.sortedUsers.map((u) => u.nick);
+            expect(sortedNicks).toHaveLength(500);
+
+            // Ops first (online alphabetical, then away), then voices (online alphabetical, then away)
+            expect(sortedNicks.slice(0, 6)).toEqual([
+                'op_alice',
+                'op_bob',
+                'op_charlie',
+                'voice_amy',
+                'voice_ben',
+                'voice_zoe',
+            ]);
+
+            // Online regular users come before away regular users
+            const onlineIdx = sortedNicks.indexOf('a_online_user');
+            const needleOnlineIdx = sortedNicks.indexOf('special_needle_online');
+            const needleAwayIdx = sortedNicks.indexOf('special_needle_away');
+            const awayIdx = sortedNicks.indexOf('z_away_user');
+            expect(onlineIdx).toBe(6);
+            expect(needleOnlineIdx).toBeGreaterThan(onlineIdx);
+            expect(needleAwayIdx).toBeGreaterThan(needleOnlineIdx);
+            expect(awayIdx).toBe(499);
+
+            // Open filter and type a filter query
+            await wrapper.find('.kiwi-nicklist-filter').trigger('click');
+            await nextTick();
+            expect(wrapper.classes()).toContain('kiwi-nicklist--filtering');
+
+            const filterInput = wrapper.find('.kiwi-nicklist-filter input');
+            await filterInput.setValue('special_needle');
+            await nextTick();
+
+            expect(wrapper.vm.sortedUsers.map((u) => u.nick)).toEqual([
+                'special_needle_online',
+                'special_needle_away',
+            ]);
+            expect(wrapper.find('.kiwi-nicklist-usercount').text()).toBe('2');
+
+            // Filter by ops prefix
+            await filterInput.setValue('op_');
+            await nextTick();
+            expect(wrapper.vm.sortedUsers.map((u) => u.nick)).toEqual([
+                'op_alice',
+                'op_bob',
+                'op_charlie',
+            ]);
+
+            // Close filter restores all 500 users
+            await wrapper.find('.kiwi-nicklist-filter').trigger('click');
+            await nextTick();
+            expect(wrapper.vm.userFilter).toBe('');
+            expect(wrapper.vm.sortedUsers).toHaveLength(500);
+
+            sidebarState.destroy();
+        });
+    });
+
+    describe('13. UserAvatar.vue initials, image error fallback, and away indicator', () => {
+        it('renders initials from message/user props, handles image error fallback with user.avatar.failed, and renders away indicator', async() => {
+            const network = appState.addNetwork('TestNet', 'alice', { server: 'irc.example.com' });
+            network.nick = 'alice';
+            network.state = 'connected';
+            network.ircClient.raw = jest.fn();
+            network.ircClient.network.cap.enabled.push('away-notify');
+            appState.setting('showAwayStatusIndicators', true);
+            appState.setting('avatars.initials_length', 2);
+
+            const channel = appState.addBuffer(network.id, '#general');
+            appState.addMultipleUsersToBuffer(channel, [
+                { user: { nick: 'alice', away: '' }, modes: [] },
+            ]);
+            const alice = appState.getUser(network.id, 'alice');
+
+            // 1. Initials rendering when no image is set, preferring message.nick over user.nick
+            const initialsWrapper = trackMount(UserAvatar, {
+                props: {
+                    user: alice,
+                    network,
+                    message: { nick: 'Zelda' },
+                    allowToggle: true,
+                },
+                global: createGlobalConfig(appState),
+            });
+
+            expect(initialsWrapper.find('svg.kiwi-avatar').exists()).toBe(true);
+            expect(initialsWrapper.find('text.kiwi-avatar-initials').text()).toBe('ZE');
+            expect(initialsWrapper.find('image.kiwi-avatar-image').exists()).toBe(false);
+
+            // Away status circle is shown and toggles AWAY command on click
+            const statusCircle = initialsWrapper.find('circle.kiwi-avatar-status');
+            expect(statusCircle.exists()).toBe(true);
+            expect(statusCircle.classes()).toContain('kiwi-avatar-status--toggle');
+            expect(statusCircle.classes()).not.toContain('kiwi-avatar-status--away');
+
+            await statusCircle.trigger('click');
+            expect(network.ircClient.raw).toHaveBeenCalledWith('AWAY', 'Currently away');
+
+            alice.away = 'Currently away';
+            await nextTick();
+            expect(statusCircle.classes()).toContain('kiwi-avatar-status--away');
+
+            await statusCircle.trigger('click');
+            expect(network.ircClient.raw).toHaveBeenCalledWith('AWAY', '');
+
+            // 2. Image rendering and error fallback emitting user.avatar.failed
+            alice.away = '';
+            alice.avatar.small = 'https://example.com/alice-small.png';
+            alice.avatar.large = '';
+
+            const failedSpy = jest.fn();
+            appState.$on('user.avatar.failed', failedSpy);
+
+            const imgWrapper = trackMount(UserAvatar, {
+                props: {
+                    user: alice,
+                    network,
+                    size: 'small',
+                },
+                global: createGlobalConfig(appState),
+            });
+            await nextTick();
+
+            const imgEl = imgWrapper.find('image.kiwi-avatar-image');
+            expect(imgEl.exists()).toBe(true);
+            expect(imgEl.attributes('href')).toBe('https://example.com/alice-small.png');
+            expect(imgWrapper.find('text.kiwi-avatar-initials').exists()).toBe(false);
+
+            // Trigger image error -> clears avatar.small, emits user.avatar.failed, falls back to initials
+            await imgEl.trigger('error');
+            await nextTick();
+
+            expect(alice.avatar.small).toBe('');
+            expect(failedSpy).toHaveBeenCalledTimes(1);
+            expect(failedSpy).toHaveBeenCalledWith({
+                user: alice,
+                network,
+                failed: 'https://example.com/alice-small.png',
+            });
+            expect(imgWrapper.find('image.kiwi-avatar-image').exists()).toBe(false);
+            expect(imgWrapper.find('text.kiwi-avatar-initials').text()).toBe('AL');
+
+            appState.$off('user.avatar.failed', failedSpy);
         });
     });
 });

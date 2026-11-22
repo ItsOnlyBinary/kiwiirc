@@ -1,8 +1,10 @@
 const path = require('path');
 const fs = require('fs');
 const execSync = require('child_process').execSync;
-const DefinePlugin = require('webpack').DefinePlugin;
-const ProvidePlugin = require('webpack').ProvidePlugin;
+const cliServiceDir = path.dirname(require.resolve('@vue/cli-service/package.json'));
+const webpack = require(require.resolve('webpack', { paths: [cliServiceDir] }));
+const DefinePlugin = webpack.DefinePlugin;
+const ProvidePlugin = webpack.ProvidePlugin;
 const CopyWebpackPlugin = require('copy-webpack-plugin');
 const StyleLintPlugin = require('stylelint-webpack-plugin');
 const ConvertLocalesPlugin = require('./build/webpack/convert-locales');

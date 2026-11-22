@@ -8,8 +8,13 @@
                     :placeholder="$t('settings_advanced_filter')"
                     class="u-input"
                 >
-                <i v-if="!filterString" class="fa fa-search" aria-hidden="true" />
-                <i v-else class="fa fa-times" aria-hidden="true" @click="filterString = ''" />
+                <KiwiIcon v-if="!filterString" name="magnifying-glass" />
+                <KiwiIcon
+                    v-else
+                    name="xmark"
+                    class="kiwi-settings-advanced-clear"
+                    @click="filterString = ''"
+                />
             </div>
             <div v-if="filteredSettings.length === 0" class="kiwi-settings-advanced-empty">
                 "{{ filterString }}" {{ $t('not_found') }}
@@ -30,7 +35,7 @@
                             <span class="kiwi-settings-advanced-reset-text">
                                 {{ $t('settings_advanced_reset') }}
                             </span>
-                            <i class="fa fa-undo" />
+                            <KiwiIcon name="rotate-left" />
                         </a>
                     </div>
                     <div class="kiwi-settings-advanced-value">
@@ -169,14 +174,14 @@ export default {
         display: none;
     }
 
-    .fa {
+    .kiwi-icon {
         position: absolute;
         top: 8px;
         right: 10px;
         z-index: 10;
         cursor: default;
 
-        &.fa-times {
+        &.kiwi-settings-advanced-clear {
             cursor: pointer;
         }
     }

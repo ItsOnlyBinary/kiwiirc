@@ -45,7 +45,7 @@
             </form>
         </template>
         <template v-else-if="network.state !== 'connected'" #connection>
-            <i class="fa fa-spin fa-spinner" style="font-size: 2em; margin-top: 1em;" />
+            <KiwiIcon name="spinner" :spin="true" style="font-size: 2em; margin-top: 1em;" />
         </template>
     </startup-layout>
 </template>

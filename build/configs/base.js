@@ -11,6 +11,7 @@ const { DefinePlugin } = require('webpack');
 const FriendlyErrorsWebpackPlugin = require('@nuxt/friendly-errors-webpack-plugin');
 
 const ConvertLocalesPlugin = require('../plugins/webpack/convert-locales');
+const ImportIconsPlugin = require('../plugins/webpack/import-icons');
 
 const utils = require('../utils');
 const pkg = require('../../package.json');
@@ -81,6 +82,7 @@ module.exports = (env, argv, config) => {
                 extensions: ['.js', '.jsx', '.vue'],
                 formatter: ESLintFormatter,
             }),
+            new ImportIconsPlugin(),
             new VueLoaderPlugin(),
             new CaseSensitivePathsPlugin(),
             new ConvertLocalesPlugin(),
@@ -197,7 +199,7 @@ module.exports = (env, argv, config) => {
                     use: ['vue-loader', 'svg-loader'],
                 },
 
-                // svg (vendor assets e.g. font-awesome webfont until Plan 04)
+                // svg (vendor assets)
                 {
                     test: /\.(svg)(\?.*)?$/,
                     include: /node_modules/,

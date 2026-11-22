@@ -28,7 +28,7 @@
                         :title="$t('channel_settings')"
                         @click="sidebarState.toggleBufferSettings()"
                     >
-                        <i class="fa fa-cog" aria-hidden="true" />
+                        <KiwiIcon name="gear" />
                     </a>
                 </div>
                 <div
@@ -42,7 +42,7 @@
                         :title="$t('person', { count: Object.keys(buffer.users).length })"
                         @click="sidebarState.toggleNicklist()"
                     >
-                        <i class="fa fa-users" aria-hidden="true" />
+                        <KiwiIcon name="users" />
                         <span>{{ Object.keys(buffer.users).length }}</span>
                     </a>
                 </div>
@@ -53,7 +53,7 @@
                     class="kiwi-header-option kiwi-header-option-about"
                 >
                     <a :title="$t('more_information')" @click="sidebarState.toggleAbout()">
-                        <i class="fa fa-info" aria-hidden="true" />
+                        <KiwiIcon name="circle-info" />
                     </a>
                 </div>
                 <component
@@ -95,7 +95,7 @@
                     {{ $t('connect') }}
                 </a>
                 <span v-else-if="buffer.getNetwork().state === 'connecting'">
-                    <i class="fa fa-spin fa-spinner" aria-hidden="true" />
+                    <KiwiIcon name="spinner" :spin="true" />
                     {{ $t('connecting') }}
                 </span>
             </div>
@@ -128,7 +128,7 @@
                     class="kiwi-header-option kiwi-header-option-user"
                 >
                     <a @click="toggleUser()">
-                        <i class="fa fa-user" aria-hidden="true" />
+                        <KiwiIcon name="user" />
                     </a>
                 </div>
                 <component
@@ -374,6 +374,7 @@ export default {
     padding: 0 10px;
     line-height: 43px;
     display: flex;
+    align-items: center;
     justify-content: center;
     box-sizing: border-box;
     min-width: 38px;
@@ -387,13 +388,13 @@ export default {
     opacity: 1;
 }
 
-.kiwi-header-option i {
+.kiwi-header-option .kiwi-icon {
     font-size: 1.4em;
     float: left;
     line-height: 43px;
 }
 
-.kiwi-header-options i + span {
+.kiwi-header-options .kiwi-icon + span {
     margin-left: 10px;
 }
 

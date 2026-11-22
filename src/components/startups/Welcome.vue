@@ -83,7 +83,7 @@
                     class="u-button u-button-primary u-submit kiwi-welcome-simple-start"
                     disabled
                 >
-                    <i class="fa fa-spin fa-spinner" aria-hidden="true" />
+                    <KiwiIcon name="spinner" :spin="true" />
                 </button>
 
                 <div v-html="footerText" />

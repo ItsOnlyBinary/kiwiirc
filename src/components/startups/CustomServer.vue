@@ -100,7 +100,7 @@
                 >
                     <div v-if="!network || network.state === 'disconnected'" v-html="buttonText" />
                     <template v-else>
-                        <i class="fa fa-spin fa-spinner" aria-hidden="true" />
+                        <KiwiIcon name="spinner" :spin="true" />
                     </template>
                 </button>
 

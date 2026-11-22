@@ -3,7 +3,7 @@
 
         <div class="kiwi-appsettings-close" @click="closeSettings">
             <span>{{ $t('close') }}</span>
-            <i class="fa fa-times" aria-hidden="true" />
+            <KiwiIcon name="xmark" />
         </div>
 
         <form class="u-form">
@@ -15,7 +15,7 @@
                         <div class="kiwi-appsettings-section kiwi-appsettings-general">
                             <label class="kiwi-appsettings-setting-language">
                                 <span>{{ $t('settings_language') }}</span>
-                                <div><i class="fa fa-globe" /></div>
+                                <div><KiwiIcon name="globe" /></div>
                                 <select v-model="settingLanguage">
                                     <option value="">
                                         Auto
@@ -32,7 +32,7 @@
                                     class="kiwi-appsettings-theme-reload"
                                     @click="refreshTheme"
                                 >
-                                    <i class="fa fa-refresh" aria-hidden="true" />
+                                    <KiwiIcon name="arrows-rotate" />
                                 </a>
                                 <select v-model="theme">
                                     <option
@@ -463,7 +463,7 @@ export default {
     margin-right: 1em;
 }
 
-.kiwi-appsettings-setting-language .fa-globe {
+.kiwi-appsettings-setting-language .kiwi-icon {
     vertical-align: middle;
     font-size: 1.8em;
 }
@@ -590,7 +590,7 @@ export default {
     font-size: 1.4em;
 }
 
-.kiwi-appsettings-close i {
+.kiwi-appsettings-close .kiwi-icon {
     margin-left: 10px;
     font-size: 1.5em;
     float: right;
@@ -626,7 +626,7 @@ export default {
     }
 
     .kiwi-appsettings-close,
-    .kiwi-appsettings-close i {
+    .kiwi-appsettings-close .kiwi-icon {
         line-height: 46px;
     }
 }

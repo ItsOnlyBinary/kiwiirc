@@ -5,7 +5,7 @@
             <input v-model="buffer.key" v-focus type="password">
             <div class="kiwi-bufferkey-buttons">
                 <span class="kiwi-bufferkey-button" @click="joinChannel">
-                    <i class="fa fa-arrow-circle-o-right" aria-hidden="true" />
+                    <KiwiIcon name="regular:circle-right" />
                     {{ $t('bufferkey_rejoin', { channel: buffer.name }) }}
                 </span>
             </div>
@@ -84,7 +84,7 @@ export default {
         transition: all 0.2s;
     }
 
-    i {
+    .kiwi-icon {
         float: left;
         font-size: 1.6em;
         line-height: 40px;
@@ -103,7 +103,7 @@ export default {
         box-sizing: border-box;
     }
 
-    .kiwi-bufferkey-button i {
+    .kiwi-bufferkey-button .kiwi-icon {
         display: none;
     }
 }

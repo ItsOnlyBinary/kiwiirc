@@ -37,7 +37,7 @@
 
             <div class="kiwi-aboutnew-help">
                 <a @click="about_open = !about_open">
-                    <i class="fa fa-question-circle" aria-hidden="true" />
+                    <KiwiIcon name="circle-question" />
                 </a>
             </div>
         </div>

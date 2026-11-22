@@ -87,9 +87,8 @@
                     v-if="areWeAnOp"
                     class="kiwi-sidebar-settings-access-actions"
                 >
-                    <i
-                        class="fa fa-trash"
-                        aria-hidden="true"
+                    <KiwiIcon
+                        name="trash"
                         @click="removeInvite(invite.invited)"
                     />
                 </div>

@@ -63,6 +63,7 @@ export default [
     {
         ignores: [
             'dist/**',
+            'src/res/generated/**',
             'tests/coverage/**',
             'tests/unit/coverage/**',
             'srcdocs/**',

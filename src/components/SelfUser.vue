@@ -4,11 +4,10 @@
             <span class="kiwi-selfuser-nick">
                 <away-status-indicator :network="network" :user="user" />
                 {{ network.nick }}
-                <i class="fa fa-times" aria-hidden="true" @click="closeSelfUser()" />
-                <i class="fa fa-pencil" aria-hidden="true" @click="openSelfActions()" />
-                <i
-                    class="fa fa-user"
-                    aria-hidden="true"
+                <KiwiIcon name="xmark" @click="closeSelfUser()" />
+                <KiwiIcon name="pencil" @click="openSelfActions()" />
+                <KiwiIcon
+                    name="user"
                     @click="openProfile()"
                 />
             </span>
@@ -211,7 +210,7 @@ export default {
 
 /* Style the icons in the SelfUser */
 
-.kiwi-selfuser-nick i {
+.kiwi-selfuser-nick .kiwi-icon {
     font-weight: 400;
     float: right;
     opacity: 0.6;
@@ -221,12 +220,12 @@ export default {
     margin-right: 15px;
 }
 
-.kiwi-selfuser-nick i:hover {
+.kiwi-selfuser-nick .kiwi-icon:hover {
     opacity: 1;
     transition: all 0.2s;
 }
 
-.kiwi-selfuser-nick i:first-of-type {
+.kiwi-selfuser-nick .kiwi-icon:first-of-type {
     margin-right: 0;
 }
 

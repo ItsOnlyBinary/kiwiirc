@@ -7,7 +7,7 @@
             class="kiwi-statebrowser-appsettings"
             @click="clickAppSettings"
         >
-            <i class="fa fa-cog" aria-hidden="true" />
+            <KiwiIcon name="gear" />
         </div>
 
         <state-browser-usermenu
@@ -45,7 +45,7 @@
         <div v-if="!isRestrictedServer" class="kiwi-statebrowser-newnetwork">
             <a class="u-button u-button-primary" @click="clickAddNetwork">
                 {{ $t('add_network') }}
-                <i class="fa fa-plus" aria-hidden="true" />
+                <KiwiIcon name="plus" />
             </a>
         </div>
     </div>
@@ -210,7 +210,7 @@ export default {
     border: none;
 }
 
-.kiwi-statebrowser-newnetwork a i {
+.kiwi-statebrowser-newnetwork a .kiwi-icon {
     position: absolute;
     right: 20px;
     line-height: 39px;
@@ -284,23 +284,15 @@ export default {
     transition: all 0.3s;
 }
 
-.kiwi-statebrowser-newchannel a i {
+.kiwi-statebrowser-newchannel a .kiwi-icon {
     position: absolute;
     right: 10px;
     line-height: 35px;
     font-size: 1.2em;
 }
 
-.kiwi-statebrowser-newchannel a i:hover {
+.kiwi-statebrowser-newchannel a .kiwi-icon:hover {
     opacity: 1;
-}
-
-.kiwi-statebrowser-usermenu .fa-caret-down {
-    transition: all 0.3s;
-}
-
-.kiwi-statebrowser-usermenu--open .fa-caret-down {
-    transform: rotate(-180deg);
 }
 
 .kiwi-statebrowser-switcher a {
@@ -356,7 +348,7 @@ export default {
     margin-right: 30px;
 }
 
-.kiwi-statebrowser-newchannel-inputwrap i {
+.kiwi-statebrowser-newchannel-inputwrap .kiwi-icon {
     position: absolute;
     right: 5px;
     top: 5px;

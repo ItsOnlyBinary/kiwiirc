@@ -45,11 +45,11 @@
 
         <div class="kiwi-userbox-actions">
             <a v-if="!isSelf && !buffer.isQuery()" class="kiwi-userbox-action" @click="openQuery">
-                <i class="fa fa-comment-o" aria-hidden="true" />
+                <KiwiIcon name="regular:comment" />
                 {{ $t('send_a_message') }}
             </a>
             <a v-if="!whoisRequested" class="kiwi-userbox-action" @click="updateWhoisData">
-                <i class="fa fa-question-circle" aria-hidden="true" />
+                <KiwiIcon name="circle-question" />
                 {{ $t('more_information') }}
             </a>
             <div class="kiwi-userbox-actions kiwi-userbox-plugin-actions">
@@ -83,7 +83,7 @@
             class="kiwi-userbox-whois"
         >
             <template v-if="whoisLoading">
-                <i class="fa fa-spin fa-spinner" aria-hidden="true" />
+                <KiwiIcon name="spinner" :spin="true" />
             </template>
             <template v-else-if="pluginUiWhoisElements.length">
                 <component
@@ -162,7 +162,7 @@
                                kiwi-userbox-opaction-kick kiwi-userbox-opaction"
                         @click="buffer.kickUser(user)"
                     >
-                        <i class="fa fa-sign-out" aria-hidden="true" />
+                        <KiwiIcon name="right-from-bracket" />
                         {{ $t('user_kick') }}
                     </button>
                 </label>
@@ -173,7 +173,7 @@
                                kiwi-userbox-opaction-ban kiwi-userbox-opaction"
                         @click="buffer.banUser(user)"
                     >
-                        <i class="fa fa-ban" aria-hidden="true" />
+                        <KiwiIcon name="ban" />
                         {{ $t('user_ban') }}
                     </button>
                 </label>
@@ -184,7 +184,7 @@
                                kiwi-userbox-opaction-kickban kiwi-userbox-opaction"
                         @click="buffer.banKickUser(user)"
                     >
-                        <i class="fa fa-exclamation-triangle" aria-hidden="true" />
+                        <KiwiIcon name="triangle-exclamation" />
                         {{ $t('user_kickban') }}
                     </button>
                 </label>
@@ -456,7 +456,7 @@ export default {
     padding-left: 1px;
 }
 
-.fa-user.kiwi-userbox-icon {
+.kiwi-icon.kiwi-userbox-icon {
     display: inline-block;
     font-size: 2em;
 }
@@ -566,7 +566,7 @@ export default {
     font-size: 0.8em;
 }
 
-.kiwi-userbox-opaction i {
+.kiwi-userbox-opaction .kiwi-icon {
     margin-right: 0.2em;
     font-size: 1.2em;
 }
@@ -623,7 +623,7 @@ export default {
         border-width: 1px 0;
     }
 
-    .kiwi-userbox .kiwi-userbox-header i {
+    .kiwi-userbox .kiwi-userbox-header .kiwi-icon {
         display: none;
     }
 

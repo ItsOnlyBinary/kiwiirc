@@ -46,8 +46,8 @@ module.exports = {
 
                         const classes = node.value.value.split(' ');
                         classes.forEach((c) => {
-                            // Ignore empty and fontawesome classes
-                            if (!c || c === 'fa' || c.startsWith('fa-')) {
+                            // Ignore empty classes
+                            if (!c) {
                                 return;
                             }
                             if (prefixes.every((p) => !c.startsWith(p))) {

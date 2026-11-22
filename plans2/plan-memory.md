@@ -13,6 +13,7 @@ Living handoff file shared across plan executions.
 | **01** | `01-vitest-migration.md` | `a1deb24f` | Migrated Jest → Vitest (`vitest@5.1.1`, `vite@8.3.8`, `jsdom@31.0.1`), 12/12 suites (136 tests) passing, baseline metrics recorded in `plans2/baseline-metrics.md`. |
 | **02** | `02-dependency-updates-and-playwright.md` | `cc7fffc5` + follow-up | Upgraded runtime/dev deps, added Playwright (`@playwright/test@1.65.1`) + local mock IRCv3 WS server + 3 offline smoke tests, migrated off `@vue/cli-service` to direct Webpack 5 (`webpack.config.js`, `build/commands/*`, `build/configs/*`, `build/plugins/*`), upgraded to ESLint 10 (`eslint.config.mjs`) & Stylelint 18 (SCSS + `recess-order`), aligned `plans2/`. |
 | **03** | `03-deps-and-bundle-cleanup.md` | `2a6d0fe2` | Removed `lodash`, `xhr`, `tinycon`, `@babel/runtime-corejs3`, `@babel/plugin-transform-runtime`; added `src/helpers/utils.js` & `src/libs/FaviconBadge.js`; switched `ConfigLoader` to `fetch()`; pinned `.browserslistrc` to Safari 14.1+ floor; configured Babel `overrides` (CJS for `src/`, ESM for `node_modules`); tightened Webpack budgets (`1.45 MiB` / `850 KiB`). |
+| **04** | `04-fontawesome-svg-system.md` | `(this commit)` | Replaced `font-awesome@4.7.0` (~496 KiB gz webfonts + CSS) with build-time discovered `@fortawesome/free-{solid,regular}-svg-icons@7.3.1` (`build/icons/generate-icons.js`, `ImportIconsPlugin`), `<KiwiIcon>`, reactive multi-plugin `kiwi.icons` registry, migrated all 41 icons + 4 CSS `::before` glyphs, removed `fa` ESLint exemption. |
 
 ---
 
@@ -65,9 +66,7 @@ Living handoff file shared across plan executions.
   - `app.*.css`: `111.25 KiB` raw / `20.82 KiB` gz-9 / `19.32 KiB` br (`-0.25 KiB` raw / `-0.49 KiB` gz-9 vs baseline).
   - `Browserslist` / `caniuse-lite` build warning resolved (`caniuse-lite@1.0.30001826` deduped).
   - `yarn test:unit`: 12 files / 136 tests in `53.34 s`; `yarn test:e2e`: 3/3 smoke tests in `1.4 s` (Chromium installed in `~/.cache/ms-playwright`).
-- **For Plan 04 (`04-fontawesome-svg-system.md`):**
-  - Option B selected: lightweight `<KiwiIcon>` + `build/plugins/webpack/import-icons.js` (zero `@fortawesome/fontawesome-svg-core`/`@fortawesome/vue-fontawesome`) + `shallowReactive` `kiwi.icons` runtime registry supporting plugin-added icons alongside built-in icons with duplicate-safe multi-plugin registration (`plans2/04-fontawesome-svg-system.md`).
-  - Remaining legacy deps scheduled for removal in upcoming plans: `font-awesome` (Plan 04), `less` / `less-loader` (Plan 09), `vue-virtual-scroller` (Plan 15).
+- **Remaining legacy deps scheduled for removal in upcoming plans:** `less` / `less-loader` (Plan 09), `vue-virtual-scroller` (Plan 15).
 - **For Plan 09 (`09-css-layer-architecture-and-primitives.md`):**
   - `sass`, `sass-loader` (`modern-compiler`), `autoprefixer`, and Stylelint 18 SCSS configs are already wired in `build/configs/css.js` and `.stylelintrc.js` — Plan 09 Task 1 only needs to remove `less` / `less-loader` and the `.less` rule.
 
@@ -85,3 +84,17 @@ Living handoff file shared across plan executions.
   - `app.*.js`: `508.49 KiB` raw / `113.51 KiB` gz9 / `99.08 KiB` br (`-9.58 KiB` raw / `-9.10 KiB` gz9 vs baseline).
   - Total JS (excl. `.map`): `1,299.63 KiB` raw / `368.11 KiB` gz9 (`-127.06 KiB` raw / `-66.63 KiB` gz9 vs baseline).
   - `yarn test:unit`: 13 files / 165 tests passed; `yarn test:e2e`: 3/3 passed against `dist/`.
+
+### Plan 04 → Plan 05+
+- **New public interfaces & build tooling:**
+  - `build/icons/generate-icons.js` (`generateIconsRegistry`, `DEFAULT_EXTRA_ICONS`) + `build/plugins/webpack/import-icons.js` (`ImportIconsPlugin` in `build/configs/base.js`) + Vite plugin in `vitest.config.js`: auto-discovers `<KiwiIcon>` / `<kiwi-icon>`, ternaries/template literals, `kiwiIcon('...')`, `renderIconSvg('...')`, and `// svg-icons:` hints across `src/**/*.{vue,js}`, emitting gitignored `src/res/generated/icons.js` with per-icon deep imports (`@fortawesome/free-{solid,regular}-svg-icons@7.3.1`, zero `@fortawesome/fontawesome-svg-core` / `@fortawesome/vue-fontawesome`).
+  - `src/helpers/Icons.js` (`'kiwi public'`, exposed as `kiwi.icons`): `shallowReactive` runtime registry layered over generated `ICONS` (`registerIcon`, `registerIcons`, `unregisterIcon`, `hasIcon`, `getIcon`, `listIcons`, `kiwiIcon`, `renderIconSvg`); identical duplicates are silent no-ops, conflicting duplicates warn and keep first unless `{ overwrite: true }`.
+  - `src/components/utils/KiwiIcon.vue` (`'kiwi public'`, globally registered in `src/main.js` & `tests/setup.js`, exposed as `kiwi.components.KiwiIcon`): props `name`, `spin`, `fixedWidth`, `label`; unscoped `.kiwi-icon` / `.kiwi-icon--fw` / `.kiwi-icon--spin` SCSS.
+  - `build/plugins/eslint-rules/class-name-prefix.js`: legacy `fa` / `fa-` exemption removed; `eslint.config.mjs` ignores `src/res/generated/**`.
+- **Bundle & verification deltas vs Plan 01 baseline:**
+  - `dist/static/fonts/`: **0** `fontawesome-webfont.*` files (eliminated `928.57 KiB` raw / `495.64 KiB` gz-9 FA4 webfonts + SVG).
+  - `chunk-icons.*.js`: `32.8 KiB` raw / `9.31 KiB` gz-9 / `8.88 KiB` br (**46** discovered+allowlist icons).
+  - `app.*.css`: `82.98 KiB` raw / `14.28 KiB` gz-9 / `13.36 KiB` br (`-28.52 KiB` raw / `-7.20 KiB` gz-9 vs baseline after dropping FA4 Less/CSS).
+  - `chunk-vendors.*.js`: `791.14 KiB` raw / `254.61 KiB` gz-9 / `234.89 KiB` br (`-107.04 KiB` raw / `-53.99 KiB` gz-9 vs baseline).
+  - `app.*.js`: `512.62 KiB` raw / `115.17 KiB` gz-9 / `100.37 KiB` br (`-5.45 KiB` raw / `-7.44 KiB` gz-9 vs baseline).
+  - `yarn lint`: 0 errors / 0 warnings; `yarn test:unit`: 14 files / 179 tests passed; `yarn build`: 0 warnings; `yarn test:e2e`: 3/3 passed.

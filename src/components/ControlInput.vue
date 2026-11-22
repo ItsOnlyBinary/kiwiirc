@@ -28,11 +28,7 @@
             />
             <div v-if="currentNick" class="kiwi-controlinput-user" @click="toggleSelfUser">
                 <span class="kiwi-controlinput-user-nick">{{ currentNick }}</span>
-                <i
-                    :class="[selfuser_open ? 'fa-caret-down' : 'fa-caret-up']"
-                    class="fa"
-                    aria-hidden="true"
-                />
+                <KiwiIcon :name="selfuser_open ? 'caret-down' : 'caret-up'" />
             </div>
             <form
                 class="kiwi-controlinput-form"
@@ -51,7 +47,7 @@
                 />
                 <div v-if="showCommandWarning" class="kiwi-controlinput-command-warn">
                     <div>
-                        <i class="fa fa-exclamation-triangle" aria-hidden="true" />
+                        <KiwiIcon name="triangle-exclamation" />
                         {{ $t('input_not_command') }}
                     </div>
                     <div class="kiwi-controlinput-command-text">
@@ -85,8 +81,10 @@
                     <button
                         ref="sendButton"
                         type="submit"
-                        class="kiwi-controlinput-button kiwi-controlinput-send fa fa-paper-plane"
-                    />
+                        class="kiwi-controlinput-button kiwi-controlinput-send"
+                    >
+                        <KiwiIcon name="paper-plane" />
+                    </button>
                 </div>
             </form>
 
@@ -101,7 +99,7 @@
                     :class="{ 'kiwi-controlinput-tools-expand--closed': !showPlugins }"
                     @click="showPlugins = !showPlugins"
                 >
-                    <i class="fa fa-bars" aria-hidden="true" />
+                    <KiwiIcon name="bars" />
                 </div>
                 <transition name="kiwi-plugin-ui-trans">
                     <div
@@ -113,14 +111,14 @@
                             class="kiwi-controlinput-button"
                             @click.prevent="onToolClickTextStyle"
                         >
-                            <i class="fa fa-adjust" aria-hidden="true" />
+                            <KiwiIcon name="circle-half-stroke" />
                         </div>
                         <div
                             v-if="shouldShowEmojiPicker"
                             class="kiwi-controlinput-button"
                             @click.prevent="onToolClickEmoji"
                         >
-                            <i class="fa fa-smile-o" aria-hidden="true" />
+                            <KiwiIcon name="regular:face-smile" />
                         </div>
                         <component
                             :is="plugin.component"
@@ -841,7 +839,7 @@ export default {
     line-height: 38px;
     transition: width 0.2s 0.1s;
 
-    > i {
+    > .kiwi-icon {
         font-size: 120%;
         margin-left: 8px;
     }
@@ -888,7 +886,7 @@ export default {
         font-weight: 700;
     }
 
-    .fa-exclamation-triangle {
+    .kiwi-icon {
         margin-right: 2px;
     }
 
@@ -958,11 +956,11 @@ export default {
     height: 36px;
 }
 
-.kiwi-controlinput-tools-expand > i {
+.kiwi-controlinput-tools-expand > .kiwi-icon {
     transition: transform 0.2s;
 }
 
-.kiwi-controlinput-tools-expand--closed > i {
+.kiwi-controlinput-tools-expand--closed > .kiwi-icon {
     transform: rotateZ(180deg);
 }
 
@@ -1020,7 +1018,7 @@ export default {
     box-sizing: border-box;
     cursor: pointer;
 
-    i {
+    .kiwi-icon {
         font-size: 20px;
         line-height: 32px;
         margin: 0;
@@ -1047,7 +1045,7 @@ export default {
         display: none;
     }
 
-    .kiwi-controlinput-user > i {
+    .kiwi-controlinput-user > .kiwi-icon {
         margin-left: 0;
     }
 }

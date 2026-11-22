@@ -71,3 +71,9 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 - **Decision / Issue:** Removing KiwiIRC's direct `lodash`, `xhr`, `tinycon`, `@babel/runtime-corejs3`, and `@babel/plugin-transform-runtime` dependencies eliminated our duplicate `lodash@4.18.1` and Core-JS runtime helpers, cutting `chunk-vendors` to `791.14 KiB` raw / `254.61 KiB` gz9 (`-107.04 KiB` raw / `-53.99 KiB` gz9 vs Plan 01 baseline). However, `irc-framework@4.14.0` still depends on `lodash@^4.17.21` and `core-js@^3.38.1` (plus `buffer` / `stream-browserify`), which remain in `chunk-vendors`.
 - **Revisit Action:** Track dropping `lodash` and `core-js` alongside Node `Buffer`/`stream` polyfills in upstream `irc-framework` (see `plans2/irc-framework-improvements.md`) to unlock another ~100+ KiB vendor reduction.
 - **Status:** Open
+
+### [Plan 04] `Logger.warn` Missing on `src/libs/Logger.js`
+- **Area / Files:** `src/libs/Logger.js`, `src/helpers/Icons.js`
+- **Decision / Issue:** `src/libs/Logger.js` currently exposes only `debug`, `info`, `error`, `assert`, `setLevel`, and `namespace` (no `warn` method). `src/helpers/Icons.js` invokes `Logger.warn(...)` if present and falls back to `Logger.error(...)` on conflicting plugin icon registrations so warnings still surface without violating `no-console`.
+- **Revisit Action:** Consider adding a first-class `Logger.warn()` level/method to `src/libs/Logger.js` when modernizing core libs so non-fatal warnings (e.g. plugin icon collisions) log via `console.warn` instead of `console.error`.
+- **Status:** Open

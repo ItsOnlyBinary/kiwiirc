@@ -12,14 +12,13 @@
                         class="u-button kiwi-channellist-refresh"
                         @click="maybeUpdateList"
                     >
-                        <i v-if="!isLoading" class="fa fa-refresh" aria-hidden="true" />
-                        <i v-else class="fa fa-refresh fa-spin" aria-hidden="true" />
+                        <KiwiIcon name="arrows-rotate" :spin="isLoading" />
                     </a>
                 </form>
                 <div v-if="list.length" class="kiwi-channellist-pagination">
-                    <a @click="prevPage"><i class="fa fa-step-backward" aria-hidden="true" /></a>
+                    <a @click="prevPage"><KiwiIcon name="backward-step" /></a>
                     {{ page + 1 }} / {{ maxPages + 1 }}
-                    <a @click="nextPage"><i class="fa fa-step-forward" aria-hidden="true" /></a>
+                    <a @click="nextPage"><KiwiIcon name="forward-step" /></a>
                 </div>
             </div>
             <div v-if="!isLoading && !noResults" class="kiwi-channellist-table">
@@ -28,9 +27,10 @@
                     :key="channel.channel"
                     class="kiwi-channellist-grid"
                 >
-                    <div
-                        class="kiwi-channellist-users"
-                    >{{ channel.num_users || 0 }}</div>
+                    <div class="kiwi-channellist-users">
+                        <KiwiIcon name="user" class="kiwi-channellist-users-icon" />
+                        {{ channel.num_users || 0 }}
+                    </div>
                     <div
                         class="u-link kiwi-channellist-name"
                         @click="joinChannel(channel.channel)"
@@ -53,9 +53,9 @@
             <div v-else class="kiwi-channellist-info">{{ $t('channel_list_fetch') }}</div>
             <div class="kiwi-channellist-nav">
                 <div v-if="list.length" class="kiwi-channellist-pagination">
-                    <a @click="prevPage"><i class="fa fa-step-backward" aria-hidden="true" /></a>
+                    <a @click="prevPage"><KiwiIcon name="backward-step" /></a>
                     {{ page + 1 }} / {{ maxPages + 1 }}
-                    <a @click="nextPage"><i class="fa fa-step-forward" aria-hidden="true" /></a>
+                    <a @click="nextPage"><KiwiIcon name="forward-step" /></a>
                 </div>
             </div>
         </div>
@@ -225,8 +225,8 @@ export default {
     align-items: center;
 }
 
-.kiwi-channellist-nav .u-form .u-button-primary i,
-.kiwi-channellist-nav .u-form .u-button-secondary i {
+.kiwi-channellist-nav .u-form .u-button-primary .kiwi-icon,
+.kiwi-channellist-nav .u-form .u-button-secondary .kiwi-icon {
     margin-left: -2px;
 }
 
@@ -279,10 +279,8 @@ export default {
     white-space: nowrap;
 }
 
-.kiwi-channellist-users::before {
-    font-family: fontAwesome, sans-serif;
-    padding-right: 0.4em;
-    content: '\f007';
+.kiwi-channellist-users-icon {
+    margin-right: 0.4em;
 }
 
 .kiwi-channellist-name {

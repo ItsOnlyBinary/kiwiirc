@@ -24,7 +24,7 @@
             <span
                 v-else-if="entry.item.type === 'channel'"
                 class="kiwi-autocomplete-item-details"
-            ><i class="fa fa-user" aria-hidden="true" />{{ entry.item.count }}</span>
+            ><KiwiIcon name="user" />{{ entry.item.count }}</span>
         </div>
     </div>
 </template>
@@ -298,7 +298,7 @@ export default {
         width: 3em;
     }
 
-    .fa-user {
+    .kiwi-icon {
         margin-right: 4px;
     }
 }

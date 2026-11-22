@@ -3,9 +3,22 @@ const path = require('path');
 const { defineConfig } = require('vitest/config');
 const vuePlugin = require('@vitejs/plugin-vue');
 const ConvertLocalesPlugin = require('./build/plugins/webpack/convert-locales');
+const { generateIconsRegistry } = require('./build/icons/generate-icons');
 
 const vue = vuePlugin.default || vuePlugin;
 const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+
+function generateIconsPlugin() {
+    const run = () => {
+        generateIconsRegistry({ rootDir: __dirname });
+    };
+    run();
+    return {
+        name: 'kiwi-generate-icons',
+        configResolved: run,
+        buildStart: run,
+    };
+}
 
 function rawHtmlPlugin() {
     return {
@@ -64,7 +77,7 @@ function virtualLocalesPlugin() {
 }
 
 module.exports = defineConfig({
-    plugins: [vue(), rawHtmlPlugin(), virtualLocalesPlugin()],
+    plugins: [generateIconsPlugin(), vue(), rawHtmlPlugin(), virtualLocalesPlugin()],
     resolve: {
         alias: {
             '@': path.resolve(__dirname, 'src'),

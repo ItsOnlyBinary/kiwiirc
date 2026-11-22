@@ -53,8 +53,8 @@
   - `build/plugins/webpack/import-icons.js`: `ImportIconsPlugin` hooking `beforeRun`, `watchRun`, `thisCompilation` (emitting scanner warnings), and `afterCompile` (registering all scanned source files on `compilation.fileDependencies` so watch mode picks up edits even after warning-only compilations).
   - `src/res/generated/icons.js`: exports `ICONS` map `{ [name]: { width, height, path } }` (extracted from each FA icon's `.icon` tuple `[w, h, ligatures, unicode, svgPathData]`) without importing `@fortawesome/fontawesome-svg-core`.
 
-- [ ] **Step 1: Install latest `@fortawesome/free-solid-svg-icons` and `@fortawesome/free-regular-svg-icons`**
-- [ ] **Step 2: Implement `build/icons/generate-icons.js` and `build/plugins/webpack/import-icons.js`**
+- [x] **Step 1: Install latest `@fortawesome/free-solid-svg-icons` and `@fortawesome/free-regular-svg-icons`**
+- [x] **Step 2: Implement `build/icons/generate-icons.js` and `build/plugins/webpack/import-icons.js`**
   - Wire `ImportIconsPlugin` in `build/configs/base.js` and verify `chunk-icons` splitChunk in `build/configs/prod.js` isolates generated icon data + FA icon modules cleanly.
   - Include a small `extraIcons` allowlist for common plugin icons (`plug`, `puzzle-piece`, `bell`, `comment`, `check`, `xmark`, `circle-info`, `triangle-exclamation`, `gear`).
 
@@ -85,9 +85,9 @@
     - `kiwiIcon(name)`: identity/lookup helper + scanner marker.
     - `renderIconSvg(name, extraClass = '')`: renders an inline `<svg>` HTML string for both built-in and plugin-registered icons (used by `renderers/Html.js`).
 
-- [ ] **Step 1: Implement `src/helpers/Icons.js` and `src/components/utils/KiwiIcon.vue`**
-- [ ] **Step 2: Register globally in `src/main.js` and expose `kiwi.icons` / `kiwi.components.KiwiIcon` on `GlobalApi`**
-- [ ] **Step 3: Write `tests/unit/KiwiIcon.spec.js`** covering:
+- [x] **Step 1: Implement `src/helpers/Icons.js` and `src/components/utils/KiwiIcon.vue`**
+- [x] **Step 2: Register globally in `src/main.js` and expose `kiwi.icons` / `kiwi.components.KiwiIcon` on `GlobalApi`**
+- [x] **Step 3: Write `tests/unit/KiwiIcon.spec.js`** covering:
   - Built-in single-path / multi-path SVG rendering, `spin` / `fixedWidth` classes, and `renderIconSvg` (including plugin-registered icons).
   - Custom plugin icon rendering (both `{ width, height, path }`, FA `{ icon: [...] }`, `{ viewBox, body }`, and namespaced `'myplugin:bell'`), plus reactive re-render when an icon is registered after `<KiwiIcon>` mounts.
   - Identical multi-plugin duplicate registration (idempotent no-op, zero warnings, returns `{ registered: false, duplicate: 'identical', name }`).
@@ -111,19 +111,19 @@
 - Exact FA4 → FA6/7 mapping (all 41 icons):
   - `fa-times` → `xmark`, `fa-window-close` → `rectangle-xmark`, `fa-spinner` → `spinner` (`:spin="true"`), `fa-refresh` → `arrows-rotate`, `fa-search` → `magnifying-glass`, `fa-exclamation-triangle` → `triangle-exclamation`, `fa-arrow-circle-o-right` → `regular:circle-right`, `fa-angle-right` → `angle-right`, `fa-plus` → `plus`, `fa-lock` → `lock`, `fa-unlock` → `lock-open`, `fa-trash` → `trash`, `fa-step-forward` → `forward-step`, `fa-step-backward` → `backward-step`, `fa-question-circle` → `circle-question`, `fa-globe` → `globe`, `fa-cog` → `gear`, `fa-cogs` → `gears`, `fa-caret-up/down/right` → `caret-up`/`caret-down`/`caret-right`, `fa-ban` → `ban`, `fa-user` → `user`, `fa-users` → `users`, `fa-undo` → `rotate-left`, `fa-smile-o` → `regular:face-smile`, `fa-frown-o` → `regular:face-frown`, `fa-sign-out` → `right-from-bracket`, `fa-share-square` → `arrow-up-right-from-square`, `fa-plus-square-o` → `regular:square-plus`, `fa-minus-square-o` → `regular:square-minus`, `fa-pencil` → `pencil`, `fa-paper-plane` → `paper-plane`, `fa-map-pin` → `thumbtack`, `fa-info` → `circle-info`, `fa-eye` → `eye`, `fa-comment-o` → `regular:comment`, `fa-bars` → `bars`, `fa-adjust` → `circle-half-stroke`, `fa-server` → `server`, `fa-star-o` → `regular:star`.
 
-- [ ] **Step 1: Replace all `<i class="fa ...">` usages across `src/components/` and `src/libs/renderers/Html.js`**
+- [x] **Step 1: Replace all `<i class="fa ...">` usages across `src/components/` and `src/libs/renderers/Html.js`**
   - Update any component CSS targeting `.fa` / `.fa-*` to target `.kiwi-icon`.
-- [ ] **Step 2: Remove FontAwesome 4.7 imports, CSS pseudo-elements, and `font-awesome` package**
+- [x] **Step 2: Remove FontAwesome 4.7 imports, CSS pseudo-elements, and `font-awesome` package**
   - Verify `grep -rn "font-awesome\|fontAwesome" src/ static/` returns 0 matches.
 
 ---
 
 ### Task 4: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Inspect `dist/static/fonts/`: confirm **zero** `fontawesome-webfont.*` files remain (~496 KiB eliminated) and only the ~41 discovered icons are bundled.
   - Fix any issues discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit Plan 04 changes on `vue3-20261119` (`feat(icons): replace FontAwesome 4 webfonts with build-time discovered SVG icons`).

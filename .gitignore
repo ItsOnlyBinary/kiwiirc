@@ -3,6 +3,7 @@ srcdocs/
 dist/
 node_modules/
 src/res/locales/available.json
+src/res/generated/icons.js
 static/config.local.json
 static/config_*.local.json
 webpack.effective.json

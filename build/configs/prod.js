@@ -42,7 +42,7 @@ module.exports = (env, argv, config) => {
                 cacheGroups: {
                     icons: {
                         name: 'chunk-icons',
-                        test: /([\\/]res[\\/]icons[\\/]|[\\/]node_modules[\\/]@fortawesome[\\/]free-(solid|regular)-svg-icons[\\/])/,
+                        test: /([\\/]res[\\/](?:icons[\\/]|generated[\\/]icons\.js)|[\\/]node_modules[\\/]@fortawesome[\\/]free-(solid|regular)-svg-icons[\\/])/,
                         minChunks: 1,
                         minSize: 0,
                         priority: -10,

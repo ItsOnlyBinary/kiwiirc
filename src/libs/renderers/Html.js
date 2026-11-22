@@ -1,6 +1,7 @@
 'kiwi public';
 
 import { escapeHtml } from '@/helpers/utils';
+import { renderIconSvg } from '@/helpers/Icons';
 import getState from '@/libs/state';
 import * as EmojiProvider from '@/libs/EmojiProvider';
 
@@ -40,7 +41,11 @@ function render(blocks, renderEmoticons) {
             case 'url':
                 content = linkifyUrl(block, {
                     addHandle: state.setting('buffers.show_link_previews'),
-                    handleClass: 'fa fa-share-square u-link kiwi-messagelist-message-linkhandle',
+                    handleClass: 'u-link kiwi-messagelist-message-linkhandle',
+                    handleContent: renderIconSvg(
+                        'arrow-up-right-from-square',
+                        'kiwi-messagelist-message-linkhandle-icon'
+                    ),
                 });
                 break;
             case 'user':

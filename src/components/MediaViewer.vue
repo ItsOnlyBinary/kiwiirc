@@ -6,13 +6,13 @@
                 class="u-button u-link kiwi-mediaviewer-controls-pin"
                 @click="$emit('pin')"
             >
-                <i class="fa fa-map-pin" aria-hidden="true" />
+                <KiwiIcon name="thumbtack" />
             </a>
             <a
                 class="u-button u-button-warning kiwi-mediaviewer-controls-close"
                 @click="$emit('close');"
             >
-                <i class="fa fa-window-close" aria-hidden="true" />
+                <KiwiIcon name="rectangle-xmark" />
             </a>
         </div>
         <div class="kiwi-mediaviewer-content">

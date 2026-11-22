@@ -9,6 +9,7 @@
                 class="kiwi-statebrowser-network-name u-link"
                 @click="setActiveBuffer(serverBuffer)"
             >
+                <KiwiIcon name="server" class="kiwi-statebrowser-network-icon" />
                 {{ network.name }}
             </a>
             <div class="kiwi-statebrowser-buffer-actions">
@@ -32,7 +33,7 @@
                     class="kiwi-network-name-option kiwi-network-name-option-collapse"
                     @click="collapsed = !collapsed"
                 >
-                    <i :class="[collapsed ? 'fa-plus-square-o' : 'fa-minus-square-o']" class="fa" />
+                    <KiwiIcon :name="collapsed ? 'regular:square-plus' : 'regular:square-minus'" />
                 </div>
             </div>
         </div>
@@ -97,7 +98,7 @@
             <transition-expand>
                 <div v-if="network.state !== 'connected'" class="kiwi-statebrowser-network-status">
                     <template v-if="network.state_error">
-                        <i class="fa fa-exclamation-triangle" aria-hidden="true" />
+                        <KiwiIcon name="triangle-exclamation" />
                         <a class="u-link" @click="showNetworkSettings(network)">
                             {{ $t('state_configure') }}
                         </a>
@@ -126,14 +127,14 @@
                         class="kiwi-statebrowser-network-option"
                         @click="toggleAddChannel()"
                     >
-                        <i class="fa fa-plus" aria-hidden="true" />
+                        <KiwiIcon name="plus" />
                     </div>
                     <div
                         :class="{ active: !!channel_filter_display }"
                         class="kiwi-statebrowser-network-option"
                         @click="onSearchChannelClick()"
                     >
-                        <i class="fa fa-search" aria-hidden="true" />
+                        <KiwiIcon name="magnifying-glass" />
                     </div>
                 </div>
             </transition-expand>
@@ -148,14 +149,14 @@
                     class="kiwi-statebrowser-channels-header"
                 >
                     <div class="kiwi-statebrowser-buffertype" @click="toggleSection(type)">
-                        <i
-                            class="fa kiwi-statebrowser-channels-toggle"
-                            :class="[
+                        <KiwiIcon
+                            class="kiwi-statebrowser-channels-toggle"
+                            :name="
                                 (show_channels && type === 'channels')
                                     || (show_queries && type === 'queries')
-                                    ? 'fa-caret-down'
-                                    : 'fa-caret-right',
-                            ]"
+                                    ? 'caret-down'
+                                    : 'caret-right'
+                            "
                         />
                         {{ type === 'channels' ? $t('channels') : $t('messages') }}
                     </div>
@@ -166,14 +167,14 @@
                             class="kiwi-statebrowser-channels-option"
                             @click="toggleAddChannel()"
                         >
-                            <i class="fa fa-plus" aria-hidden="true" />
+                            <KiwiIcon name="plus" />
                         </div>
                         <div
                             :class="{ active: !!channel_filter_display }"
                             class="kiwi-statebrowser-channels-option"
                             @click="onSearchChannelClick()"
                         >
-                            <i class="fa fa-search" aria-hidden="true" />
+                            <KiwiIcon name="magnifying-glass" />
                         </div>
                     </div>
                     <div v-else-if="type === 'queries'" class="kiwi-statebrowser-channels-options">
@@ -183,7 +184,7 @@
                                 kiwi-statebrowser-queries-close"
                             @click.stop.prevent="promptClose()"
                         >
-                            <i class="fa fa-times" aria-hidden="true" />
+                            <KiwiIcon name="xmark" />
                         </div>
                     </div>
                     <div class="kiwi-statebrowser-buffer-actions">
@@ -615,6 +616,10 @@ export default {
     overflow-x: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+}
+
+.kiwi-statebrowser-network-icon {
+    margin-right: 4px;
 }
 
 .kiwi-network-name-options {

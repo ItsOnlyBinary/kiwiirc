@@ -16,7 +16,18 @@
                 <away-status-indicator
                     v-if="buffer.isQuery() && awayNotifySupported()"
                     :network="network" :user="network.userByName(buffer.name)"
-                />{{ buffer.name }}
+                />
+                <KiwiIcon
+                    v-if="buffer.name.startsWith('*')"
+                    name="regular:star"
+                    class="kiwi-statebrowser-channel-icon"
+                />
+                <KiwiIcon
+                    v-else-if="buffer.name.toLowerCase() === '#help'"
+                    name="circle-question"
+                    class="kiwi-statebrowser-channel-icon"
+                />
+                {{ buffer.name }}
             </div>
             <div class="kiwi-statebrowser-buffer-actions">
                 <div class="kiwi-statebrowser-channel-labels">
@@ -38,7 +49,7 @@
                     class="kiwi-statebrowser-channel-leave"
                     @click="maybePromptClose()"
                 >
-                    <i class="fa fa-times" aria-hidden="true" />
+                    <KiwiIcon name="xmark" />
                 </div>
             </div>
         </div>
@@ -123,3 +134,9 @@ export default {
     },
 };
 </script>
+
+<style>
+.kiwi-statebrowser-channel-icon {
+    margin-right: 8px;
+}
+</style>

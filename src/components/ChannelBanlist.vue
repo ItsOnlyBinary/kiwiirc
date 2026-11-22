@@ -58,7 +58,7 @@
                     v-if="areWeAnOp"
                     class="kiwi-sidebar-settings-access-actions"
                 >
-                    <i class="fa fa-trash" aria-hidden="true" @click="removeBan(ban.banned)" />
+                    <KiwiIcon name="trash" @click="removeBan(ban.banned)" />
                 </div>
             </template>
         </div>

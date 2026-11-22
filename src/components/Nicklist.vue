@@ -21,7 +21,7 @@
                 @click.stop
                 @blur="onFilterBlur"
             >
-            <i class="fa fa-search" aria-hidden="true" />
+            <KiwiIcon name="magnifying-glass" />
             <div class="kiwi-nicklist-usercount-width">
                 {{ allUsersCount }}
             </div>
@@ -260,7 +260,7 @@ export default {
         }
     }
 
-    .fa-search {
+    .kiwi-icon {
         font-size: 1.2em;
         opacity: 0.3;
         transition: opacity 0.3s;

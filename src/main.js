@@ -38,6 +38,7 @@ import IrcInput from '@/components/utils/IrcInput';
 import InputPrompt from '@/components/utils/InputPrompt';
 import InputConfirm from '@/components/utils/InputConfirm';
 import TransitionExpand from '@/components/utils/TransitionExpand';
+import KiwiIcon from '@/components/utils/KiwiIcon';
 import { rawElementDirective, focusDirective, resizeObserverDirective } from '@/libs/Directives';
 import { listenerMixin, timerMixin } from '@/libs/GlobalMixins';
 
@@ -399,6 +400,8 @@ function configureApp(app) {
     app.component('input-prompt', InputPrompt);
     app.component('input-confirm', InputConfirm);
     app.component('transition-expand', TransitionExpand);
+    app.component('KiwiIcon', KiwiIcon);
+    app.component('kiwi-icon', KiwiIcon);
     api.setApp(app);
 }
 

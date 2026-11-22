@@ -69,9 +69,12 @@
                         :class="{ 'kiwi-serverselector-connection-tls--disabled': disabled }"
                         @click="toggleTls"
                     >
-                        <i
-                            class="fa fa-stack-1x fa-fw"
-                            :class="[connection.tls ? 'fa-lock' : 'fa-unlock']"
+                        <KiwiIcon
+                            :name="connection.tls ? 'lock' : 'lock-open'"
+                            :class="{
+                                'kiwi-serverselector-connection-tls-unlocked': !connection.tls,
+                            }"
+                            fixed-width
                         />
                     </span>
                 </input-text>
@@ -360,7 +363,7 @@ export default {
     cursor: default;
 }
 
-.kiwi-serverselector-connection-tls i {
+.kiwi-serverselector-connection-tls .kiwi-icon {
     position: relative;
     top: 1px;
     font-size: 1.3em;

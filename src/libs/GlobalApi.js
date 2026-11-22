@@ -7,7 +7,9 @@ import { shallowReactive } from 'vue';
 import JSON5 from 'json5';
 import { compareVersions } from 'compare-versions';
 import * as Misc from '@/helpers/Misc';
+import * as Icons from '@/helpers/Icons';
 import { getByPath } from '@/helpers/utils';
+import KiwiIcon from '@/components/utils/KiwiIcon';
 import Logger from './Logger';
 import { createVueCompatFacade } from './VueCompat';
 
@@ -28,6 +30,12 @@ export default class GlobalApi extends EventEmitter {
         this.Vue = createVueCompatFacade();
         /** Expose JSON5 so that plugins can use the same config format */
         this.JSON5 = JSON5;
+        /** Icon registry API for plugins */
+        this.icons = Icons;
+        /** Reusable UI components exposed to plugins */
+        this.components = {
+            KiwiIcon,
+        };
         /** The applications internal state */
         this.state = null;
         /** The applications ThemeManager */

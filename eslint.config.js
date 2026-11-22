@@ -17,6 +17,8 @@ module.exports = [
             'plans/**',
             'plans2/**',
             'docs-temp/**',
+            'test-results/**',
+            'playwright-report/**',
         ],
     },
     js.configs.recommended,
@@ -108,6 +110,7 @@ module.exports = [
             'vue.config.js',
             'babel.config.js',
             'vitest.config.js',
+            'playwright.config.js',
             'eslint.config.js',
             '.prettierrc.js',
             '.stylelintrc.js',
@@ -116,6 +119,21 @@ module.exports = [
             sourceType: 'commonjs',
             globals: {
                 ...globals.node,
+            },
+        },
+        rules: {
+            'no-console': 'off',
+        },
+    },
+    {
+        files: [
+            'tests/e2e/**/*.js',
+        ],
+        languageOptions: {
+            sourceType: 'commonjs',
+            globals: {
+                ...globals.node,
+                ...globals.browser,
             },
         },
         rules: {

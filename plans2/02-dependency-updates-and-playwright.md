@@ -37,11 +37,11 @@
 **Interfaces:**
 - Produces: Updated `package.json` and `yarn.lock` with latest compatible versions of Vue, `i18next*`, `irc-framework`, `htmlparser2`, `eventemitter3`, `json5`, `compare-versions`, `ip-regex`, ESLint, Stylelint, Webpack, PostCSS, `@vue/test-utils`, etc. (Skip packages scheduled for removal in Plans 03–04 & 15: `lodash`, `xhr`, `tinycon`, `font-awesome`, `less`, `less-loader`, `vue-virtual-scroller`.)
 
-- [ ] **Step 1: Audit outdated dependencies**
+- [x] **Step 1: Audit outdated dependencies**
   - Run `yarn outdated` or inspect registry versions for every kept dependency in `package.json`.
   - Upgrade kept runtime and dev dependencies to their latest compatible versions (verifying `irc-framework` release notes if >4.14.0 is available and updating `plans2/irc-framework-improvements.md` if any tracked bugs were fixed).
 
-- [ ] **Step 2: Resolve lockfile and verify clean install**
+- [x] **Step 2: Resolve lockfile and verify clean install**
   - Run `yarn install` and confirm no broken peer dependency conflicts with `@vue/cli-service@5`.
 
 ---
@@ -58,11 +58,11 @@
   - Handles `CAP LS 302`, `CAP REQ`, `CAP END`, `NICK`, `USER`, `001`–`005` (`RPL_ISUPPORT` with `NETWORK=...`, `CHANTYPES=#`, `PREFIX=(ov)@+`), `PING`/`PONG`, `JOIN` (with `NAMES` `353`/`366` + `332` topic), `PART`, `PRIVMSG`, `TAGMSG`, `WHO`, `MODE`, `QUIT`.
   - `static-server.js` serving `dist/` on an ephemeral or configured local port with injectable `static/config.json` override per test via route interception.
 
-- [ ] **Step 1: Install `@playwright/test` and `ws` as devDependencies**
+- [x] **Step 1: Install `@playwright/test` and `ws` as devDependencies**
   - Add `@playwright/test` and `ws` to `devDependencies` in `package.json`.
   - Add script `"test:e2e": "playwright test"`.
 
-- [ ] **Step 2: Implement `tests/e2e/mock-irc-server.js` and `tests/e2e/static-server.js`**
+- [x] **Step 2: Implement `tests/e2e/mock-irc-server.js` and `tests/e2e/static-server.js`**
   - Support IRCv3 CAP negotiation, message tags (`@msgid=...;time=...`), `RPL_ISUPPORT` (`005 NETWORK=MockNet`), and programmable hooks so later plans (IRCv3, Lexical, Virtua, Embeds, Storage) can test real wire traffic deterministically.
 
 ---
@@ -82,20 +82,20 @@
   2. User connects, joins `#test`, receives an incoming `PRIVMSG`, sends a message, and sees it rendered.
   3. External plugin script using `window.kiwi.plugin(...)`, `kiwi.require(...)`, and `kiwi.replaceModule(...)` executes cleanly against `window._kiwi_exports`.
 
-- [ ] **Step 1: Create `playwright.config.js`**
+- [x] **Step 1: Create `playwright.config.js`**
   - Configure `testDir: './tests/e2e'`, Chromium project, `webServer` running `node tests/e2e/static-server.js`, reasonable timeouts, trace on first retry.
 
-- [ ] **Step 2: Write `tests/e2e/smoke.spec.js`**
+- [x] **Step 2: Write `tests/e2e/smoke.spec.js`**
   - Implement the 3 baseline smoke tests above using `page.route('**/static/config.json', ...)` to inject test-specific config pointing at the per-test mock IRC server.
 
 ---
 
 ### Task 4: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Expected: All linters, unit tests, production build, and Playwright smoke tests pass.
   - Fix any issues discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit Plan 02 changes on `vue3-20261119` (`chore: update dependencies and add Playwright E2E harness with mock IRC server`).

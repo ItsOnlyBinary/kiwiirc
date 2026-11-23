@@ -18,6 +18,7 @@
 - Verify and fix all issues in one pass at the end of this plan.
 
 ## Review Focus
+- **Nick-column hook for Plan 16b:** In `compact` (and any layout that renders a nick column) the nick cell MUST take its width ONLY from the CSS custom property `--kiwi-nick-col-width` set on the `MessageList` root (default `clamp(6ch, 14ch, 24ch)`-style value, with `overflow: hidden; text-overflow: ellipsis; white-space: nowrap` and a full-nick `title`), never from per-row content measurement or per-row inline widths — virtualized rows mount/unmount, so a single shared variable is the only way every row aligns. Collapses to inline `<nick>` at `containerSize` `xs`. Plan 16b adds the drag-to-resize UI on top.
 - **Scroll-to-bottom & chathistory prepend anchoring:** Auto-scroll sticks to bottom when within 60px of end (even as embeds/images resize); scrolling up pauses auto-scroll and pauses message trimming; prepending older chathistory sets `:shift="true"` on `VList` so the user's visible message does NOT jump!
 - **Embedly state preservation in real browser:** Scrolling 100+ messages up past an inline `UrlEmbed` and scrolling back down MUST preserve the live Embedly/iframe DOM node intact (verified in Playwright E2E!).
 - **All 4 layouts (`modern`, `compact`, `stream`, `bubbles`):** Switching layouts live updates cleanly; legacy config value `'inline'` maps gracefully to `'compact'`; `stream` excels at 280–360px embedded widths; `bubbles` right-aligns own messages and left-aligns others cleanly.

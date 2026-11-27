@@ -1,7 +1,7 @@
 # Phase 4 Implementation Plan: App Entrypoint (`src/main.js`), Directives, Global Mixins & `i18next-vue`
 
 > **Master Plan:** [vue3-migration.md](./vue3-migration.md) | **Previous:** [Phase 3](./03-plugin-api-sidebar-utils.md)
-> **Model Routing:** Dev = `Gemini 4 Neon` | Reviewer = `Gemini 4 Hydrogen` | 3rd Opinion (when stuck) = `Claude Opus 5.5` (fallback `Gemini 4 Neon`)
+> **Issue Escalation:** Escalate to `Claude Opus` only when stuck on a difficult unresolved problem.
 > **Branch:** Current branch (`vue3-20261119`) — **do NOT create git worktrees**.
 
 **Goal:** Migrate `src/main.js` from Vue 2 global `Vue.*` / `new Vue(...)` / `@panter/vue-i18next` to Vue 3 `createApp`, clean modular `Directives.js` & `GlobalMixins.js`, `i18next-vue@^5` (with native `en-us` empty/null fallback + `api.vueI18n` compat shim), `vue-virtual-scroller` v3 (or v2 fallback), and `$state` global property registration.
@@ -183,10 +183,10 @@ yarn eslint src/libs/Directives.js src/libs/GlobalMixins.js src/main.js
 ```
 Expected: PASS.
 
-- [ ] **Step 4: Commit & Review (`Gemini 4 Hydrogen`)**
+- [ ] **Step 4: Commit & Review**
 
 ```bash
 git add src/libs/Directives.js src/libs/GlobalMixins.js src/main.js tests/unit/UtilsComponents.spec.js
 git commit -m "Migrate main.js, directives, global mixins, and i18next-vue to Vue 3"
 ```
-Request Phase 4 review from **`Gemini 4 Hydrogen`** before proceeding to [Phase 5](./05-components-and-messagelist-perf.md).
+Request Phase 4 review before proceeding to [Phase 5](./05-components-and-messagelist-perf.md).

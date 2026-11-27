@@ -1,7 +1,7 @@
 # Phase 2 Implementation Plan: Core State, Reactivity, Event Bus & Proxy-Identity Invariants
 
 > **Master Plan:** [vue3-migration.md](./vue3-migration.md) | **Previous:** [Phase 1](./01-toolchain-yarn4-deps-linters.md)
-> **Model Routing:** Dev = `Gemini 4 Neon` | Reviewer = `Gemini 4 Hydrogen` | 3rd Opinion (when stuck) = `Claude Opus 5.5` (fallback `Gemini 4 Neon`)
+> **Issue Escalation:** Escalate to `Claude Opus` only when stuck on a difficult unresolved problem.
 > **Branch:** Current branch (`vue3-20261119`) — **do NOT create git worktrees**.
 
 **Goal:** Eliminate every `new Vue(...)`, `Vue.observable(this)`, `Vue.set`, `Vue.delete`, `$set`, `$delete`, `$destroy`, and `_watchers` usage in Kiwi's core state layer while guaranteeing canonical Proxy identity across all state objects and preventing accidental Vue 3 deep-proxying of high-volume IRC data (`Message`, `messagesObj`, `Irc.Client`, `channel_list`, `whois`, `whoFlags`).
@@ -203,10 +203,10 @@ Expected: FAIL.
 Run: `yarn test:unit tests/unit/StateReactivity.spec.js tests/unit/NetworkState.spec.js tests/unit/BatchAdd.spec.js tests/unit/StartupError.spec.js`
 Expected: PASS with 0 warnings.
 
-- [ ] **Step 5: Commit & Review (`Gemini 4 Hydrogen`)**
+- [ ] **Step 5: Commit & Review**
 
 ```bash
 git add src/libs/state/NetworkState.js src/libs/state/BufferState.js src/libs/state/UserState.js src/libs/Message.js src/libs/ThemeManager.js src/libs/IrcClient.js tests/unit/StateReactivity.spec.js
 git commit -m "Migrate state classes, Message, ThemeManager, and IrcClient to Vue 3 reactivity"
 ```
-Request Phase 2 review from **`Gemini 4 Hydrogen`** before proceeding to [Phase 3](./03-plugin-api-sidebar-utils.md).
+Request Phase 2 review before proceeding to [Phase 3](./03-plugin-api-sidebar-utils.md).

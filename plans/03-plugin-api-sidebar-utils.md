@@ -1,7 +1,7 @@
 # Phase 3 Implementation Plan: Plugin API (`GlobalApi` & `VueCompat`), `SidebarState`, and Global Utility Components
 
 > **Master Plan:** [vue3-migration.md](./vue3-migration.md) | **Previous:** [Phase 2](./02-core-state-reactivity.md)
-> **Model Routing:** Dev = `Gemini 4 Neon` | Reviewer = `Gemini 4 Hydrogen` | 3rd Opinion (when stuck) = `Claude Opus 5.5` (fallback `Gemini 4 Neon`)
+> **Issue Escalation:** Escalate to `Claude Opus` only when stuck on a difficult unresolved problem.
 > **Branch:** Current branch (`vue3-20261119`) — **do NOT create git worktrees**.
 
 **Goal:** Migrate the external plugin API (`GlobalApi`, `Misc.makePluginObject`, `PluginWrapper`), replace the headless `Vue.extend` `SidebarState.vue` with a Vue 3 reactive class, and migrate all 6 global utility components (`TabbedView`/`TabbedTab`, `TransitionExpand`, `InputText`, `IrcInput`, `InputPrompt`, `InputConfirm`) eliminating `$children`, `Vue.component(...)`, `$slots.default` function traps, DOM `Node` Proxy crashes, and native event double-firing.
@@ -233,10 +233,10 @@ Expected: FAIL.
 Run: `yarn test:unit tests/unit/UtilsComponents.spec.js`
 Expected: PASS.
 
-- [ ] **Step 5: Commit & Review (`Gemini 4 Hydrogen`)**
+- [ ] **Step 5: Commit & Review**
 
 ```bash
 git add src/helpers/SlotUtils.js src/components/utils/TabbedTab.vue src/components/utils/TabbedView.vue src/components/utils/TransitionExpand.vue src/components/utils/InputText.vue src/components/utils/IrcInput.vue src/components/utils/InputPrompt.vue src/components/utils/InputConfirm.vue tests/unit/UtilsComponents.spec.js
 git commit -m "Migrate global utility components to Vue 3"
 ```
-Request Phase 3 review from **`Gemini 4 Hydrogen`** before proceeding to [Phase 4](./04-entrypoint-directives-mixins-i18n.md).
+Request Phase 3 review before proceeding to [Phase 4](./04-entrypoint-directives-mixins-i18n.md).

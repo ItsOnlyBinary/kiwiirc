@@ -1,12 +1,12 @@
 # Phase 6 Implementation Plan: Production Build, CommonJS Plugin Contract, Performance Stress Tests, Lint Cleanup & Final Review
 
 > **Master Plan:** [vue3-migration.md](./vue3-migration.md) | **Previous:** [Phase 5](./05-components-and-messagelist-perf.md)
-> **Model Routing:** Dev = `Gemini 4 Neon` | Reviewer = `Gemini 4 Hydrogen` | 3rd Opinion (when stuck) = `Claude Opus 5.5` (fallback `Gemini 4 Neon`)
+> **Issue Escalation:** Escalate to `Claude Opus` only when stuck on a difficult unresolved problem.
 > **Branch:** Current branch (`vue3-20261119`) — **do NOT create git worktrees**.
 
 **Goal:** Prove the full Webpack 5 + CommonJS production bundle works end-to-end (including `window._kiwi_exports`, `UserAvatar.vue`, `kiwi.replaceModule`, `runtimeCompiler`, and `Nicklist` virtual scrolling), prove DOM/reactivity performance under extreme IRC loads with automated stress tests, pass ESLint 9 + Stylelint 16 + full Jest 29 suite with zero errors/warnings, and complete whole-branch review.
 
-**Exit Gate:** `yarn build`, `yarn lint`, and `yarn test:unit` ALL exit 0 with zero errors and zero `[Vue warn]` messages; manual/browser smoke checklist passes; whole-branch review by **Gemini 4 Hydrogen** passes.
+**Exit Gate:** `yarn build`, `yarn lint`, and `yarn test:unit` ALL exit 0 with zero errors and zero `[Vue warn]` messages; manual/browser smoke checklist passes; whole-branch review passes.
 
 ---
 
@@ -127,10 +127,10 @@ Run: `yarn build` (exits 0 cleanly) and `yarn dev` to smoke-test in a browser:
 - Opening/closing `AppSettings` (cog icon & Ctrl+O), `TabbedView` tabs across Settings / Channel Settings / Server View / CustomServer, `TransitionExpand` drawers in `StateBrowser` / `ServerSelector`, `Nicklist` virtual scrolling & filtering, `UserBox`, theme switching, and language switching.
 - Loading an external plugin (`static/plugins/customise.html.example` + plugin testing `kiwi.addUi`, `kiwi.addTab`, `kiwi.require`, `kiwi.replaceModule`, `kiwi.Vue.extend`, and a runtime `template: '...'` component).
 
-- [ ] **Step 4: Final Commit & Whole-Branch Review (`Gemini 4 Hydrogen`)**
+- [ ] **Step 4: Final Commit & Whole-Branch Review**
 
 ```bash
 git status
 git commit -m "Fix ESLint 9 and Stylelint 16 lint violations and finalize Vue 3 migration"
 ```
-Dispatch a whole-branch review to **`Gemini 4 Hydrogen`** (`gemini-4-hydrogen-high`) verifying the entire diff against [vue3-migration.md](./vue3-migration.md) and Global Constraints (consulting **`Claude Opus 5.5`** sparingly only if a hard unresolved blocker arises, falling back to `Gemini 4 Neon` if Opus quota is reached).
+Dispatch a whole-branch review verifying the entire diff against [vue3-migration.md](./vue3-migration.md) and Global Constraints (escalating to **`Claude Opus`** sparingly only if a hard unresolved blocker arises).

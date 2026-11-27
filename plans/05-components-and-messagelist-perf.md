@@ -1,7 +1,7 @@
 # Phase 5 Implementation Plan: Feature SFCs, Functional Component Conversions & High-Performance `MessageList`
 
 > **Master Plan:** [vue3-migration.md](./vue3-migration.md) | **Previous:** [Phase 4](./04-entrypoint-directives-mixins-i18n.md)
-> **Model Routing:** Dev = `Gemini 4 Neon` | Reviewer = `Gemini 4 Hydrogen` | 3rd Opinion (when stuck) = `Claude Opus 5.5` (fallback `Gemini 4 Neon`)
+> **Issue Escalation:** Escalate to `Claude Opus` only when stuck on a difficult unresolved problem.
 > **Branch:** Current branch (`vue3-20261119`) — **do NOT create git worktrees**.
 
 **Goal:** Migrate all remaining 57 non-MessageList SFCs and overhaul `MessageList.vue` + the 3 `<template functional>` `MessageListMessage*` layouts (removing `RemoveBeforeUpdate.js` & `Element.closest.js`, implementing flat `day.items` + valid `v-memo` directly on `v-for`, preserving `position: sticky`, and eliminating O(N²) `indexOf` loops).
@@ -202,11 +202,11 @@ For all 3 files:
 Run: `yarn test:unit tests/unit/MessageList.spec.js`
 Expected: PASS.
 
-- [ ] **Step 6: Commit & Review (`Gemini 4 Hydrogen`)**
+- [ ] **Step 6: Commit & Review**
 
 ```bash
 git rm src/components/utils/RemoveBeforeUpdate.js src/libs/polyfill/Element.closest.js
 git add src/components/MessageList.vue src/components/MessageListMessageModern.vue src/components/MessageListMessageCompact.vue src/components/MessageListMessageInline.vue tests/unit/MessageList.spec.js
 git commit -m "Migrate MessageList and message layout components to Vue 3 with v-memo"
 ```
-Request Phase 5 review from **`Gemini 4 Hydrogen`** before proceeding to [Phase 6](./06-build-verification-benchmarks-lint.md).
+Request Phase 5 review before proceeding to [Phase 6](./06-build-verification-benchmarks-lint.md).

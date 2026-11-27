@@ -1,7 +1,7 @@
 # Phase 1 Implementation Plan: Toolchain, Yarn 4 (Corepack + `node_modules`), Vue 3.5, Jest 29, ESLint 9 & Stylelint 16
 
 > **Master Plan:** [vue3-migration.md](./vue3-migration.md)
-> **Model Routing:** Dev = `Gemini 4 Neon` | Reviewer = `Gemini 4 Hydrogen` | 3rd Opinion (when stuck) = `Claude Opus 5.5` (fallback `Gemini 4 Neon`)
+> **Issue Escalation:** Escalate to `Claude Opus` only when stuck on a difficult unresolved problem.
 > **Branch:** Current branch (`vue3-20261119`) — **do NOT create git worktrees**.
 
 **Goal:** Upgrade the package manager to Yarn 4 via Corepack (`nodeLinker: node-modules`), upgrade core Vue/Webpack/Babel/Jest/ESLint/Stylelint and all compatible dependencies, and establish a working Vue 3.5 test + lint + Webpack 5 CommonJS toolchain before refactoring application code.
@@ -337,11 +337,11 @@ Expected:
 - Stylelint 16 runs cleanly (0 errors, or record any v16 rule adjustments needed).
 - ESLint 9 runs cleanly on migrated files with zero config/plugin errors.
 
-- [ ] **Step 3: Commit & Review (`Gemini 4 Hydrogen`)**
+- [ ] **Step 3: Commit & Review**
 
 ```bash
 git add package.json yarn.lock vue.config.js jest.config.js eslint.config.js build/eslint/rules/class-name-prefix.js .stylelintrc.js jsconfig.json .browserslistrc tests/unit/StartupError.spec.js
 git rm .eslintrc.js .eslintignore
 git commit -m "Upgrade to Vue 3.5, Jest 29, ESLint 9 flat config, and Stylelint 16"
 ```
-Request Phase 1 review from **`Gemini 4 Hydrogen`** before proceeding to [Phase 2](./02-core-state-reactivity.md).
+Request Phase 1 review before proceeding to [Phase 2](./02-core-state-reactivity.md).

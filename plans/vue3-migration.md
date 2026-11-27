@@ -1,14 +1,12 @@
 # Kiwi IRC Vue 2 to Vue 3 Migration — Master Plan & Roadmap
 
-> **Model Routing Protocol (User Requirement):**
-> - **Dev (plan writing & coding):** `Gemini 4 Neon` (`gemini-4-neon-high`)
-> - **Reviewer (plan review & per-phase / whole-branch code review):** `Gemini 4 Hydrogen` (`gemini-4-hydrogen-high`)
-> - **3rd Opinion when Dev is stuck on a difficult problem (use sparingly):** `Claude Opus 5.5` (`claude-opus-5-5-high`; fallback to `Gemini 4 Neon` if Opus quota is reached)
+> **Issue Escalation (User Requirement):**
+> - **3rd Opinion when stuck on a difficult problem (use sparingly):** `Claude Opus`
 > - **Branching:** Work directly on the current branch (`vue3-20261119`). **Do NOT create git worktrees.**
 
 **Goal:** Migrate the Kiwi IRC web application from Vue 2.7 (`vue@^2.7.16`) to Vue 3 (`vue@^3.5`), upgrade to Yarn 4 via Corepack (`nodeLinker: node-modules`), upgrade all other dependencies and linters (Jest 29, ESLint 9+ Flat Config, Stylelint 16+) while preserving the Webpack 5 build system, CommonJS module output for the plugin system (`window._kiwi_exports` / `kiwi.require` / `kiwi.replaceModule`), Kiwi's coding style, and high runtime DOM/reactivity performance under heavy message/user/channel loads.
 
-**Architecture:** Direct, staged migration to Vue 3.5 (without `@vue/compat`, which adds runtime overhead and does not cover Kiwi's custom Vue 2 internals). Each phase below has its own self-contained, file-and-line-level implementation plan, test gate, commit checkpoints, and **Gemini 4 Hydrogen** review gate.
+**Architecture:** Direct, staged migration to Vue 3.5 (without `@vue/compat`, which adds runtime overhead and does not cover Kiwi's custom Vue 2 internals). Each phase below has its own self-contained, file-and-line-level implementation plan, test gate, commit checkpoints, and code review gate.
 
 **Reference Docs:** [Vue 3 Migration Guide](https://github.com/vuejs/v3-migration-guide)
 
@@ -23,7 +21,7 @@
 | **Phase 3** | [03-plugin-api-sidebar-utils.md](./03-plugin-api-sidebar-utils.md) | `VueCompat.js` (`kiwi.Vue` facade), `GlobalApi.js` (12 `shallowReactive` plugin arrays + `setApp`), `Misc.js`, `PluginWrapper.vue`, `SidebarState.vue` -> `SidebarState.js`, `SlotUtils.js` (`hasRenderedSlot`), `TabbedView.vue`/`TabbedTab.vue` (`provide`/`inject` replacing `$children`), `TransitionExpand.vue`, `InputText.vue`, `IrcInput.vue`, `InputPrompt.vue`, `InputConfirm.vue` | `GlobalApiPlugins.spec.js`, `SidebarState.spec.js`, `UtilsComponents.spec.js`, `Misc.spec.js`, `MessageParser.spec.js` pass |
 | **Phase 4** | [04-entrypoint-directives-mixins-i18n.md](./04-entrypoint-directives-mixins-i18n.md) | `Directives.js` (`v-rawElement`, `v-focus`, `v-resizeobserver`), `GlobalMixins.js` (`listenerMixin` + `listenOnce` fix + `timerMixin`), `src/main.js` (`createApp`, `i18next-vue` with `returnEmptyString: false`/`returnNull: false`/`api.vueI18n`, `vue-virtual-scroller`, global util registration, `$state` global property) | Directive, mixin, and `i18next-vue` fallback/pluralization tests pass |
 | **Phase 5** | [05-components-and-messagelist-perf.md](./05-components-and-messagelist-perf.md) | All 57 non-MessageList SFCs (`AwayStatusIndicator`, `TypingStatusIndicator`, `App`, `AppSettings`, `AutoComplete`, `Captcha`, `ChannelBanlist`, `ChannelInvitelist`, `ChannelList`, `ContainerHeader`, `ControlInput`, `LoadingAnimation`, `MediaViewer`, `MessageInfo`, `Nicklist`, `SelfUser`, `ServerSelector`, `ServerView`, `SettingsAdvanced`, `SidebarAboutBuffer`, `StateBrowser`, `StateBrowserBuffer`, `UrlEmbed`, `UserBox`, all 6 startups incl. `kiwiirccom.vue`) + High-Performance `MessageList.vue` & `MessageListMessage{Modern,Compact,Inline}.vue` (delete `RemoveBeforeUpdate.js` & `Element.closest.js`, flat `day.items` + valid `v-memo` on `v-for`, preserve `position: sticky`) | `ComponentRegressions.spec.js` & `MessageList.spec.js` pass (incl. `v-memo` invalidation & DOM reuse on trim/`markAsRead`) |
-| **Phase 6** | [06-build-verification-benchmarks-lint.md](./06-build-verification-benchmarks-lint.md) | `Nicklist` (`RecycleScroller`) & `UserAvatar` (`<script setup>`) verification, full `yarn build`, `window._kiwi_exports` / `kiwi.replaceModule` / `runtimeCompiler` bundle verification, `PerformanceBenchmarks.spec.js` (1,000 msgs, 2,000 users, 10,000 `/LIST` channels, 50 channels × 500 msgs), full ESLint 9 + Stylelint 16 cleanup (`yarn lint`), full `yarn test:unit`, browser smoke test, whole-branch review | `yarn build`, `yarn lint`, `yarn test:unit` all exit 0 with 0 `[Vue warn]`; whole-branch **Gemini 4 Hydrogen** review approved |
+| **Phase 6** | [06-build-verification-benchmarks-lint.md](./06-build-verification-benchmarks-lint.md) | `Nicklist` (`RecycleScroller`) & `UserAvatar` (`<script setup>`) verification, full `yarn build`, `window._kiwi_exports` / `kiwi.replaceModule` / `runtimeCompiler` bundle verification, `PerformanceBenchmarks.spec.js` (1,000 msgs, 2,000 users, 10,000 `/LIST` channels, 50 channels × 500 msgs), full ESLint 9 + Stylelint 16 cleanup (`yarn lint`), full `yarn test:unit`, browser smoke test, whole-branch review | `yarn build`, `yarn lint`, `yarn test:unit` all exit 0 with 0 `[Vue warn]`; whole-branch review approved |
 
 ---
 

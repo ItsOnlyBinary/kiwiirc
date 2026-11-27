@@ -38,6 +38,8 @@ export default class BufferState {
         };
         this.settings = { };
         this.last_read = 0;
+        // Server time (ms) of the last `draft/read-marker` value sent to / received from the server
+        this.remote_last_read = 0;
         this.active_tab = null;
         this.active_timeout = null;
         this.message_count = 0;
@@ -439,7 +441,7 @@ export default class BufferState {
                 false
             );
         } else {
-            this.last_read = Date.now();
+            this.last_read = Math.max(this.last_read || 0, Date.now());
 
             // If running under a bouncer, set it on the server-side too
             let network = this.getNetwork();
@@ -447,7 +449,197 @@ export default class BufferState {
             if (allowedUpdate && network.connection.bncnetid) {
                 network.ircClient.bnc.bufferSeen(network.connection.bncnetid, this.name);
             }
+
+            if (allowedUpdate) {
+                this.syncReadMarker();
+            }
         }
+    }
+
+    /**
+     * Find the newest message in this buffer carrying a server provided `time` tag.
+     * @returns {{ iso: string, ms: number }|null}
+     */
+    getLatestServerTimestamp() {
+        let messages = this.getMessages();
+        let latest = null;
+        for (let i = messages.length - 1; i >= 0; i--) {
+            let msg = messages[i];
+            let timeTag = msg && msg.tags && msg.tags.time;
+            if (typeof timeTag !== 'string' || !timeTag) {
+                continue;
+            }
+            let ms = Date.parse(timeTag);
+            if (Number.isNaN(ms) || ms <= 0) {
+                continue;
+            }
+            if (!latest || ms > latest.ms) {
+                latest = { iso: timeTag, ms };
+            }
+        }
+        return latest;
+    }
+
+    /**
+     * Send a `draft/read-marker` MARKREAD for the newest server timestamped message in this
+     * buffer. The timestamp always corresponds to a real message `time` tag and is never `*`.
+     * Only sent when newer than the last known remote read marker to avoid duplicates.
+     * @param {Date|number|string} [timestamp] Optional explicit server timestamp
+     * @returns {boolean}
+     */
+    syncReadMarker(timestamp) {
+        let network = this.getNetwork();
+        let ircClient = network && network.ircClient;
+        if (
+            !ircClient ||
+            !ircClient.readMarker ||
+            typeof ircClient.readMarker.isSupported !== 'function' ||
+            !ircClient.readMarker.isSupported()
+        ) {
+            return false;
+        }
+        if (!this.isChannel() && !this.isQuery()) {
+            return false;
+        }
+
+        let candidate = null;
+        if (timestamp && timestamp !== '*') {
+            let ms = NaN;
+            if (timestamp instanceof Date) {
+                ms = timestamp.getTime();
+            } else if (typeof timestamp === 'number') {
+                ms = timestamp;
+            } else {
+                ms = Date.parse(String(timestamp).replace(/^timestamp=/, ''));
+            }
+            if (typeof ms === 'number' && !Number.isNaN(ms) && ms > 0) {
+                candidate = { iso: timestamp, ms };
+            }
+        } else {
+            candidate = this.getLatestServerTimestamp();
+        }
+
+        if (!candidate || candidate.ms <= (this.remote_last_read || 0)) {
+            return false;
+        }
+
+        let sent = ircClient.readMarker.set(this.name, candidate.iso);
+        if (sent) {
+            this.remote_last_read = candidate.ms;
+        }
+        return sent;
+    }
+
+    /**
+     * O(1) lookup of a message by its id / msgid. Falls back to the pending batch queue in case
+     * the message has not been flushed into the buffer yet.
+     * @param {string} msgid
+     * @returns {Message|undefined}
+     */
+    getMessageById(msgid) {
+        if (!msgid) {
+            return undefined;
+        }
+        let found = this.messagesObj &&
+            this.messagesObj.messageIds &&
+            this.messagesObj.messageIds[msgid];
+        if (found) {
+            return found;
+        }
+
+        let queue = this.addMessageBatch && typeof this.addMessageBatch.queue === 'function' ?
+            this.addMessageBatch.queue() :
+            [];
+        for (let i = queue.length - 1; i >= 0; i--) {
+            let msg = queue[i];
+            if (msg && (msg.id === msgid || msg.msgid === msgid)) {
+                return msg;
+            }
+        }
+        return undefined;
+    }
+
+    /**
+     * Redact (delete) a message via `draft/message-redaction`.
+     * No default reason is sent when none is given.
+     * @param {string} msgid
+     * @param {string} [reason]
+     * @returns {boolean}
+     */
+    redactMessage(msgid, reason) {
+        let network = this.getNetwork();
+        let ircClient = network && network.ircClient;
+        if (!ircClient || !ircClient.redaction) {
+            return false;
+        }
+        return ircClient.redaction.redact(this.name, msgid, reason);
+    }
+
+    /**
+     * React to a message with `+draft/react`. Applied optimistically; applying again when
+     * the echo arrives is idempotent since reactions are deduplicated per nick.
+     * @param {string} msgid
+     * @param {string} reaction
+     * @returns {boolean}
+     */
+    reactToMessage(msgid, reaction) {
+        let network = this.getNetwork();
+        let ircClient = network && network.ircClient;
+        if (!ircClient || !ircClient.reactions) {
+            return false;
+        }
+        let sent = ircClient.reactions.react(this.name, msgid, reaction);
+        if (sent) {
+            let targetMsg = this.getMessageById(msgid);
+            if (targetMsg && typeof targetMsg.applyReaction === 'function') {
+                targetMsg.applyReaction(network.nick, reaction, true);
+                this.message_count++;
+            }
+        }
+        return sent;
+    }
+
+    /**
+     * Remove a reaction from a message with `+draft/unreact`. Applied optimistically.
+     * @param {string} msgid
+     * @param {string} reaction
+     * @returns {boolean}
+     */
+    unreactToMessage(msgid, reaction) {
+        let network = this.getNetwork();
+        let ircClient = network && network.ircClient;
+        if (!ircClient || !ircClient.reactions) {
+            return false;
+        }
+        let sent = ircClient.reactions.unreact(this.name, msgid, reaction);
+        if (sent) {
+            let targetMsg = this.getMessageById(msgid);
+            if (targetMsg && typeof targetMsg.removeReaction === 'function') {
+                targetMsg.removeReaction(network.nick, reaction, true);
+                this.message_count++;
+            }
+        }
+        return sent;
+    }
+
+    /**
+     * Send a reply to a message using the `+reply` client tag.
+     * @param {string} msgid
+     * @param {string} text
+     * @param {object} opts
+     */
+    replyToMessage(msgid, text, opts = {}) {
+        if (!msgid) {
+            this.say(text, opts);
+            return;
+        }
+        this.say(text, {
+            ...opts,
+            tags: {
+                ...(opts.tags || {}),
+                '+reply': String(msgid),
+            },
+        });
     }
 
     incrementFlag(flagName) {

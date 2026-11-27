@@ -41,8 +41,8 @@
   - `buffer.getMessageById(msgid)`: O(1) lookup via `this.messagesObj.messageIds[msgid]`.
   - `buffer.redactMessage(msgid, reason)`: calls `ircClient.redaction.redact(buffer.name, msgid, reason)`.
 
-- [ ] **Step 1: Implement `readMarkerMiddleware.js` and `redactionMiddleware.js`**
-- [ ] **Step 2: Wire `markread` and `redact` handlers into `IrcClient.js` and `BufferState.js`**
+- [x] **Step 1: Implement `readMarkerMiddleware.js` and `redactionMiddleware.js`**
+- [x] **Step 2: Wire `markread` and `redact` handlers into `IrcClient.js` and `BufferState.js`**
 
 ---
 
@@ -61,8 +61,8 @@
   - `Message.applyReaction(nick, reaction, isSelf)` / `Message.removeReaction(nick, reaction, isSelf)` mutating reactive `message.reactions`.
   - `netsplitMiddleware`: collects `QUIT` events inside `batch` of type `netsplit` (and `JOIN` events inside `netjoin`), updates user presence normally, and emits a single collapsed `type: 'traffic', type_extra: 'netsplit' | 'netjoin'` message per affected channel containing `{ servers: [srv1, srv2], nicks: [...] }` instead of flooding 200 individual quit/join rows.
 
-- [ ] **Step 1: Implement `reactionsMiddleware.js` and `netsplitMiddleware.js`**
-- [ ] **Step 2: Wire `+reply`, `+draft/channel-context`, reactions, and netsplit collapsing into `IrcClient.js` & `BufferState.js`**
+- [x] **Step 1: Implement `reactionsMiddleware.js` and `netsplitMiddleware.js`**
+- [x] **Step 2: Wire `+reply`, `+draft/channel-context`, reactions, and netsplit collapsing into `IrcClient.js` & `BufferState.js`**
 
 ---
 
@@ -81,8 +81,8 @@
   - `MessageFormatter.js`: supports `\x02` (bold), `\x1D` (italic), `\x1F` (underline), `\x1E` (strikethrough), `\x11` (monospace), `\x16` (reverse video swap), `\x0F` (reset), `\x03` (0–99 fg/bg, including 99 default reset and bare `\x03` reset).
   - `renderers/Html.js`: renders semantic classes/styles for strikethrough (`line-through`), monospace (`kiwi-irc-monospace`), reverse (`kiwi-irc-reverse`), `irc-fg-colour-*` / `irc-bg-colour-*` (0–15 themed classes, 16–98 inline CSS vars/hex).
 
-- [ ] **Step 1: Create `src/helpers/IrcColours.js` and upgrade `MessageFormatter.js`, `Html.js`, and `Misc.stripStyles()`**
-- [ ] **Step 2: Write `tests/unit/IrcV3Interactive.spec.js` and extend `tests/unit/MessageParser.spec.js`**
+- [x] **Step 1: Create `src/helpers/IrcColours.js` and upgrade `MessageFormatter.js`, `Html.js`, and `Misc.stripStyles()`**
+- [x] **Step 2: Write `tests/unit/IrcV3Interactive.spec.js` and extend `tests/unit/MessageParser.spec.js`**
   - Test `MARKREAD` (never sends `*`, handles `*` unset, updates `last_read`).
   - Test `REDACT` (ignores cross-channel `msgid`, hides content, omits default reason).
   - Test `+draft/react` / `+draft/unreact` (rejects missing `+reply` or dual tags, aggregates counts).
@@ -93,9 +93,9 @@
 
 ### Task 4: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Fix any issues discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit Plan 08 changes on `vue3-20261119` (`feat(ircv3): implement read-marker, reply, react, redaction, netsplit collapsing, and full IRC formatting`).

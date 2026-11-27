@@ -90,10 +90,19 @@ export default class Message {
                 (this.tags && (this.tags['+reply'] || this.tags['+draft/reply'])) ||
                 null
         );
+        // Only the `+draft/channel-context` tag is accepted (the unprefixed name MUST NOT be
+        // used while the spec is a work in progress). An explicitly passed `channelContext`
+        // (including null) always wins over the tag fallback.
         const rawChannelContext = Object.prototype.hasOwnProperty.call(message, 'channelContext') ?
             message.channelContext :
-            (this.tags && (this.tags['+draft/channel-context'] || this.tags['+channel-context']));
+            extractChannelContextTag(this.tags, message.target);
         def(this, 'channelContext', rawChannelContext || null);
+
+        // netsplit / netjoin batch summary data
+        const netsplit = message.netsplit || null;
+        def(this, 'netsplit', netsplit);
+        def(this, 'servers', message.servers || (netsplit && netsplit.servers) || null);
+        def(this, 'nicks', message.nicks || (netsplit && netsplit.nicks) || null);
 
         this.reactions = reactive(
             message.reactions ?
@@ -268,6 +277,65 @@ export default class Message {
         this.embed.type = 'url';
     }
 
+    /**
+     * Add a reaction from a nick. Deduplicated per-nick per-reaction (case-insensitive).
+     * @param {string} nick
+     * @param {string} reaction
+     * @param {boolean} isSelf
+     * @returns {boolean}
+     */
+    applyReaction(nick, reaction, isSelf = false) {
+        if (!nick || !reaction) {
+            return false;
+        }
+
+        const existing = this.reactions[reaction];
+        const nicks = existing && Array.isArray(existing.nicks) ? existing.nicks.slice() : [];
+        const nickLower = String(nick).toLowerCase();
+        const alreadyReacted = nicks.some((n) => String(n).toLowerCase() === nickLower);
+        if (!alreadyReacted) {
+            nicks.push(nick);
+        }
+
+        // Replace the entry so Vue reactivity triggers cleanly on this.reactions
+        this.reactions[reaction] = {
+            count: nicks.length,
+            nicks,
+            selfReacted: Boolean((existing && existing.selfReacted) || isSelf),
+        };
+        return true;
+    }
+
+    /**
+     * Remove a reaction from a nick. Removes the reaction entirely once no nicks remain.
+     * @param {string} nick
+     * @param {string} reaction
+     * @param {boolean} isSelf
+     * @returns {boolean}
+     */
+    removeReaction(nick, reaction, isSelf = false) {
+        if (!nick || !reaction || !this.reactions[reaction]) {
+            return false;
+        }
+
+        const existing = this.reactions[reaction];
+        const nickLower = String(nick).toLowerCase();
+        const nicks = (Array.isArray(existing.nicks) ? existing.nicks : [])
+            .filter((n) => String(n).toLowerCase() !== nickLower);
+
+        if (nicks.length === 0) {
+            delete this.reactions[reaction];
+            return true;
+        }
+
+        this.reactions[reaction] = {
+            count: nicks.length,
+            nicks,
+            selfReacted: isSelf ? false : Boolean(existing.selfReacted),
+        };
+        return true;
+    }
+
     serialise() {
         return {
             id: this.id,
@@ -280,6 +348,20 @@ export default class Message {
             type_extra: this.type_extra,
         };
     }
+}
+
+const CHANNEL_PREFIXES = ['#', '&'];
+
+function extractChannelContextTag(tags, target) {
+    const raw = tags && tags['+draft/channel-context'];
+    if (typeof raw !== 'string' || raw.length < 2 || CHANNEL_PREFIXES.indexOf(raw[0]) === -1) {
+        return null;
+    }
+    // Must only be accepted on private messages, never on channel targets
+    if (typeof target === 'string' && target && CHANNEL_PREFIXES.indexOf(target[0]) > -1) {
+        return null;
+    }
+    return raw;
 }
 
 function extractMessageId(message) {

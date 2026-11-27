@@ -46,7 +46,8 @@ export function extractURL(str) {
 }
 
 export function stripStyles(str) {
-    return str.replace(/(\x03[0-9]{0,2})?([\x02\x16\x1d\x1f]+)?/g, '');
+    // eslint-disable-next-line no-control-regex
+    return str.replace(/\x03(?:[0-9]{1,2}(?:,[0-9]{1,2})?)?|\x04(?:[0-9a-fA-F]{6}(?:,[0-9a-fA-F]{6})?)?|[\x02\x1d\x1f\x1e\x11\x16\x0f]/g, '');
 }
 
 /**

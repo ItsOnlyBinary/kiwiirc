@@ -6,7 +6,12 @@ import { markRaw } from 'vue';
 import * as TextFormatting from '@/helpers/TextFormatting';
 import typingMiddleware from './TypingMiddleware';
 import chathistoryMiddleware from './ChathistoryMiddleware';
-import { registerIrcV3Middlewares, validateNetworkIconUrl, hasBotTag } from './ircv3';
+import {
+    registerIrcV3Middlewares,
+    validateNetworkIconUrl,
+    hasBotTag,
+    isCollapsedBatchEvent
+} from './ircv3';
 import * as ServerConnection from './ServerConnection';
 
 export function create(state, network) {
@@ -147,6 +152,69 @@ function clientMiddleware(state, network) {
     let numConnects = 0;
     let isRegistered = false;
     let channelListCache = null;
+    // msgid of incoming reaction TAGMSGs -> reaction info, so a REDACT of a reaction can undo it
+    let reactionMsgids = new Map();
+    const MAX_TRACKED_REACTIONS = 2000;
+
+    // Resolve the buffer name an IRCv3 event (REDACT, reactions) applies to
+    function resolveEventBufferName(event, client) {
+        if (
+            event.batch &&
+            event.batch.type === 'chathistory' &&
+            event.batch.params &&
+            event.batch.params[0]
+        ) {
+            return event.batch.params[0];
+        }
+        if (
+            event.target &&
+            client.user &&
+            client.user.nick &&
+            event.target.toLowerCase() === client.user.nick.toLowerCase()
+        ) {
+            return event.nick;
+        }
+        return event.target;
+    }
+
+    // Recalculate unread / highlight flags after the read marker moved
+    function recalculateUnread(buffer) {
+        if (buffer.isVisible) {
+            buffer.flag('unread', 0);
+            buffer.flag('highlight', false);
+            return;
+        }
+
+        let typesForActivity = ['privmsg', 'action', 'notice', 'wallops'];
+        if (buffer.setting('traffic_as_activity')) {
+            typesForActivity.push('traffic');
+        }
+        let selfNick = (network.nick || '').toLowerCase();
+        let lastRead = buffer.last_read || 0;
+        let unread = 0;
+        let highlight = false;
+        let messages = buffer.getMessages();
+        for (let i = messages.length - 1; i >= 0; i--) {
+            let msg = messages[i];
+            if (!msg || msg.time <= lastRead) {
+                continue;
+            }
+            if (
+                msg.ignore ||
+                typesForActivity.indexOf(msg.type) === -1 ||
+                (msg.nick && msg.nick.toLowerCase() === selfNick)
+            ) {
+                continue;
+            }
+            unread++;
+            if (msg.isHighlight) {
+                highlight = true;
+            }
+        }
+
+        buffer.flag('unread', unread);
+        buffer.flag('highlight', highlight);
+    }
 
     return function middlewareFn(client, rawEvents, parsedEvents) {
         rawEvents.use(rawEventsHandler);
@@ -405,6 +473,172 @@ function clientMiddleware(state, network) {
             }
         }
 
+        // IRCv3 draft/read-marker: MARKREAD <target> <timestamp>
+        if (command === 'markread') {
+            let buffer = event.target ? network.bufferByName(event.target) : null;
+            if (buffer && typeof event.time === 'number' && !Number.isNaN(event.time)) {
+                // Messages store their time in local time, so convert the server time
+                let localReadTime = (
+                    client.network &&
+                    typeof client.network.timeToLocal === 'function'
+                ) ?
+                    client.network.timeToLocal(event.time) :
+                    event.time;
+
+                // Read markers only ever move forward
+                buffer.remote_last_read = Math.max(buffer.remote_last_read || 0, event.time);
+                if (localReadTime > (buffer.last_read || 0)) {
+                    buffer.last_read = localReadTime;
+                }
+                recalculateUnread(buffer);
+            }
+            // A `*` timestamp means no read marker is stored on the server. Keep any local
+            // last_read value as-is.
+        }
+
+        // IRCv3 draft/message-redaction: REDACT <target> <msgid> [<reason>]
+        if (command === 'redact') {
+            let bufferName = resolveEventBufferName(event, client);
+            let buffer = bufferName ? state.getBufferByName(networkid, bufferName) : null;
+            let targetMsg = buffer ? buffer.getMessageById(event.msgid) : null;
+
+            if (buffer && targetMsg) {
+                targetMsg.redacted = {
+                    by: event.nick || '',
+                    reason: event.reason || '',
+                    time: eventTime,
+                };
+                targetMsg.message = '';
+                targetMsg.html = '';
+                targetMsg.blocks = [];
+                targetMsg.mentioned_urls = [];
+                targetMsg.hasRendered = false;
+                if (targetMsg.embed) {
+                    targetMsg.embed.payload = null;
+                }
+                buffer.message_count++;
+            }
+
+            // The redacted message may have been a reaction TAGMSG. Undo the reaction if it
+            // belongs to this same buffer.
+            let reactionInfo = reactionMsgids.get(event.msgid);
+            if (
+                reactionInfo &&
+                buffer &&
+                reactionInfo.bufferName.toLowerCase() === buffer.name.toLowerCase()
+            ) {
+                reactionMsgids.delete(event.msgid);
+                let reactedMsg = buffer.getMessageById(reactionInfo.msgid);
+                if (reactedMsg) {
+                    reactedMsg.removeReaction(
+                        reactionInfo.nick,
+                        reactionInfo.reaction,
+                        reactionInfo.isSelf
+                    );
+                    buffer.message_count++;
+                }
+            }
+            // Unknown msgids, or msgids known to belong to another buffer, are ignored
+        }
+
+        // IRCv3 +draft/react / +draft/unreact
+        if (command === 'reaction') {
+            let bufferName = resolveEventBufferName(event, client);
+            let buffer = bufferName ? state.getBufferByName(networkid, bufferName) : null;
+            let targetMsg = buffer ? buffer.getMessageById(event.msgid) : null;
+
+            if (buffer && targetMsg) {
+                const isSelf = Boolean(
+                    client.user &&
+                    client.user.nick &&
+                    event.nick &&
+                    event.nick.toLowerCase() === client.user.nick.toLowerCase()
+                );
+
+                let changed = false;
+                if (event.type === 'react') {
+                    changed = targetMsg.applyReaction(event.nick, event.reaction, isSelf);
+
+                    let reactionMsgid = event.tags && (event.tags.msgid || event.tags['draft/msgid']);
+                    if (changed && reactionMsgid) {
+                        reactionMsgids.set(reactionMsgid, {
+                            bufferName: buffer.name,
+                            msgid: event.msgid,
+                            nick: event.nick,
+                            reaction: event.reaction,
+                            isSelf,
+                        });
+                        if (reactionMsgids.size > MAX_TRACKED_REACTIONS) {
+                            reactionMsgids.delete(reactionMsgids.keys().next().value);
+                        }
+                    }
+                } else if (event.type === 'unreact') {
+                    changed = targetMsg.removeReaction(event.nick, event.reaction, isSelf);
+                }
+
+                if (changed) {
+                    buffer.message_count++;
+                }
+            }
+        }
+
+        // IRCv3 netsplit / netjoin batches collapsed into a single summary per buffer
+        if (command === 'netsplit') {
+            const isNetjoin = event.type === 'netjoin';
+            const servers = Array.isArray(event.servers) ? event.servers : [];
+            const serverStr = servers.filter((s) => !!s).join(' <-> ');
+
+            (event.buffers || []).forEach((bufferInfo) => {
+                if (!bufferInfo || !bufferInfo.name) {
+                    return;
+                }
+                if (isNetjoin && network.isBufferParting(bufferInfo.name)) {
+                    return;
+                }
+                let buffer = state.getBufferByName(networkid, bufferInfo.name);
+                if (!buffer) {
+                    return;
+                }
+                let nicks = Array.isArray(bufferInfo.nicks) ? bufferInfo.nicks.slice() : [];
+                if (nicks.length === 0) {
+                    return;
+                }
+
+                let ignoreEvent = state.setting('skipHiddenMessages') && !buffer.setting('show_joinparts');
+                if (ignoreEvent) {
+                    return;
+                }
+
+                const maxListed = 15;
+                let nickList = nicks.slice(0, maxListed).join(', ');
+                if (nicks.length > maxListed) {
+                    nickList += ` +${nicks.length - maxListed}`;
+                }
+                let label = isNetjoin ? 'Netjoin' : 'Netsplit';
+                let action = isNetjoin ? 'joined' : 'quit';
+                let userWord = nicks.length === 1 ? 'user' : 'users';
+                let messageBody = serverStr ?
+                    `${label} (${serverStr}): ${nicks.length} ${userWord} ${action} (${nickList})` :
+                    `${label}: ${nicks.length} ${userWord} ${action} (${nickList})`;
+
+                state.addMessage(buffer, {
+                    time: eventTime,
+                    server_time: serverTime,
+                    nick: '',
+                    message: messageBody,
+                    type: 'traffic',
+                    type_extra: event.type,
+                    servers: servers.slice(),
+                    nicks,
+                    netsplit: {
+                        type: event.type,
+                        servers: servers.slice(),
+                        nicks: nicks.slice(),
+                    },
+                });
+            });
+        }
+
         // Show unhandled data from the server in the servers tab
         if (command === 'unknown command') {
             let buffer = network.serverBuffer();
@@ -624,10 +858,9 @@ function clientMiddleware(state, network) {
                 text: event.message,
             });
 
-            const rawChanCtx = event.tags && (
-                event.tags['+draft/channel-context'] ||
-                event.tags['+channel-context']
-            );
+            // Only the `+draft/channel-context` tag name is accepted (spec: MUST NOT use the
+            // unprefixed name) and only on private PRIVMSG/NOTICE with a valid channel name.
+            const rawChanCtx = event.tags && event.tags['+draft/channel-context'];
             const channelContext = (
                 isPrivateMessage &&
                 typeof rawChanCtx === 'string' &&
@@ -762,7 +995,10 @@ function clientMiddleware(state, network) {
             }
 
             let ignoreEvent = state.setting('skipHiddenMessages') && !buffer.setting('show_joinparts');
-            if (!ignoreEvent || event.nick === client.user.nick) {
+            // Joins inside a netjoin batch are collapsed into one summary message per buffer
+            // by the netsplit middleware ('netsplit' event)
+            let isNetjoin = isCollapsedBatchEvent(event, 'netjoin') && event.nick !== client.user.nick;
+            if (!isNetjoin && (!ignoreEvent || event.nick === client.user.nick)) {
                 let nick = buffer.setting('show_hostnames') ?
                     TextFormatting.formatUserFull(event) :
                     TextFormatting.formatUser(event);
@@ -897,6 +1133,9 @@ function clientMiddleware(state, network) {
         }
         if (command === 'quit') {
             let buffers = state.getBuffersWithUser(networkid, event.nick);
+            // Quits inside a netsplit batch are collapsed into one summary message per buffer
+            // by the netsplit middleware ('netsplit' event). Presence is still updated below.
+            let isNetsplit = isCollapsedBatchEvent(event, 'netsplit') && event.nick !== client.user.nick;
 
             buffers.forEach((buffer) => {
                 if (!buffer) {
@@ -906,6 +1145,10 @@ function clientMiddleware(state, network) {
                 if (event.nick === client.user.nick) {
                     buffer.joined = false;
                     buffer.clearUsers();
+                }
+
+                if (isNetsplit) {
+                    return;
                 }
 
                 let ignoreEvent = state.setting('skipHiddenMessages') && !buffer.setting('show_joinparts');

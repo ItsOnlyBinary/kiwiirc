@@ -101,3 +101,9 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 - **Decision / Issue:** `irc-framework@4.14.0` uppercases all `005 RPL_ISUPPORT` parameter names (`option[0] = option[0].toUpperCase()`), storing `draft/ICON` as `client.network.options['DRAFT/ICON']`. `IrcClient.js` checks both `options['draft/ICON']` and `options['DRAFT/ICON']` (while ignoring unprefixed `ICON` per the work-in-progress `network-icon` spec).
 - **Revisit Action:** When `network-icon` graduates from `draft/ICON` to `ICON` (or when `irc-framework` normalizes case-insensitive `network.supports()` lookups), update the ISUPPORT key lookup accordingly.
 - **Status:** Open
+
+### [Plan 08] Routing of Private Messages carrying `+draft/channel-context`
+- **Area / Files:** `src/libs/IrcClient.js`, `src/libs/Message.js`
+- **Decision / Issue:** Incoming private `PRIVMSG`/`NOTICE` messages with a valid `+draft/channel-context=#channel` tag populate `message.channelContext = '#channel'` while still routing to their standard PM/notice target buffer (so `MessageRow` in Plan 16 can display a clear channel-context badge/pill without silently injecting unverified PMs into channel buffers when the sender might not be in that channel).
+- **Revisit Action:** In Plan 16 (`MessageRow.vue`), render the `message.channelContext` pill/link on private messages and decide whether an optional user setting should also allow displaying channel-context private notices inline in the referenced channel buffer when the sender is a member of that channel.
+- **Status:** Open

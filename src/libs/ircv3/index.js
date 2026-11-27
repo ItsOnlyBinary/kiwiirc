@@ -8,6 +8,18 @@ import { standardRepliesMiddleware, parseStandardReply } from './standardReplies
 import { labeledResponseMiddleware } from './labeledResponseMiddleware';
 import { echoMessageMiddleware } from './echoMessageMiddleware';
 import { postConnectSaslMiddleware } from './postConnectSaslMiddleware';
+import {
+    readMarkerMiddleware,
+    formatReadMarkerTimestamp,
+    parseMarkRead
+} from './readMarkerMiddleware';
+import { redactionMiddleware, parseRedact } from './redactionMiddleware';
+import { reactionsMiddleware, parseReaction } from './reactionsMiddleware';
+import {
+    netsplitMiddleware,
+    normaliseBatchType,
+    isCollapsedBatchEvent
+} from './netsplitMiddleware';
 
 /**
  * Validate an ISUPPORT draft/ICON (`network-icon`) URL.
@@ -64,6 +76,10 @@ export function registerIrcV3Middlewares(ircClient, state, network) {
     ircClient.use(labeledResponseMiddleware());
     ircClient.use(echoMessageMiddleware(state, network));
     ircClient.use(postConnectSaslMiddleware(state, network));
+    ircClient.use(readMarkerMiddleware(state, network));
+    ircClient.use(redactionMiddleware(state, network));
+    ircClient.use(reactionsMiddleware(state, network));
+    ircClient.use(netsplitMiddleware(state, network));
 
     return ircClient;
 }
@@ -76,7 +92,17 @@ export {
     parseStandardReply,
     labeledResponseMiddleware,
     echoMessageMiddleware,
-    postConnectSaslMiddleware
+    postConnectSaslMiddleware,
+    readMarkerMiddleware,
+    formatReadMarkerTimestamp,
+    parseMarkRead,
+    redactionMiddleware,
+    parseRedact,
+    reactionsMiddleware,
+    parseReaction,
+    netsplitMiddleware,
+    normaliseBatchType,
+    isCollapsedBatchEvent
 };
 
 export default registerIrcV3Middlewares;

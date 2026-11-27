@@ -2,6 +2,7 @@
 
 import { escapeHtml } from '@/helpers/utils';
 import { renderIconSvg } from '@/helpers/Icons';
+import { getIrcColourClass, getIrcColourStyle } from '@/helpers/IrcColours';
 import getState from '@/libs/state';
 import * as EmojiProvider from '@/libs/EmojiProvider';
 
@@ -14,27 +15,47 @@ function render(blocks, renderEmoticons) {
         !!renderEmoticons;
 
     const retHtml = blocks.reduce((html, block) => {
-        // a
         let style = '';
         let classes = '';
+        const textDecorations = [];
 
         Object.keys(block.styles).forEach((s) => {
             if (s === 'underline') {
-                style += 'text-decoration:underline;';
+                textDecorations.push('underline');
+            } else if (s === 'strikethrough') {
+                classes += 'kiwi-irc-strikethrough ';
+                textDecorations.push('line-through');
             } else if (s === 'bold') {
                 style += 'font-weight:bold;';
             } else if (s === 'italic') {
                 style += 'font-style:italic;';
+            } else if (s === 'monospace') {
+                classes += 'kiwi-irc-monospace ';
+                style += 'font-family:monospace;';
+            } else if (s === 'reverse') {
+                classes += 'kiwi-irc-reverse ';
             } else if (s === 'quote') {
                 classes += 'kiwi-formatting-extras-quote ';
             } else if (s === 'block') {
                 classes += 'kiwi-formatting-extras-block ';
             } else if (s === 'color') {
-                classes += `irc-fg-colour-${block.styles[s]} `;
+                const fgClass = getIrcColourClass(block.styles[s], false);
+                if (fgClass) {
+                    classes += `${fgClass} `;
+                }
+                style += getIrcColourStyle(block.styles[s], false);
             } else if (s === 'background') {
-                classes += `irc-bg-colour-${block.styles[s]} `;
+                const bgClass = getIrcColourClass(block.styles[s], true);
+                if (bgClass) {
+                    classes += `${bgClass} `;
+                }
+                style += getIrcColourStyle(block.styles[s], true);
             }
         });
+
+        if (textDecorations.length > 0) {
+            style = `text-decoration:${textDecorations.join(' ')};` + style;
+        }
 
         let content;
         switch (block.type) {

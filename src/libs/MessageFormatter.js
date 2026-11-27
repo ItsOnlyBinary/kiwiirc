@@ -1,5 +1,7 @@
 'kiwi public';
 
+import { IRC_COLOUR_NAMES } from '@/helpers/IrcColours';
+
 const tokens = Object.create(null);
 
 /**
@@ -214,6 +216,40 @@ tokens['\x1F'] = {
     },
 };
 
+// Strikethrough
+tokens['\x1E'] = {
+    token: '\x1E',
+    extra: false,
+    fn: function parseToken(inp, pos, block, prevBlock, openToks) {
+        if (openToks[this.token]) {
+            delete block.styles.strikethrough;
+            openToks[this.token] = null;
+        } else {
+            openToks[this.token] = true;
+            block.styles.strikethrough = true;
+        }
+
+        return null;
+    },
+};
+
+// Monospace
+tokens['\x11'] = {
+    token: '\x11',
+    extra: false,
+    fn: function parseToken(inp, pos, block, prevBlock, openToks) {
+        if (openToks[this.token]) {
+            delete block.styles.monospace;
+            openToks[this.token] = null;
+        } else {
+            openToks[this.token] = true;
+            block.styles.monospace = true;
+        }
+
+        return null;
+    },
+};
+
 // Clear all styles
 tokens['\x0F'] = {
     token: '\x0F',
@@ -226,41 +262,33 @@ tokens['\x0F'] = {
     },
 };
 
-// Colours
+// Colours (0-99)
 tokens['\x03'] = {
     token: '\x03',
     extra: false,
     fn: function parseToken(inp, pos, block) {
-        let colours = {
-            0: 'white',
-            1: 'black',
-            2: 'blue',
-            3: 'green',
-            4: 'light-red',
-            5: 'brown',
-            6: 'purple',
-            7: 'orange',
-            8: 'yellow',
-            9: 'light-green',
-            10: 'cyan',
-            11: 'light-cyan',
-            12: 'light-blue',
-            13: 'pink',
-            14: 'grey',
-            15: 'light-grey',
-        };
-
-        let colourMatchRegexp = /^\x03(([0-9][0-9]?)(,([0-9][0-9]?))?)/;
+        // eslint-disable-next-line no-control-regex
+        let colourMatchRegexp = /^\x03([0-9]{1,2})(?:,([0-9]{1,2}))?/;
         let match = colourMatchRegexp.exec(inp.substr(pos, 6));
         if (match) {
-            // fg colour = 2, bg colour = 4
-            let fgColour = colours[parseInt(match[2], 10)];
-            let bgColour = colours[parseInt(match[4], 10)];
-            if (typeof fgColour !== 'undefined') {
-                block.styles.color = fgColour;
+            let fgNum = parseInt(match[1], 10);
+            if (fgNum === 99) {
+                delete block.styles.color;
+            } else if (fgNum >= 0 && fgNum <= 15) {
+                block.styles.color = IRC_COLOUR_NAMES[fgNum];
+            } else if (fgNum >= 16 && fgNum <= 98) {
+                block.styles.color = fgNum;
             }
-            if (typeof bgColour !== 'undefined') {
-                block.styles.background = bgColour;
+
+            if (typeof match[2] !== 'undefined') {
+                let bgNum = parseInt(match[2], 10);
+                if (bgNum === 99) {
+                    delete block.styles.background;
+                } else if (bgNum >= 0 && bgNum <= 15) {
+                    block.styles.background = IRC_COLOUR_NAMES[bgNum];
+                } else if (bgNum >= 16 && bgNum <= 98) {
+                    block.styles.background = bgNum;
+                }
             }
 
             return pos + match[0].length;
@@ -274,11 +302,43 @@ tokens['\x03'] = {
     },
 };
 
-// Reverse (unimplemented)
+// Hex colours (\x04RRGGBB or \x04RRGGBB,RRGGBB)
+tokens['\x04'] = {
+    token: '\x04',
+    extra: false,
+    fn: function parseToken(inp, pos, block) {
+        // eslint-disable-next-line no-control-regex
+        let hexMatchRegexp = /^\x04([0-9a-fA-F]{6})(?:,([0-9a-fA-F]{6}))?/;
+        let match = hexMatchRegexp.exec(inp.substr(pos, 14));
+        if (match) {
+            block.styles.color = '#' + match[1].toLowerCase();
+            if (typeof match[2] !== 'undefined') {
+                block.styles.background = '#' + match[2].toLowerCase();
+            }
+
+            return pos + match[0].length;
+        }
+
+        delete block.styles.color;
+        delete block.styles.background;
+
+        return null;
+    },
+};
+
+// Reverse video swap
 tokens['\x16'] = {
     token: '\x16',
     extra: false,
-    fn: function parseToken() {
+    fn: function parseToken(inp, pos, block, prevBlock, openToks) {
+        if (openToks[this.token]) {
+            delete block.styles.reverse;
+            openToks[this.token] = null;
+        } else {
+            openToks[this.token] = true;
+            block.styles.reverse = true;
+        }
+
         return null;
     },
 };

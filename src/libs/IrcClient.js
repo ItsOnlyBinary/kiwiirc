@@ -6,6 +6,7 @@ import { markRaw } from 'vue';
 import * as TextFormatting from '@/helpers/TextFormatting';
 import typingMiddleware from './TypingMiddleware';
 import chathistoryMiddleware from './ChathistoryMiddleware';
+import { registerIrcV3Middlewares, validateNetworkIconUrl, hasBotTag } from './ircv3';
 import * as ServerConnection from './ServerConnection';
 
 export function create(state, network) {
@@ -16,6 +17,7 @@ export function create(state, network) {
         version: null,
         enable_chghost: true,
         enable_setname: true,
+        enable_echomessage: true,
         message_max_length: 350,
     });
     ircClient.requestCap('znc.in/self-message');
@@ -147,8 +149,9 @@ function clientMiddleware(state, network) {
     let channelListCache = null;
 
     return function middlewareFn(client, rawEvents, parsedEvents) {
-        parsedEvents.use(parsedEventsHandler);
         rawEvents.use(rawEventsHandler);
+        registerIrcV3Middlewares(client, state, network);
+        parsedEvents.use(parsedEventsHandler);
 
         client.on('connecting', () => {
             network.state_error = '';
@@ -156,6 +159,8 @@ function clientMiddleware(state, network) {
             network.last_error = '';
             network.last_error_numeric = 0;
             network.isupportNetwork = '';
+            network.iconUrl = '';
+            network.utf8Only = false;
         });
 
         client.on('connected', () => {
@@ -307,15 +312,34 @@ function clientMiddleware(state, network) {
                 network.name = client.network.name;
             }
 
-            const isupportNetwork = (
+            const options = (
                 client.network &&
-                client.network.options &&
-                client.network.options.NETWORK
+                client.network.options
             ) || (
                 event &&
-                event.options &&
-                event.options.NETWORK
-            ) || '';
+                event.options
+            ) || {};
+
+            const isUtf8Only = Boolean(options.UTF8ONLY);
+            network.utf8Only = isUtf8Only;
+            if (isUtf8Only) {
+                network.connection.encoding = 'utf8';
+                if (client.options) {
+                    client.options.encoding = 'utf8';
+                }
+                if (client.connection && client.connection.options) {
+                    client.connection.options.encoding = 'utf8';
+                }
+            }
+
+            const rawIcon = Object.prototype.hasOwnProperty.call(options, 'draft/ICON') ?
+                options['draft/ICON'] :
+                options['DRAFT/ICON'];
+            network.iconUrl = typeof rawIcon === 'string' ?
+                validateNetworkIconUrl(rawIcon) :
+                '';
+
+            const isupportNetwork = options.NETWORK || '';
 
             if (isupportNetwork && network.isupportNetwork !== isupportNetwork) {
                 network.isupportNetwork = isupportNetwork;
@@ -325,6 +349,58 @@ function clientMiddleware(state, network) {
                     storageKey: typeof network.getStorageKey === 'function' ?
                         network.getStorageKey() :
                         isupportNetwork.trim().toLowerCase(),
+                });
+            }
+        }
+
+        if (command === 'standard reply') {
+            if (event.handled || event._echoReconciled) {
+                next();
+                return;
+            }
+
+            let targetBuffer = null;
+            const contextList = Array.isArray(event.context) ? event.context : [];
+            for (let i = 0; i < contextList.length; i++) {
+                const ctx = contextList[i];
+                if (ctx && (network.isChannelName(ctx) || network.bufferByName(ctx))) {
+                    targetBuffer = network.bufferByName(ctx) ||
+                        state.getOrAddBufferByName(networkid, ctx);
+                    break;
+                }
+            }
+
+            if (!targetBuffer) {
+                const activeBuffer = state.getActiveBuffer();
+                if (
+                    activeBuffer &&
+                    activeBuffer.networkid === network.id &&
+                    !activeBuffer.isSpecial()
+                ) {
+                    targetBuffer = activeBuffer;
+                } else {
+                    targetBuffer = network.serverBuffer();
+                }
+            }
+
+            if (targetBuffer) {
+                const stdCmd = event.command || '*';
+                const prefix = stdCmd && stdCmd !== '*' ?
+                    `[${event.type} ${stdCmd} ${event.code}]` :
+                    `[${event.type} ${event.code}]`;
+                const msgText = event.description ?
+                    `${prefix} ${event.description}` :
+                    prefix;
+                const msgType = event.type === 'NOTE' ? 'notice' : 'error';
+
+                state.addMessage(targetBuffer, {
+                    time: eventTime,
+                    server_time: serverTime,
+                    nick: '*',
+                    message: msgText,
+                    type: msgType,
+                    type_extra: (event.type || '').toLowerCase(),
+                    tags: event.tags || {},
                 });
             }
         }
@@ -428,6 +504,19 @@ function clientMiddleware(state, network) {
         }
 
         if (command === 'message') {
+            if (event._echoReconciled || event.handled) {
+                next();
+                return;
+            }
+
+            const isBotTag = hasBotTag(event.tags);
+            if (isBotTag && event.nick) {
+                let existingUser = state.getUser(networkid, event.nick);
+                if (existingUser) {
+                    existingUser.botTag = true;
+                }
+            }
+
             let isPrivateMessage = false;
             let bufferName = event.from_server ? '*' : event.target;
 
@@ -535,6 +624,25 @@ function clientMiddleware(state, network) {
                 text: event.message,
             });
 
+            const rawChanCtx = event.tags && (
+                event.tags['+draft/channel-context'] ||
+                event.tags['+channel-context']
+            );
+            const channelContext = (
+                isPrivateMessage &&
+                typeof rawChanCtx === 'string' &&
+                network.isChannelName(rawChanCtx)
+            ) ? rawChanCtx : null;
+            const replyTo = (
+                event.tags &&
+                (event.tags['+reply'] || event.tags['+draft/reply'])
+            ) || null;
+            const senderUserForBot = event.nick ? state.getUser(networkid, event.nick) : null;
+            const fromBot = Boolean(
+                isBotTag ||
+                (senderUserForBot && senderUserForBot.isBot)
+            );
+
             let message = {
                 time: eventTime,
                 server_time: serverTime,
@@ -545,6 +653,9 @@ function clientMiddleware(state, network) {
                 message: messageBody,
                 type: event.type,
                 tags: event.tags || {},
+                fromBot,
+                replyTo,
+                channelContext,
             };
 
             // If this is a new PM and the sending user is not exempt from blocks, ignore it
@@ -630,13 +741,17 @@ function clientMiddleware(state, network) {
                 buffer.rename(event.channel);
             }
 
-            state.addUserToBuffer(buffer, {
+            const joinUser = {
                 nick: event.nick,
                 username: event.ident,
                 host: event.hostname,
                 realname: event.gecos,
                 account: event.account || '',
-            });
+            };
+            if (hasBotTag(event.tags)) {
+                joinUser.botTag = true;
+            }
+            state.addUserToBuffer(buffer, joinUser);
 
             if (event.nick === client.user.nick) {
                 buffer.enabled = true;

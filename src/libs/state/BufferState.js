@@ -4,6 +4,7 @@ import { reactive, shallowReactive, markRaw } from 'vue';
 import { def } from './common';
 import batchedAdd from '../batchedAdd';
 import * as bufferTools from '../bufferTools';
+import { splitUtf8Lines, sendTaggedAction } from '../ircv3';
 
 let nextBufferId = 0;
 
@@ -569,24 +570,92 @@ export default class BufferState {
 
     say(message, opts = {}) {
         let network = this.getNetwork();
-        let newMessage = {
-            time: Date.now(),
-            nick: network.nick,
-            message: message,
-            tags: opts.tags || {},
-            type: opts.type || 'privmsg',
-        };
+        let ircClient = network.ircClient;
+        let type = opts.type || 'privmsg';
 
-        this.state.addMessage(this, newMessage);
+        if (type === 'tagmsg') {
+            let newMessage = {
+                time: Date.now(),
+                nick: network.nick,
+                message: message,
+                tags: opts.tags || {},
+                type: type,
+            };
 
-        let fnNames = {
-            privmsg: 'say',
-            action: 'action',
-            notice: 'notice',
-            tagmsg: 'tagmsg',
-        };
-        let fnName = fnNames[opts.type] || 'say';
-        network.ircClient[fnName](this.name, message, opts.tags);
+            this.state.addMessage(this, newMessage);
+            ircClient.tagmsg(this.name, opts.tags);
+            return;
+        }
+
+        let maxBytes = Math.max(
+            1,
+            ((ircClient && ircClient.options && ircClient.options.message_max_length) || 350) -
+                (type === 'action' ? 9 : 0)
+        );
+        let chunks = splitUtf8Lines(message, maxBytes);
+        if (chunks.length === 0 && message) {
+            chunks = [String(message)];
+        }
+
+        let echoEnabled = Boolean(
+            ircClient &&
+            ircClient.echoMessage &&
+            typeof ircClient.echoMessage.isEnabled === 'function' &&
+            ircClient.echoMessage.isEnabled()
+        );
+        let labeledEnabled = Boolean(
+            echoEnabled &&
+            ircClient &&
+            ircClient.labeled &&
+            typeof ircClient.labeled.isSupported === 'function' &&
+            ircClient.labeled.isSupported()
+        );
+
+        chunks.forEach((chunk) => {
+            let chunkTags = { ...(opts.tags || {}) };
+            if (labeledEnabled && !chunkTags.label) {
+                chunkTags.label = ircClient.labeled.nextLabel();
+            }
+
+            let newMessage = {
+                time: Date.now(),
+                nick: network.nick,
+                message: chunk,
+                tags: chunkTags,
+                type: type,
+                pending: echoEnabled,
+                label: chunkTags.label || null,
+            };
+
+            let addedMsg = this.state.addMessage(this, newMessage);
+            if (echoEnabled && addedMsg && ircClient.echoMessage) {
+                ircClient.echoMessage.trackPending({
+                    message: addedMsg,
+                    buffer: this,
+                    target: this.name,
+                    type: type,
+                    rawText: chunk,
+                    formatted: false,
+                    label: chunkTags.label || null,
+                });
+            }
+
+            if (type === 'action') {
+                sendTaggedAction(ircClient, this.name, chunk, chunkTags);
+            } else if (type === 'notice') {
+                ircClient.notice(
+                    this.name,
+                    chunk,
+                    Object.keys(chunkTags).length > 0 ? chunkTags : opts.tags
+                );
+            } else {
+                ircClient.say(
+                    this.name,
+                    chunk,
+                    Object.keys(chunkTags).length > 0 ? chunkTags : opts.tags
+                );
+            }
+        });
     }
 
     join() {

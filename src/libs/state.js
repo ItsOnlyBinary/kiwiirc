@@ -726,7 +726,15 @@ function createNewState() {
             }
 
             let user = message.nick ? this.getUser(buffer.networkid, message.nick) : null;
-            let bufferMessage = new Message(message, user);
+            let bufferMessage = message instanceof Message ?
+                message :
+                new Message(message, user);
+            if (message instanceof Message && user && !bufferMessage.user) {
+                bufferMessage.user = user;
+                if (user.isBot) {
+                    bufferMessage.fromBot = true;
+                }
+            }
             let isSystemOrSelf = (
                 !message.nick ||
                 message.nick === '*' ||
@@ -882,6 +890,7 @@ function createNewState() {
             }
 
             this.$emit('message.new', { message: bufferMessage, buffer });
+            return bufferMessage;
         },
 
         addMessageNoRepeat(buffer, message) {

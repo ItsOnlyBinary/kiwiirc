@@ -3,6 +3,7 @@
 import * as TextFormatting from '@/helpers/TextFormatting';
 import * as Misc from '@/helpers/Misc';
 import AliasRewriter from './AliasRewriter';
+import { splitUtf8Lines, sendTaggedAction } from './ircv3';
 
 // Map of commandName=commandHandlerFn
 const inputCommands = {};
@@ -166,36 +167,91 @@ function handleMessage(type, event, command, line, context) {
     }
 
     let buffer = localBuffer.length && this.state.getOrAddBufferByName(network.id, localBuffer);
-    if (buffer) {
-        let textFormatType = 'privmsg';
-        if (type === 'action') {
-            textFormatType = 'action';
-        } else if (type === 'notice') {
-            textFormatType = 'notice';
-        }
-
-        let messageBody = TextFormatting.formatText(textFormatType, {
-            nick: network.nick,
-            text: message,
-        });
-
-        let newMessage = {
-            time: Date.now(),
-            nick: network.nick,
-            message: messageBody,
-            type: type,
-        };
-
-        this.state.addMessage(buffer, newMessage);
+    let textFormatType = 'privmsg';
+    if (type === 'action') {
+        textFormatType = 'action';
+    } else if (type === 'notice') {
+        textFormatType = 'notice';
     }
 
-    let fnNames = {
-        privmsg: 'say',
-        action: 'action',
-        notice: 'notice',
-    };
-    let fnName = fnNames[type] || 'say';
-    network.ircClient[fnName](bufferName, message);
+    let maxBytes = Math.max(
+        1,
+        ((network.ircClient &&
+            network.ircClient.options &&
+            network.ircClient.options.message_max_length) ||
+            350) - (type === 'action' ? 9 : 0)
+    );
+    let chunks = splitUtf8Lines(message, maxBytes);
+    if (chunks.length === 0 && message) {
+        chunks = [String(message)];
+    }
+
+    let echoEnabled = Boolean(
+        network.ircClient &&
+        network.ircClient.echoMessage &&
+        typeof network.ircClient.echoMessage.isEnabled === 'function' &&
+        network.ircClient.echoMessage.isEnabled()
+    );
+    let labeledEnabled = Boolean(
+        echoEnabled &&
+        network.ircClient.labeled &&
+        typeof network.ircClient.labeled.isSupported === 'function' &&
+        network.ircClient.labeled.isSupported()
+    );
+
+    chunks.forEach((chunk) => {
+        let chunkTags = {};
+        if (labeledEnabled) {
+            chunkTags.label = network.ircClient.labeled.nextLabel();
+        }
+
+        if (buffer) {
+            let messageBody = TextFormatting.formatText(textFormatType, {
+                nick: network.nick,
+                text: chunk,
+            });
+
+            let newMessage = {
+                time: Date.now(),
+                nick: network.nick,
+                message: messageBody,
+                type: type,
+                tags: chunkTags,
+                pending: echoEnabled,
+                label: chunkTags.label || null,
+            };
+
+            let addedMsg = this.state.addMessage(buffer, newMessage);
+            if (echoEnabled && addedMsg && network.ircClient.echoMessage) {
+                network.ircClient.echoMessage.trackPending({
+                    message: addedMsg,
+                    buffer,
+                    target: bufferName,
+                    type,
+                    rawText: chunk,
+                    formatted: true,
+                    textFormatType,
+                    label: chunkTags.label || null,
+                });
+            }
+        }
+
+        if (type === 'action') {
+            sendTaggedAction(network.ircClient, bufferName, chunk, chunkTags);
+        } else if (type === 'notice') {
+            network.ircClient.notice(
+                bufferName,
+                chunk,
+                Object.keys(chunkTags).length > 0 ? chunkTags : undefined
+            );
+        } else {
+            network.ircClient.say(
+                bufferName,
+                chunk,
+                Object.keys(chunkTags).length > 0 ? chunkTags : undefined
+            );
+        }
+    });
 }
 
 inputCommands.msg = function inputCommandMsg(event, command, line, context) {
@@ -224,12 +280,107 @@ inputCommands.dice = function inputCommandDice(event, command, line, context) {
         sides: TextFormatting.formatNumber(sides),
         number: TextFormatting.formatNumber(rndNumber),
     });
-    network.ircClient.action(buffer.name, msg);
-    this.state.addMessage(buffer, {
+
+    let echoEnabled = Boolean(
+        network.ircClient &&
+        network.ircClient.echoMessage &&
+        typeof network.ircClient.echoMessage.isEnabled === 'function' &&
+        network.ircClient.echoMessage.isEnabled()
+    );
+    let labeledEnabled = Boolean(
+        echoEnabled &&
+        network.ircClient.labeled &&
+        typeof network.ircClient.labeled.isSupported === 'function' &&
+        network.ircClient.labeled.isSupported()
+    );
+    let chunkTags = {};
+    if (labeledEnabled) {
+        chunkTags.label = network.ircClient.labeled.nextLabel();
+    }
+
+    let addedMsg = this.state.addMessage(buffer, {
+        time: Date.now(),
         nick: network.nick,
         message: msg,
         type: 'action',
+        tags: chunkTags,
+        pending: echoEnabled,
+        label: chunkTags.label || null,
     });
+    if (echoEnabled && addedMsg && network.ircClient.echoMessage) {
+        network.ircClient.echoMessage.trackPending({
+            message: addedMsg,
+            buffer,
+            target: buffer.name,
+            type: 'action',
+            rawText: msg,
+            formatted: false,
+            label: chunkTags.label || null,
+        });
+    }
+    sendTaggedAction(network.ircClient, buffer.name, msg, chunkTags);
+};
+
+inputCommands.sasl = function inputCommandSasl(event, command, line, context) {
+    event.handled = true;
+    const { network, buffer } = context;
+
+    const trimmed = (line || '').trim();
+    if (!trimmed) {
+        this.state.addMessage(buffer, {
+            nick: '*',
+            message: 'Usage: /sasl <account> <password>',
+            type: 'error',
+        });
+        return;
+    }
+
+    const tokens = trimmed.split(/\s+/);
+    let mechanism = 'PLAIN';
+    let account = '';
+    let password = '';
+
+    const firstUpper = tokens[0].toUpperCase();
+    if (firstUpper === 'EXTERNAL') {
+        mechanism = 'EXTERNAL';
+        account = tokens[1] || '';
+        password = tokens.slice(2).join(' ');
+    } else if (firstUpper === 'PLAIN' && tokens.length >= 3) {
+        mechanism = 'PLAIN';
+        account = tokens[1];
+        password = tokens.slice(2).join(' ');
+    } else {
+        account = tokens[0];
+        password = tokens.slice(1).join(' ');
+    }
+
+    if (mechanism !== 'EXTERNAL' && (!account || !password)) {
+        this.state.addMessage(buffer, {
+            nick: '*',
+            message: 'Usage: /sasl <account> <password>',
+            type: 'error',
+        });
+        return;
+    }
+
+    if (
+        !network.ircClient ||
+        !network.ircClient.sasl ||
+        typeof network.ircClient.sasl.isSupported !== 'function' ||
+        !network.ircClient.sasl.isSupported()
+    ) {
+        this.state.addMessage(buffer, {
+            nick: '*',
+            message: 'SASL authentication is not available on this network.',
+            type: 'error',
+        });
+        return;
+    }
+
+    const res = network.ircClient.sasl.authenticate(account, password, mechanism);
+    if (res && typeof res.catch === 'function') {
+        res.catch(() => {});
+    }
 };
 
 inputCommands.ctcp = function inputCommandCtcp(event, command, line, context) {

@@ -95,3 +95,9 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 - **Decision / Issue:** Removing the expensive `deep: true` `networks` watcher in `StatePersistence.js` makes persistence purely event-driven (`network.new`, `network.removed`, `buffer.new`, `buffer.close`, `buffer.rename`, `*.setting.changed`). Legacy `NetworkSettings.vue` mutates fields like `network.connection.server`, `network.name`, and `network.auto_commands` directly via `v-model` without emitting an explicit network-updated event, so edits made in `NetworkSettings` without another network/buffer lifecycle event won't immediately trigger `saveNetworks()`.
 - **Revisit Action:** Add an explicit `network.updated` event (or call `state.persistence.saveNetworks()`) in `StatePersistence.js` and `NetworkSettings.vue` when redesigning `NetworkSettings.vue` in Plan 20 (`20-settings-views-redesign.md`).
 - **Status:** Open
+
+### [Plan 07] `irc-framework` Uppercasing of `RPL_ISUPPORT` Token Keys (`draft/ICON` → `DRAFT/ICON`)
+- **Area / Files:** `src/libs/IrcClient.js`, `node_modules/irc-framework/src/commands/handlers/registration.js`, `plans2/irc-framework-improvements.md`
+- **Decision / Issue:** `irc-framework@4.14.0` uppercases all `005 RPL_ISUPPORT` parameter names (`option[0] = option[0].toUpperCase()`), storing `draft/ICON` as `client.network.options['DRAFT/ICON']`. `IrcClient.js` checks both `options['draft/ICON']` and `options['DRAFT/ICON']` (while ignoring unprefixed `ICON` per the work-in-progress `network-icon` spec).
+- **Revisit Action:** When `network-icon` graduates from `draft/ICON` to `ICON` (or when `irc-framework` normalizes case-insensitive `network.supports()` lookups), update the ISUPPORT key lookup accordingly.
+- **Status:** Open

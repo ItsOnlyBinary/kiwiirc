@@ -19,12 +19,21 @@ function maybeMarkRaw(val) {
     return val && (typeof val === 'object' || typeof val === 'function') ? markRaw(val) : val;
 }
 
+function hasBotTag(tags) {
+    return Boolean(
+        tags &&
+        typeof tags === 'object' &&
+        Object.prototype.hasOwnProperty.call(tags, 'bot')
+    );
+}
+
 export default class Message {
     constructor(message, user) {
         // instance_num is a running number for all messages created within Kiwi. Used to order
         // messages if the message time is the same.
         def(this, 'instance_num', nextId++);
-        def(this, 'id', extractMessageId(message) || nextId++);
+        def(this, 'msgid', extractMessageId(message) || null);
+        def(this, 'id', message.id || this.msgid || nextId++);
 
         // internal_time is used to allow for a getter/setter
         // so day_num can be updated if the time is changed
@@ -38,11 +47,72 @@ export default class Message {
         def(this, 'server_time', message.server_time || this.time);
         def(this, 'nick', message.nick);
         def(this, 'message', message.message);
-        def(this, 'tags', message.tags);
+        def(this, 'tags', message.tags || {});
         def(this, 'type', message.type || 'message');
         def(this, 'type_extra', message.type_extra);
         def(this, 'ignore', false);
         def(this, 'mentioned_urls', []);
+        def(this, 'label', message.label || (this.tags && this.tags.label) || null);
+
+        const pendingRef = shallowRef(Boolean(message.pending));
+        Object.defineProperty(this, 'pending', {
+            enumerable: true,
+            configurable: true,
+            get() {
+                return pendingRef.value;
+            },
+            set(val) {
+                pendingRef.value = Boolean(val);
+            },
+        });
+
+        const failedRef = shallowRef(Boolean(message.failed));
+        Object.defineProperty(this, 'failed', {
+            enumerable: true,
+            configurable: true,
+            get() {
+                return failedRef.value;
+            },
+            set(val) {
+                failedRef.value = Boolean(val);
+            },
+        });
+
+        def(
+            this,
+            'fromBot',
+            Boolean(message.fromBot || hasBotTag(this.tags) || (user && user.isBot))
+        );
+        def(
+            this,
+            'replyTo',
+            message.replyTo ||
+                (this.tags && (this.tags['+reply'] || this.tags['+draft/reply'])) ||
+                null
+        );
+        const rawChannelContext = Object.prototype.hasOwnProperty.call(message, 'channelContext') ?
+            message.channelContext :
+            (this.tags && (this.tags['+draft/channel-context'] || this.tags['+channel-context']));
+        def(this, 'channelContext', rawChannelContext || null);
+
+        this.reactions = reactive(
+            message.reactions ?
+                Object.assign(Object.create(null), message.reactions) :
+                Object.create(null)
+        );
+
+        const redactedRef = shallowRef(message.redacted || null);
+        Object.defineProperty(this, 'redacted', {
+            enumerable: true,
+            configurable: true,
+            get() {
+                return redactedRef.value;
+            },
+            set(val) {
+                redactedRef.value = val;
+            },
+        });
+
         // If embed.payload is truthy, it will be embedded within the message
         this.embed = reactive({ type: 'url', payload: null });
 
@@ -213,9 +283,13 @@ export default class Message {
 }
 
 function extractMessageId(message) {
-    if (!message.tags) {
+    if (!message) {
         return undefined;
     }
 
-    return message.tags.msgid || message.tags['draft/msgid'] || undefined;
+    return (
+        message.msgid ||
+        (message.tags && (message.tags.msgid || message.tags['draft/msgid'])) ||
+        undefined
+    );
 }

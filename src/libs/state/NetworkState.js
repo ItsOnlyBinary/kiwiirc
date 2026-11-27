@@ -26,6 +26,10 @@ export default class NetworkState {
         this.ircd = '';
         // Network name reported by IRC 005 RPL_ISUPPORT NETWORK
         this.isupportNetwork = '';
+        // Validated https: icon URL reported by IRC 005 RPL_ISUPPORT draft/ICON
+        this.iconUrl = '';
+        // Whether the server advertised UTF8ONLY in IRC 005 RPL_ISUPPORT
+        this.utf8Only = false;
         this.connection = {
             server: '',
             port: 6667,

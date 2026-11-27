@@ -23,6 +23,23 @@ export default function chathistoryMiddleware() {
             client.chathistory.batchCallbacks.resolve(target, event);
         }
 
+        if (
+            command === 'standard reply' &&
+            event &&
+            String(event.type || '').toUpperCase() === 'FAIL' &&
+            String(event.command || '').toLowerCase() === 'chathistory' &&
+            client.chathistory
+        ) {
+            let target = (event.context && (event.context[1] || event.context[0])) || '';
+            client.chathistory.batchCallbacks.resolve(target);
+
+            if (String(event.code || '').toLowerCase() === 'invalid_target') {
+                event.handled = true;
+                next();
+                return;
+            }
+        }
+
         // This is sent as 'unknown command', its been structured this way so hopefully it
         // will still work if a fail handler is ever created in irc-fw
         if (event?.command?.toLowerCase() === 'fail' && event.params[0].toLowerCase() === 'chathistory') {

@@ -53,8 +53,8 @@
   - `sendTaggedAction(ircClient, target, message, tags)`: sends CTCP `ACTION` via `new Irc.Message('PRIVMSG', target, '\x01ACTION ' + message + '\x01')` with `.tags = tags` (working around `irc-framework@4.14.0` `client.action()` tag drop).
   - `splitUtf8Lines(text, maxBytes)`: splits text cleanly without breaking multi-byte UTF-8 codepoints or surrogate pairs.
 
-- [ ] **Step 1: Extend `Message.js` and `NetworkState.js` with IRCv3 metadata fields**
-- [ ] **Step 2: Create `src/libs/ircv3/utf8Split.js`, `sendTaggedAction.js`, and `index.js`**
+- [x] **Step 1: Extend `Message.js` and `NetworkState.js` with IRCv3 metadata fields**
+- [x] **Step 2: Create `src/libs/ircv3/utf8Split.js`, `sendTaggedAction.js`, and `index.js`**
 
 ---
 
@@ -77,8 +77,8 @@
     - Attaches `client.labeled` API: `isSupported()`, `nextLabel()` (unique <=64-byte opaque ID), `send(ircMessage, { timeoutMs = 15000 })` → `Promise<{ ack, batch, reply, standardReply }>`.
     - Handles `ACK` command and `batch end labeled-response` / single tagged replies matching pending labels.
 
-- [ ] **Step 1: Implement `standardRepliesMiddleware.js` and `labeledResponseMiddleware.js`**
-- [ ] **Step 2: Wire `standard reply` handling in `IrcClient.js`** (surface structured `error`/`notice` messages cleanly; let `ChathistoryMiddleware` consume `FAIL CHATHISTORY` via `standard reply` as well).
+- [x] **Step 1: Implement `standardRepliesMiddleware.js` and `labeledResponseMiddleware.js`**
+- [x] **Step 2: Wire `standard reply` handling in `IrcClient.js`** (surface structured `error`/`notice` messages cleanly; let `ChathistoryMiddleware` consume `FAIL CHATHISTORY` via `standard reply` as well).
 
 ---
 
@@ -103,17 +103,17 @@
 
 - **Post-connect SASL 3.2 authentication:** Add `src/libs/ircv3/postConnectSaslMiddleware.js` + `/sasl <account> <password>` command in `InputHandler.js` allowing users to authenticate with SASL *after* registration whenever `sasl` cap is enabled (sending `AUTHENTICATE PLAIN`, chunking base64 in 400-byte frames per `docs-temp/ircv3-specifications/extensions/sasl-3.2.md`, handling numerics `900`–`907` cleanly, and updating `network.account`).
 
-- [ ] **Step 1: Implement `echoMessageMiddleware.js`, `postConnectSaslMiddleware.js`, and wire `BufferState.say()` / `InputHandler.js`**
-- [ ] **Step 2: Wire `bot-mode`, `utf8-only`, and `network-icon` in `IrcClient.js`**
-- [ ] **Step 3: Write `tests/unit/IrcV3Foundation.spec.js`** covering `standard-replies`, `labeled-response` (`ACK` + single reply + batch + timeout), `echo-message` reconciliation & self-PM handling, post-connect SASL `AUTHENTICATE` + 903/904 handling, `bot` tag, `utf8Split` multi-byte/emoji boundaries, and `draft/ICON` HTTPS validation.
+- [x] **Step 1: Implement `echoMessageMiddleware.js`, `postConnectSaslMiddleware.js`, and wire `BufferState.say()` / `InputHandler.js`**
+- [x] **Step 2: Wire `bot-mode`, `utf8-only`, and `network-icon` in `IrcClient.js`**
+- [x] **Step 3: Write `tests/unit/IrcV3Foundation.spec.js`** covering `standard-replies`, `labeled-response` (`ACK` + single reply + batch + timeout), `echo-message` reconciliation & self-PM handling, post-connect SASL `AUTHENTICATE` + 903/904 handling, `bot` tag, `utf8Split` multi-byte/emoji boundaries, and `draft/ICON` HTTPS validation.
 
 ---
 
 ### Task 4: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Fix any issues discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit Plan 07 changes on `vue3-20261119` (`feat(ircv3): add modular IRCv3 middleware foundation, echo-message, standard-replies, labeled-response, bot-mode, utf8-only, and network-icon`).

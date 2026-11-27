@@ -77,3 +77,9 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 - **Decision / Issue:** `src/libs/Logger.js` currently exposes only `debug`, `info`, `error`, `assert`, `setLevel`, and `namespace` (no `warn` method). `src/helpers/Icons.js` invokes `Logger.warn(...)` if present and falls back to `Logger.error(...)` on conflicting plugin icon registrations so warnings still surface without violating `no-console`.
 - **Revisit Action:** Consider adding a first-class `Logger.warn()` level/method to `src/libs/Logger.js` when modernizing core libs so non-fatal warnings (e.g. plugin icon collisions) log via `console.warn` instead of `console.error`.
 - **Status:** Open
+
+### [Plan 05] Duplicate `i18nLoadedAt` Reactive Ref in `src/main.js` and `src/composables/useI18n.js`
+- **Area / Files:** `src/main.js`, `src/composables/useI18n.js`
+- **Decision / Issue:** `src/main.js` maintains its own `i18nLoadedAt` ref for `api.vueI18n` while `src/composables/useI18n.js` maintains a module-level `i18nLoadedAt` ref bound to the same `i18next` and `i18next.store` events. Both stay monotonically in sync, and keeping `src/main.js` untouched kept Plan 05 strictly scoped.
+- **Revisit Action:** When touching `src/main.js` in Plan 11 (`11-responsive-shell-and-embedded-mode.md`) or post-roadmap cleanup, wire `api.vueI18n.i18nLoadedAt` to read from `useI18n()`'s shared ref so only one set of `i18next` listeners is registered.
+- **Status:** Open

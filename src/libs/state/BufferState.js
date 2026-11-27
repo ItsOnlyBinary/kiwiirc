@@ -164,12 +164,8 @@ export default class BufferState {
     }
 
     getMessages() {
-        let bufMessages = this.messageDict.find(
-            (m) => m.networkid === this.networkid && m.buffer === this.name
-        );
-
-        return bufMessages ?
-            bufMessages.messages :
+        return this.messagesObj ?
+            this.messagesObj.messages :
             [];
     }
 
@@ -332,16 +328,22 @@ export default class BufferState {
         let oldName = this.name;
         let setActive = this.state.getActiveBuffer() === this;
 
+        if (network && network.bufferByLowerName) {
+            let oldLower = oldName.toLowerCase();
+            if (network.bufferByLowerName.get(oldLower) === this) {
+                network.bufferByLowerName.delete(oldLower);
+            }
+            network.bufferByLowerName.set(newName.toLowerCase(), this);
+        }
+
         this.name = newName;
+        if (this.messagesObj) {
+            this.messagesObj.buffer = newName;
+        }
+
         if (setActive) {
             this.state.setActiveBuffer(network.id, newName);
         }
-
-        // update the buffer name on our messages
-        let bufferMessages = this.messageDict.find(
-            (m) => m.networkid === network.id && m.buffer === oldName
-        );
-        bufferMessages.buffer = newName;
     }
 
     flag(name, val) {
@@ -570,6 +572,9 @@ export default class BufferState {
         }
 
         let network = this.getNetwork();
+        if (typeof network.clearBufferParting === 'function') {
+            network.clearBufferParting(this.name);
+        }
         network.ircClient.join(this.name, this.key || '');
     }
 
@@ -647,36 +652,6 @@ function createUserBatch(bufferState) {
  * batch up floods of new messages for a huge performance gain
  */
 function createMessageBatch(bufferState) {
-    let addSingleMessage = (newMessage) => {
-        if (bufferState.messagesObj.messageIds[newMessage.id]) {
-            return;
-        }
-        bufferState.updateLatestMessages(newMessage);
-        bufferState.messagesObj.messages.push(newMessage);
-        bufferState.messagesObj.messageIds[newMessage.id] = newMessage;
-        if (bufferState.isMessageTrimming) {
-            trimMessages();
-        }
-        bufferTools.orderedMessages(bufferState, { inPlace: true, noFilter: true });
-        bufferState.message_count++;
-    };
-    let addMultipleMessages = (newMessages) => {
-        let toAdd = newMessages.filter((msg) => !bufferState.messagesObj.messageIds[msg.id]);
-        if (toAdd.length > 0) {
-            bufferState.messagesObj.messages = bufferState.messagesObj.messages.concat(toAdd);
-            toAdd.forEach((msg) => {
-                bufferState.updateLatestMessages(msg);
-                bufferState.messagesObj.messageIds[msg.id] = msg;
-            });
-            if (bufferState.isMessageTrimming) {
-                trimMessages();
-            }
-            bufferTools.orderedMessages(bufferState, { inPlace: true, noFilter: true });
-        }
-        // Trigger Vue's reactivity on the buffer whether messages were added or not, just in case
-        // anything was depending on the batch queue which has now been emptied.
-        bufferState.message_count++;
-    };
     let trimMessages = () => {
         let scrollbackSize = bufferState.setting('scrollback_size');
         let length = bufferState.messagesObj.messages.length;
@@ -684,6 +659,42 @@ function createMessageBatch(bufferState) {
             let removed = bufferState.messagesObj.messages.splice(0, length - scrollbackSize);
             removed.forEach((msg) => delete bufferState.messagesObj.messageIds[msg.id]);
         }
+    };
+    let addSingleMessage = (newMessage) => {
+        if (bufferState.messagesObj.messageIds[newMessage.id]) {
+            return;
+        }
+        bufferState.updateLatestMessages(newMessage);
+        bufferTools.insertSortedMessage(bufferState.messagesObj.messages, newMessage);
+        bufferState.messagesObj.messageIds[newMessage.id] = newMessage;
+        if (bufferState.isMessageTrimming) {
+            trimMessages();
+        }
+        bufferState.message_count++;
+    };
+    let addMultipleMessages = (newMessages) => {
+        let toAdd = [];
+        let seenIds = new Set();
+        for (let i = 0; i < newMessages.length; i++) {
+            let msg = newMessages[i];
+            if (!bufferState.messagesObj.messageIds[msg.id] && !seenIds.has(msg.id)) {
+                seenIds.add(msg.id);
+                toAdd.push(msg);
+            }
+        }
+        if (toAdd.length > 0) {
+            bufferTools.mergeSortedMessages(bufferState.messagesObj.messages, toAdd);
+            toAdd.forEach((msg) => {
+                bufferState.updateLatestMessages(msg);
+                bufferState.messagesObj.messageIds[msg.id] = msg;
+            });
+            if (bufferState.isMessageTrimming) {
+                trimMessages();
+            }
+        }
+        // Trigger Vue's reactivity on the buffer whether messages were added or not, just in case
+        // anything was depending on the batch queue which has now been emptied.
+        bufferState.message_count++;
     };
 
     return batchedAdd(addSingleMessage, addMultipleMessages, 4);

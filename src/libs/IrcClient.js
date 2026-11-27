@@ -170,6 +170,7 @@ function clientMiddleware(state, network) {
         client.on('socket close', (err) => {
             isRegistered = false;
             network.state = 'disconnected';
+            network.clearAllPartingBuffers();
 
             if (err) {
                 network.state_error = (typeof err === 'string') ? err : 'err_unknown';
@@ -429,6 +430,11 @@ function clientMiddleware(state, network) {
                 bufferName = event.message.substr(1, event.message.indexOf(']') - 1);
             }
 
+            // Ignore in-flight channel messages for buffers currently being parted
+            if (!isPrivateMessage && network.isBufferParting(bufferName)) {
+                return;
+            }
+
             // Notices from somewhere when we don't have an existing buffer for them should go into
             // the server tab. ie. notices from servers
             if (event.type === 'notice') {
@@ -536,6 +542,14 @@ function clientMiddleware(state, network) {
         }
 
         if (command === 'join') {
+            if (network.isBufferParting(event.channel)) {
+                if (event.nick === client.user.nick) {
+                    network.clearBufferParting(event.channel);
+                } else {
+                    return;
+                }
+            }
+
             // If we have any buffers marked as being redirected to this new channel, update
             // that buffer instead of creating a new one
             if (event.nick === client.user.nick) {
@@ -596,6 +610,13 @@ function clientMiddleware(state, network) {
             }
         }
         if (command === 'kick') {
+            if (network.isBufferParting(event.channel)) {
+                if (event.kicked === client.user.nick) {
+                    network.clearBufferParting(event.channel);
+                }
+                return;
+            }
+
             let buffer = state.getOrAddBufferByName(networkid, event.channel);
             state.removeUserFromBuffer(buffer, event.kicked);
 
@@ -645,6 +666,13 @@ function clientMiddleware(state, network) {
             }
         }
         if (command === 'part') {
+            if (network.isBufferParting(event.channel)) {
+                if (event.nick === client.user.nick) {
+                    network.clearBufferParting(event.channel);
+                }
+                return;
+            }
+
             let buffer = state.getBufferByName(networkid, event.channel);
             if (!buffer) {
                 return;
@@ -984,6 +1012,10 @@ function clientMiddleware(state, network) {
         }
 
         if (command === 'userlist') {
+            if (network.isBufferParting(event.channel)) {
+                return;
+            }
+
             let buffer = state.getOrAddBufferByName(networkid, event.channel);
             let ucNick = client.user.nick.toUpperCase();
             let hadExistingUsers = Object.keys(buffer.users)
@@ -1095,6 +1127,10 @@ function clientMiddleware(state, network) {
         }
 
         if (command === 'mode') {
+            if (network.isBufferParting(event.target)) {
+                return;
+            }
+
             let buffer = network.bufferByName(event.target);
             let modeStrs = {};
             if (buffer) {
@@ -1376,6 +1412,10 @@ function clientMiddleware(state, network) {
         }
 
         if (command === 'topic') {
+            if (network.isBufferParting(event.channel)) {
+                return;
+            }
+
             let buffer = state.getOrAddBufferByName(networkid, event.channel);
             buffer.topic = event.topic || '';
 

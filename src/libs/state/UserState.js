@@ -11,10 +11,31 @@ let nextId = 0;
 
 export default class UserState {
     constructor(networkid, user, state) {
+        let initialNick = user.nick || '';
         this.id = ++nextId;
         this.networkid = networkid;
-        this.key = user.nick.toUpperCase();
-        this.nick = user.nick;
+        this.key = initialNick.toUpperCase();
+        Object.defineProperty(this, '_nick', {
+            value: initialNick,
+            writable: true,
+            enumerable: false,
+            configurable: true,
+        });
+        this.nickUpper = initialNick.toUpperCase();
+        this.nickLower = initialNick.toLowerCase();
+        Object.defineProperty(this, 'nick', {
+            enumerable: true,
+            configurable: true,
+            get() {
+                return this._nick;
+            },
+            set(val) {
+                let nextNick = val || '';
+                this._nick = nextNick;
+                this.nickUpper = nextNick.toUpperCase();
+                this.nickLower = nextNick.toLowerCase();
+            },
+        });
         this.host = user.host || '';
         this.username = user.username || '';
         this.realname = user.realname || '';
@@ -25,12 +46,14 @@ export default class UserState {
         this.buffers = shallowReactive(Object.create(null));
         this.hasWhois = false;
         this.hasWhoFlags = false;
+        this.botTag = Boolean(user.botTag || user.isBot || false);
         this.typingState = Object.create(null);
         this.ignore = false;
 
         this.avatarCache = null;
 
         def(this, 'state', state, false);
+        def(this, 'typingTimers', markRaw(new Map()), false);
 
         // Whois details are non-enumerable properties (vues $watch won't cover these properties)
         // watch hasWhois to know when this data is populated
@@ -86,6 +109,16 @@ export default class UserState {
 
     getNetwork() {
         return this.state.getNetwork(this.networkid);
+    }
+
+    get isBot() {
+        return Boolean(
+            (this.hasWhoFlags && this.whoFlags.bot) ||
+            (this.hasWhois && this.whois.bot) ||
+            this.whoFlags.bot ||
+            this.whois.bot ||
+            this.botTag
+        );
     }
 
     isAway() {
@@ -145,20 +178,21 @@ export default class UserState {
             return this.typingState[target] || { status: '' };
         }
 
-        let typing = this.typingState[target];
-        if (!typing) {
-            this.typingState[target] = { started: 0, status: '' };
-            typing = this.typingState[target];
-        }
-
-        if (typing.timeout) {
-            clearTimeout(typing.timeout);
-            typing.timeout = null;
+        let existingTimer = this.typingTimers.get(target);
+        if (existingTimer) {
+            clearTimeout(existingTimer);
+            this.typingTimers.delete(target);
         }
 
         if (status === 'done') {
             delete this.typingState[target];
             return null;
+        }
+
+        let typing = this.typingState[target];
+        if (!typing) {
+            this.typingState[target] = { started: 0, status: '' };
+            typing = this.typingState[target];
         }
 
         typing.started = Date.now();
@@ -170,7 +204,8 @@ export default class UserState {
             30000 :
             6000;
 
-        typing.timeout = setTimeout(() => this.typingStatus(target, 'done'), timeoutLen);
+        let timer = setTimeout(() => this.typingStatus(target, 'done'), timeoutLen);
+        this.typingTimers.set(target, timer);
 
         return typing;
     }

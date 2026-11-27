@@ -1,3 +1,4 @@
+import { isReactive } from 'vue';
 import state from '@/libs/state';
 import NetworkState from '@/libs/state/NetworkState';
 
@@ -54,5 +55,44 @@ describe('NetworkState', () => {
 
         network.setting('setting_key', 'some value');
         expect(network.setting('setting_key')).toEqual('some value');
+    });
+
+    it('keeps bufferByLowerName and partingBuffers non-reactive and manages parting buffer lifecycle', () => {
+        vi.useFakeTimers();
+
+        try {
+            let s = state.create();
+            let network = s.addNetwork('TestNetwork', 'TestNick', {});
+
+            expect(isReactive(network.bufferByLowerName)).toBe(false);
+            expect(isReactive(network.partingBuffers)).toBe(false);
+            expect(Object.keys(network)).not.toContain('bufferByLowerName');
+            expect(Object.keys(network)).not.toContain('partingBuffers');
+
+            expect(network.isBufferParting('#Test')).toBe(false);
+            network.markBufferParting('#Test', 5000);
+            expect(network.isBufferParting('#test')).toBe(true);
+            expect(network.isBufferParting('#TEST')).toBe(true);
+
+            vi.advanceTimersByTime(4999);
+            expect(network.isBufferParting('#test')).toBe(true);
+            vi.advanceTimersByTime(1);
+            expect(network.isBufferParting('#test')).toBe(false);
+
+            network.markBufferParting('#a');
+            network.markBufferParting('#b');
+            network.clearBufferParting('#A');
+            expect(network.isBufferParting('#a')).toBe(false);
+            expect(network.isBufferParting('#b')).toBe(true);
+
+            network.clearAllPartingBuffers();
+            expect(network.isBufferParting('#b')).toBe(false);
+            expect(network.partingBuffers.size).toBe(0);
+
+            s._dispose();
+        } finally {
+            vi.clearAllTimers();
+            vi.useRealTimers();
+        }
     });
 });

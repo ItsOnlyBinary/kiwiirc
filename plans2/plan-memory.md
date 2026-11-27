@@ -13,7 +13,8 @@ Living handoff file shared across plan executions.
 | **01** | `01-vitest-migration.md` | `a1deb24f` | Migrated Jest → Vitest (`vitest@5.1.1`, `vite@8.3.8`, `jsdom@31.0.1`), 12/12 suites (136 tests) passing, baseline metrics recorded in `plans2/baseline-metrics.md`. |
 | **02** | `02-dependency-updates-and-playwright.md` | `cc7fffc5` + follow-up | Upgraded runtime/dev deps, added Playwright (`@playwright/test@1.65.1`) + local mock IRCv3 WS server + 3 offline smoke tests, migrated off `@vue/cli-service` to direct Webpack 5 (`webpack.config.js`, `build/commands/*`, `build/configs/*`, `build/plugins/*`), upgraded to ESLint 10 (`eslint.config.mjs`) & Stylelint 18 (SCSS + `recess-order`), aligned `plans2/`. |
 | **03** | `03-deps-and-bundle-cleanup.md` | `2a6d0fe2` | Removed `lodash`, `xhr`, `tinycon`, `@babel/runtime-corejs3`, `@babel/plugin-transform-runtime`; added `src/helpers/utils.js` & `src/libs/FaviconBadge.js`; switched `ConfigLoader` to `fetch()`; pinned `.browserslistrc` to Safari 14.1+ floor; configured Babel `overrides` (CJS for `src/`, ESM for `node_modules`); tightened Webpack budgets (`1.45 MiB` / `850 KiB`). |
-| **04** | `04-fontawesome-svg-system.md` | `(this commit)` | Replaced `font-awesome@4.7.0` (~496 KiB gz webfonts + CSS) with build-time discovered `@fortawesome/free-{solid,regular}-svg-icons@7.3.1` (`build/icons/generate-icons.js`, `ImportIconsPlugin`), `<KiwiIcon>`, reactive multi-plugin `kiwi.icons` registry, migrated all 41 icons + 4 CSS `::before` glyphs, removed `fa` ESLint exemption. |
+| **04** | `04-fontawesome-svg-system.md` | `06274105` | Replaced `font-awesome@4.7.0` (~496 KiB gz webfonts + CSS) with build-time discovered `@fortawesome/free-{solid,regular}-svg-icons@7.3.1` (`build/icons/generate-icons.js`, `ImportIconsPlugin`), `<KiwiIcon>`, reactive multi-plugin `kiwi.icons` registry, migrated all 41 icons + 4 CSS `::before` glyphs, removed `fa` ESLint exemption. |
+| **05** | `05-core-state-and-composables.md` | `(this commit)` | Added O(1) `networkById` & `bufferByLowerName` indexes, sorted `insertSortedMessage`/`mergeSortedMessages` & zero-copy `orderedMessages` fast path, O(1) `BufferState.getMessages()`/`rename()`, `state.removeBuffer()` `network.id` fix, `network.partingBuffers` race guard, `UserState` raw `typingTimers`/`isBot`/`nickUpper`/`nickLower`, and `'kiwi public'` Vue 3 composables (`src/composables/`). |
 
 ---
 
@@ -98,3 +99,20 @@ Living handoff file shared across plan executions.
   - `chunk-vendors.*.js`: `791.14 KiB` raw / `254.61 KiB` gz-9 / `234.89 KiB` br (`-107.04 KiB` raw / `-53.99 KiB` gz-9 vs baseline).
   - `app.*.js`: `512.62 KiB` raw / `115.17 KiB` gz-9 / `100.37 KiB` br (`-5.45 KiB` raw / `-7.44 KiB` gz-9 vs baseline).
   - `yarn lint`: 0 errors / 0 warnings; `yarn test:unit`: 14 files / 179 tests passed; `yarn build`: 0 warnings; `yarn test:e2e`: 3/3 passed.
+
+### Plan 05 → Plan 06+
+- **New public helpers, state indexes & composables:**
+  - `src/libs/bufferTools.js` (`'kiwi public'`): exports `compareMessages(a, b)`, `insertSortedMessage(list, msg)` (O(1) tail push + binary search splice), `mergeSortedMessages(list, incoming)` (O(k) tail append or O(N+k) two-pointer in-place merge), and zero-copy/zero-sort `orderedMessages()` fast path via linear `isSortedMessages` check.
+  - `src/libs/state/BufferState.js`: `getMessages()` returns `this.messagesObj.messages` in O(1); `rename()` updates `network.bufferByLowerName` and `this.messagesObj.buffer` before `setActiveBuffer`; `createMessageBatch` uses sorted insert + batch-deduplicated merge; `join()` clears `partingBuffers`.
+  - `src/libs/state/NetworkState.js` & `src/libs/state.js` & `src/libs/IrcClient.js`:
+    - O(1) `networkById` Map in `state.js` and non-enumerable `markRaw(new Map())` `bufferByLowerName` on `NetworkState` kept in sync across `addNetwork`, `removeNetwork`, `addBuffer`, `removeBuffer`, `rename`, `importState`, and `resetState` (with fallback for plain mock objects).
+    - Fixed latent `state.removeBuffer()` query user cleanup bug (`network.d` → `network.id`).
+    - `network.partingBuffers` (`markRaw(new Map())`) + `markBufferParting` / `clearBufferParting` / `isBufferParting` / `clearAllPartingBuffers`: suppresses in-flight `message`/`join`/`part`/`kick`/`mode`/`topic`/`userlist` events for parting channels until own `PART` confirmation or 10s safety timeout (cleared immediately on `addBuffer`, `BufferState.join()`, own `join`/`kick`, `socket close`, `removeNetwork`, `resetState`).
+  - `src/libs/state/UserState.js`: typing timers moved to non-enumerable `markRaw(new Map())` `typingTimers` (zero `timeout` on `typingState[target]`); reactive `botTag` + `isBot` getter (`hasWhoFlags`/`hasWhois`/`botTag` ready for Plan 07); enumerable reactive `nick` getter/setter keeping `nickUpper`/`nickLower` in sync automatically.
+  - `src/composables/` (all `'kiwi public'`): `useState`, `useListener` (DOM `EventTarget` + `EventEmitter` + `state` `$on`/`$once`/`$off`, `onScopeDispose` guarded by `getCurrentScope()`), `useTimer`, `useTheme`, `useI18n`, plus `index.js` barrel. (`listenerMixin`/`timerMixin` remain registered for external plugins.)
+- **Bundle & verification deltas vs Plan 01 baseline:**
+  - `app.*.js`: `516.19 KiB` raw / `116.11 KiB` gz-9 / `101.24 KiB` br (`-1.88 KiB` raw / `-6.50 KiB` gz-9 vs baseline; `+3.57 KiB` raw / `+0.94 KiB` gz-9 vs Plan 04).
+  - `chunk-vendors.*.js`: `791.14 KiB` raw / `254.61 KiB` gz-9 / `234.89 KiB` br (unchanged vs Plan 04).
+  - `chunk-icons.*.js`: `32.80 KiB` raw / `9.31 KiB` gz-9 / `8.88 KiB` br (unchanged vs Plan 04).
+  - `app.*.css`: `82.98 KiB` raw / `14.28 KiB` gz-9 / `13.36 KiB` br (unchanged vs Plan 04).
+  - `yarn lint`: 0 errors / 0 warnings; `yarn test:unit`: 15 files / 201 tests passed (`StateReactivity.spec.js`: 25 tests in `86 ms`; `PerformanceBenchmarks.spec.js`: `55.26 s`, still dominated by unvirtualized jsdom `MessageList` DOM mounting until Plan 16 `virtua`); `yarn build`: 0 warnings; `yarn test:e2e`: 3/3 passed (`1.7 s`).

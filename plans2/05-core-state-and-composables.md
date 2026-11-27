@@ -41,7 +41,7 @@
   - `BufferState.getMessages()` returns `this.messagesObj.messages` in O(1).
   - `bufferTools.orderedMessages(buffer, opts)`: skips re-sorting when `buffer.messagesObj.messages` is already maintained in sorted invariant (retaining the filter + topic/join reorder pass only).
 
-- [ ] **Step 1: Replace O(N log N) re-sorting in `BufferState.createMessageBatch` and `bufferTools.orderedMessages`**
+- [x] **Step 1: Replace O(N log N) re-sorting in `BufferState.createMessageBatch` and `bufferTools.orderedMessages`**
   - Implement `compareMessages(a, b)` (compare `time`, tie-break `instance_num`), `insertSortedMessage`, and `mergeSortedMessages`.
   - Keep `message_count` reactive trigger intact so `MessageList` (both current and future Plan 16 `virtua`) reacts cleanly.
   - Fix `BufferState.getMessages()` and `rename()` to operate directly on `this.messagesObj` instead of scanning `this.messageDict`.
@@ -62,9 +62,9 @@
   - Clean `state.removeBuffer()` bugfix (`network.d` → `network.id`).
   - `UserState`: avoid deep reactive wrapping of `typingState` timers (store timer IDs in a `markRaw(new Map())` outside Vue proxies) and expose lightweight `user.isBot` getter (reading `whoFlags.bot` / `whois.bot` / tag flag ready for Plan 07).
 
-- [ ] **Step 1: Add O(1) `networkById` and `bufferByLowerName` maps in `state.js` & `NetworkState.js`**
-- [ ] **Step 2: Clean up `UserState.js` timer storage and fix `state.js:642` (`network.id`)**
-- [ ] **Step 3: Optimize `Nicklist` comparator readiness**
+- [x] **Step 1: Add O(1) `networkById` and `bufferByLowerName` maps in `state.js` & `NetworkState.js`**
+- [x] **Step 2: Clean up `UserState.js` timer storage and fix `state.js:642` (`network.id`)**
+- [x] **Step 3: Optimize `Nicklist` comparator readiness**
   - Add a tiny cached `user.nickUpper` / `user.nickLower` property on `UserState` (updated on nick change) to avoid repeated `.toUpperCase()` / `.toLowerCase()` allocations in hot loops.
 
 ---
@@ -88,17 +88,17 @@
   - `useTheme()` → returns `{ themeManager, currentThemeName, setTheme, reloadTheme, themeVar }`
   - `useI18n()` → returns `{ t, i18next, i18nLoadedAt }` bound to `i18next` + reactive `i18nLoadedAt`
 
-- [ ] **Step 1: Implement all 5 composables and barrel export `src/composables/index.js`**
-- [ ] **Step 2: Write `tests/unit/Composables.spec.js`** verifying listener/timer cleanup on unmount, `listenOnce` firing once, and reactive `useTheme`/`useI18n`.
+- [x] **Step 1: Implement all 5 composables and barrel export `src/composables/index.js`**
+- [x] **Step 2: Write `tests/unit/Composables.spec.js`** verifying listener/timer cleanup on unmount, `listenOnce` firing once, and reactive `useTheme`/`useI18n`.
 
 ---
 
 ### Task 4: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Confirm `PerformanceBenchmarks.spec.js` timings improve (especially 1k/10k message insert & multi-buffer lookups) vs `plans2/baseline-metrics.md`.
   - Fix any issues discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit Plan 05 changes on `vue3-20261119` (`perf(state): O(1) state lookups, sorted message insertion, and Vue 3 composables`).

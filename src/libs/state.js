@@ -78,6 +78,7 @@ function createNewState() {
     ]);
 
     const availableStartups = Object.create(null);
+    const networkById = markRaw(new Map());
 
     const state = reactive(stateObj);
     const emitter = new EventEmitter();
@@ -259,6 +260,7 @@ function createNewState() {
                     network.is_bnc = importNetwork.is_bnc;
 
                     this.networks.push(network);
+                    networkById.set(network.id, network);
 
                     importNetwork.buffers.forEach((impBuffer) => {
                         let buffer = new BufferState(
@@ -277,6 +279,9 @@ function createNewState() {
                         });
 
                         network.buffers.push(buffer);
+                        if (network.bufferByLowerName) {
+                            network.bufferByLowerName.set(buffer.name.toLowerCase(), buffer);
+                        }
                     });
                 });
             }
@@ -287,6 +292,12 @@ function createNewState() {
         },
 
         resetState() {
+            this.networks.forEach((network) => {
+                if (network && typeof network.clearAllPartingBuffers === 'function') {
+                    network.clearAllPartingBuffers();
+                }
+            });
+            networkById.clear();
             this.user_settings = {};
             this.networks = [];
             messages.splice(0);
@@ -357,9 +368,12 @@ function createNewState() {
         },
 
         getNetwork(networkid) {
-            let network = this.networks.find((net) => net.id === networkid);
+            let network = networkById.get(networkid);
+            if (network) {
+                return network;
+            }
 
-            return network;
+            return this.networks.find((net) => net.id === networkid);
         },
 
         getNetworkFromAddress(netAddr) {
@@ -405,6 +419,7 @@ function createNewState() {
             }
 
             this.networks.push(network);
+            networkById.set(network.id, network);
 
             // Add the server server buffer
             this.addBuffer(network.id, '*').joined = true;
@@ -435,7 +450,13 @@ function createNewState() {
             }
 
             let idx = this.networks.indexOf(network);
-            this.networks.splice(idx, 1);
+            if (idx > -1) {
+                this.networks.splice(idx, 1);
+            }
+            if (typeof network.clearAllPartingBuffers === 'function') {
+                network.clearAllPartingBuffers();
+            }
+            networkById.delete(network.id);
 
             if (findNewNetwork) {
                 this.openLastActiveBuffer();
@@ -553,8 +574,7 @@ function createNewState() {
                 return null;
             }
 
-            let toMatch = bufferName.toLowerCase();
-            let buffer = network.buffers.find((b) => b.name.toLowerCase() === toMatch);
+            let buffer = this.getBufferByName(networkid, bufferName);
 
             if (!buffer) {
                 buffer = this.addBuffer(networkid, bufferName);
@@ -574,6 +594,16 @@ function createNewState() {
             }
 
             let toMatch = bufferName.toLowerCase();
+            if (network.bufferByLowerName) {
+                let buffer = network.bufferByLowerName.get(toMatch);
+                if (buffer) {
+                    return buffer;
+                }
+                if (network.bufferByLowerName.size === network.buffers.length) {
+                    return undefined;
+                }
+            }
+
             let buffer = network.buffers.find((b) => b.name.toLowerCase() === toMatch);
 
             return buffer;
@@ -584,20 +614,27 @@ function createNewState() {
                 return false;
             }
 
+            // Make sure we at least have this network
+            let network = this.getNetwork(networkid);
+            if (!network) {
+                return false;
+            }
+
+            if (typeof network.clearBufferParting === 'function') {
+                network.clearBufferParting(bufferName);
+            }
+
             // If we already have this buffer, don't re-add it
             let buffer = this.getBufferByName(networkid, bufferName);
             if (buffer) {
                 return buffer;
             }
 
-            // Make sure we at least we have this network
-            let network = this.getNetwork(networkid);
-            if (!network) {
-                return false;
-            }
-
             buffer = new BufferState(bufferName, network.id, state, messages);
             network.buffers.push(buffer);
+            if (network.bufferByLowerName) {
+                network.bufferByLowerName.set(bufferName.toLowerCase(), buffer);
+            }
 
             let eventObj = { buffer };
             state.$emit('buffer.new', eventObj);
@@ -621,14 +658,29 @@ function createNewState() {
                 network.buffers.splice(bufferIdx, 1);
             }
 
-            let messageIdx = messages.findIndex(
-                (m) => m.networkid === network.id && m.buffer === buffer.name
-            );
+            if (network.bufferByLowerName) {
+                let lowerName = buffer.name.toLowerCase();
+                if (network.bufferByLowerName.get(lowerName) === buffer) {
+                    network.bufferByLowerName.delete(lowerName);
+                }
+            }
+
+            let messageIdx = buffer.messagesObj ?
+                messages.indexOf(buffer.messagesObj) :
+                -1;
+            if (messageIdx === -1) {
+                messageIdx = messages.findIndex(
+                    (m) => m.networkid === network.id && m.buffer === buffer.name
+                );
+            }
             if (messageIdx > -1) {
                 messages.splice(messageIdx, 1);
             }
 
             if (buffer.isChannel() && buffer.joined) {
+                if (typeof network.markBufferParting === 'function') {
+                    network.markBufferParting(buffer.name);
+                }
                 network.ircClient.part(buffer.name);
             }
 
@@ -636,7 +688,7 @@ function createNewState() {
             if (buffer.isQuery()) {
                 let remainingBuffers = state.getBuffersWithUser(network.id, buffer.name);
                 if (remainingBuffers.length === 0) {
-                    state.removeUser(network.d, {
+                    state.removeUser(network.id, {
                         nick: buffer.name,
                     });
                 }

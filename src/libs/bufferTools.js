@@ -24,10 +24,95 @@ export function orderBuffers(buffers) {
     return list;
 }
 
+export function compareMessages(a, b) {
+    if (a.time > b.time) {
+        return 1;
+    }
+    if (b.time > a.time) {
+        return -1;
+    }
+    if (a.instance_num > b.instance_num) {
+        return 1;
+    }
+    if (b.instance_num > a.instance_num) {
+        return -1;
+    }
+    return 0;
+}
+
+export function insertSortedMessage(list, msg) {
+    if (list.length === 0 || compareMessages(list[list.length - 1], msg) <= 0) {
+        list.push(msg);
+        return list.length - 1;
+    }
+
+    let lo = 0;
+    let hi = list.length;
+    while (lo < hi) {
+        let mid = (lo + hi) >>> 1;
+        if (compareMessages(list[mid], msg) <= 0) {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+
+    list.splice(lo, 0, msg);
+    return lo;
+}
+
+export function mergeSortedMessages(list, incoming) {
+    if (!incoming || incoming.length === 0) {
+        return list;
+    }
+
+    let sortedIncoming = incoming.slice().sort(compareMessages);
+    if (list.length === 0 || compareMessages(list[list.length - 1], sortedIncoming[0]) <= 0) {
+        for (let i = 0; i < sortedIncoming.length; i++) {
+            list.push(sortedIncoming[i]);
+        }
+        return list;
+    }
+
+    let merged = new Array(list.length + sortedIncoming.length);
+    let i = 0;
+    let j = 0;
+    let k = 0;
+    while (i < list.length && j < sortedIncoming.length) {
+        if (compareMessages(list[i], sortedIncoming[j]) <= 0) {
+            merged[k++] = list[i++];
+        } else {
+            merged[k++] = sortedIncoming[j++];
+        }
+    }
+    while (i < list.length) {
+        merged[k++] = list[i++];
+    }
+    while (j < sortedIncoming.length) {
+        merged[k++] = sortedIncoming[j++];
+    }
+
+    list.length = merged.length;
+    for (let idx = 0; idx < merged.length; idx++) {
+        list[idx] = merged[idx];
+    }
+
+    return list;
+}
+
+function isSortedMessages(list) {
+    for (let i = 1; i < list.length; i++) {
+        if (compareMessages(list[i - 1], list[i]) > 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 export function orderedMessages(buffer, opts = {}) {
     let state = getState();
     let network = buffer.getNetwork();
-    let currentNick = network.nick;
+    let currentNick = network ? network.nick : '';
     let bufferMessages = buffer.getMessages();
 
     // Hack; We need to make vue aware that we depend on buffer.message_count in order to
@@ -37,27 +122,29 @@ export function orderedMessages(buffer, opts = {}) {
     /* eslint-disable no-unused-vars */
     let ignoredVar = buffer.message_count;
 
-    let messages = [];
-    if (opts.inPlace) {
-        messages = bufferMessages;
-    } else {
-        messages = bufferMessages.slice(0, bufferMessages.length);
-    }
-
-    messages.sort((a, b) => {
-        if (a.time > b.time) {
-            return 1;
-        } else if (b.time > a.time) {
-            return -1;
-        }
-
-        return a.instance_num > b.instance_num ?
-            1 :
-            -1;
-    });
+    let sorted = isSortedMessages(bufferMessages);
 
     if (opts.noFilter) {
+        if (opts.inPlace) {
+            if (!sorted) {
+                bufferMessages.sort(compareMessages);
+            }
+            return bufferMessages;
+        }
+
+        let messages = bufferMessages.slice(0, bufferMessages.length);
+        if (!sorted) {
+            messages.sort(compareMessages);
+        }
         return messages;
+    }
+
+    let messages = bufferMessages;
+    if (!sorted) {
+        messages = opts.inPlace ?
+            bufferMessages :
+            bufferMessages.slice(0, bufferMessages.length);
+        messages.sort(compareMessages);
     }
 
     let messageTypesToShowSetting = {

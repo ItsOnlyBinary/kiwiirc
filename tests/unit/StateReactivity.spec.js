@@ -7,6 +7,7 @@ import {
     watch
 } from 'vue';
 import state from '@/libs/state';
+import * as bufferTools from '@/libs/bufferTools';
 import StatePersistence from '@/libs/StatePersistence';
 import NetworkState from '@/libs/state/NetworkState';
 import Message from '@/libs/Message';
@@ -725,5 +726,463 @@ describe('State classes, Message, ThemeManager, and IrcClient reactivity', () =>
             }
             s._dispose();
         }
+    });
+});
+
+describe('Plan 05 state performance overhaul, bugfixes, and parting guard', () => {
+    afterEach(() => {
+        vi.clearAllTimers();
+        vi.useRealTimers();
+    });
+
+    it('compares, inserts, and merges sorted messages with instance_num tie-breaking', () => {
+        const m1 = new Message({ time: 1000, nick: 'a', message: 'm1', tags: { msgid: 'id1' } });
+        const m2 = new Message({ time: 1000, nick: 'a', message: 'm2', tags: { msgid: 'id2' } });
+        const m3 = new Message({ time: 2000, nick: 'a', message: 'm3', tags: { msgid: 'id3' } });
+        const m0 = new Message({ time: 500, nick: 'a', message: 'm0', tags: { msgid: 'id0' } });
+        const mMid = new Message({ time: 1500, nick: 'a', message: 'mMid', tags: { msgid: 'idMid' } });
+
+        expect(bufferTools.compareMessages(m1, m1)).toBe(0);
+        expect(bufferTools.compareMessages(m1, m2)).toBe(-1);
+        expect(bufferTools.compareMessages(m2, m1)).toBe(1);
+        expect(bufferTools.compareMessages(m1, m3)).toBe(-1);
+        expect(bufferTools.compareMessages(m3, m1)).toBe(1);
+
+        const list = [];
+        expect(bufferTools.insertSortedMessage(list, m1)).toBe(0);
+        expect(bufferTools.insertSortedMessage(list, m3)).toBe(1);
+        expect(bufferTools.insertSortedMessage(list, m2)).toBe(1);
+        expect(bufferTools.insertSortedMessage(list, m0)).toBe(0);
+        expect(bufferTools.insertSortedMessage(list, mMid)).toBe(3);
+        expect(list.map((m) => m.message)).toEqual(['m0', 'm1', 'm2', 'mMid', 'm3']);
+
+        // mergeSortedMessages: empty incoming is a no-op returning list
+        expect(bufferTools.mergeSortedMessages(list, [])).toBe(list);
+        expect(bufferTools.mergeSortedMessages(list, null)).toBe(list);
+
+        // Tail-append fast path
+        const m4 = new Message({ time: 3000, nick: 'a', message: 'm4', tags: { msgid: 'id4' } });
+        const m5 = new Message({ time: 4000, nick: 'a', message: 'm5', tags: { msgid: 'id5' } });
+        const mergedTail = bufferTools.mergeSortedMessages(list, [m5, m4]);
+        expect(mergedTail).toBe(list);
+        expect(list.map((m) => m.message)).toEqual(['m0', 'm1', 'm2', 'mMid', 'm3', 'm4', 'm5']);
+
+        // Interleaved merge path (in-place mutation + return value)
+        const mEarly = new Message({ time: 100, nick: 'a', message: 'mEarly', tags: { msgid: 'idE' } });
+        const mBetween = new Message({ time: 2500, nick: 'a', message: 'mBetween', tags: { msgid: 'idB' } });
+        const mergedInterleaved = bufferTools.mergeSortedMessages(list, [mBetween, mEarly]);
+        expect(mergedInterleaved).toBe(list);
+        expect(list.map((m) => m.message)).toEqual([
+            'mEarly',
+            'm0',
+            'm1',
+            'm2',
+            'mMid',
+            'm3',
+            'mBetween',
+            'm4',
+            'm5',
+        ]);
+    });
+
+    it('maintains sorted order and deduplicates within batch in BufferState.createMessageBatch', () => {
+        vi.useFakeTimers();
+        const s = state.create();
+        const network = s.addNetwork('BatchNet', 'me', {});
+        const buffer = s.addBuffer(network.id, '#batch-msgs');
+        buffer.setting('scrollback_size', 100);
+
+        // First 4 inserts on separate ticks use addSingleMessage
+        for (let i = 0; i < 4; i++) {
+            buffer.addMessage(new Message({
+                time: 2000 + (i * 100),
+                nick: 'alice',
+                message: `single-${i}`,
+                tags: { msgid: `s-${i}` },
+            }));
+            vi.advanceTimersByTime(1);
+        }
+
+        // Next messages enter batched addMultipleMessages queue (include out-of-order, existing dup, in-batch dup)
+        const dupExisting = new Message({
+            time: 2000,
+            nick: 'alice',
+            message: 'dup-existing',
+            tags: { msgid: 's-0' },
+        });
+        const earlyMsg = new Message({
+            time: 1000,
+            nick: 'alice',
+            message: 'early-batch',
+            tags: { msgid: 'b-early' },
+        });
+        const lateMsg1 = new Message({
+            time: 5000,
+            nick: 'alice',
+            message: 'late-batch-1',
+            tags: { msgid: 'b-late' },
+        });
+        const lateMsgDup = new Message({
+            time: 5000,
+            nick: 'alice',
+            message: 'late-batch-dup',
+            tags: { msgid: 'b-late' },
+        });
+
+        buffer.addMessage(dupExisting);
+        buffer.addMessage(lateMsg1);
+        buffer.addMessage(lateMsgDup);
+        buffer.addMessage(earlyMsg);
+
+        expect(buffer.addMessageBatch.queue()).toHaveLength(4);
+        const countBefore = buffer.message_count;
+
+        vi.advanceTimersByTime(1000);
+
+        expect(buffer.message_count).toBe(countBefore + 1);
+        expect(buffer.getMessages().map((m) => m.message)).toEqual([
+            'early-batch',
+            'single-0',
+            'single-1',
+            'single-2',
+            'single-3',
+            'late-batch-1',
+        ]);
+        expect(buffer.getMessages()).toBe(buffer.messagesObj.messages);
+
+        s._dispose();
+    });
+
+    it('uses zero-copy fast path in orderedMessages when sorted and falls back when unsorted', () => {
+        const s = state.recreate();
+        const network = s.addNetwork('OrderNet', 'me', {});
+        network.nick = 'me';
+        const buffer = s.addBuffer(network.id, '#ordered');
+        buffer.setting('show_joinparts', true);
+        buffer.setting('show_topics', true);
+        buffer.setting('show_topic_in_header', false);
+
+        const connMsg = new Message({ time: 100, nick: '', message: 'connected', type: 'connection' });
+        const joinMsg = new Message({ time: 200, nick: 'me', message: 'joined', type: 'traffic', type_extra: 'join_self' });
+        const topicMsg = new Message({ time: 300, nick: '', message: 'topic!', type: 'topic', type_extra: 'topic_join' });
+        const chatMsg = new Message({ time: 400, nick: 'alice', message: 'hi', type: 'privmsg' });
+
+        buffer.messagesObj.messages.push(connMsg, joinMsg, topicMsg, chatMsg);
+        buffer.message_count = 4;
+
+        const sliceSpy = vi.spyOn(Array.prototype, 'slice');
+        const sortSpy = vi.spyOn(Array.prototype, 'sort');
+
+        try {
+            const rendered = bufferTools.orderedMessages(buffer);
+            expect(sliceSpy).not.toHaveBeenCalled();
+            expect(sortSpy).not.toHaveBeenCalled();
+            // First connection message hidden; topic + self-join swapped so topic appears before join
+            expect(rendered).toEqual([topicMsg, joinMsg, chatMsg]);
+
+            // Direct plugin mutation making buffer unsorted must fall back to slice + sort
+            const oldMsg = new Message({ time: 150, nick: 'bob', message: 'out-of-order', type: 'privmsg' });
+            buffer.messagesObj.messages.push(oldMsg);
+
+            const renderedUnsorted = bufferTools.orderedMessages(buffer);
+            expect(sliceSpy).toHaveBeenCalledTimes(1);
+            expect(sortSpy).toHaveBeenCalledTimes(1);
+            expect(renderedUnsorted).toEqual([oldMsg, topicMsg, joinMsg, chatMsg]);
+            // Original array not mutated unless inPlace: true
+            expect(buffer.messagesObj.messages[buffer.messagesObj.messages.length - 1]).toBe(oldMsg);
+
+            // noFilter + inPlace sorts bufferMessages directly
+            const inPlace = bufferTools.orderedMessages(buffer, { inPlace: true, noFilter: true });
+            expect(inPlace).toBe(buffer.messagesObj.messages);
+            expect(inPlace[1]).toBe(oldMsg);
+        } finally {
+            sliceSpy.mockRestore();
+            sortSpy.mockRestore();
+            s._dispose();
+        }
+    });
+
+    it('updates bufferByLowerName and messagesObj.buffer on BufferState.rename', () => {
+        const s = state.create();
+        const network = s.addNetwork('RenameNet', 'me', {});
+        const buffer = s.addBuffer(network.id, '#oldchan');
+        s.setActiveBuffer(network.id, '#oldchan');
+
+        expect(network.bufferByLowerName.get('#oldchan')).toBe(buffer);
+        buffer.rename('#NewChan');
+
+        expect(buffer.name).toBe('#NewChan');
+        expect(buffer.messagesObj.buffer).toBe('#NewChan');
+        expect(network.bufferByLowerName.has('#oldchan')).toBe(false);
+        expect(network.bufferByLowerName.get('#newchan')).toBe(buffer);
+        expect(s.getBufferByName(network.id, '#NEWCHAN')).toBe(buffer);
+        expect(s.getActiveBuffer()).toBe(buffer);
+        expect(s.ui.active_buffer).toBe('#NewChan');
+
+        // Case-only rename keeps bufferByLowerName entry pointing to buffer
+        buffer.rename('#NEWCHAN');
+        expect(network.bufferByLowerName.get('#newchan')).toBe(buffer);
+        expect(s.getActiveBuffer()).toBe(buffer);
+
+        s.setActiveBuffer();
+        s._dispose();
+    });
+
+    it('keeps networkById and bufferByLowerName indexed across importState/resetState and fixes query removeUser(network.id)', () => {
+        const s = state.create();
+        const network = s.addNetwork('IdxNet', 'me', { server: 'irc.example.com' });
+        const chan = s.addBuffer(network.id, '#general');
+        const query = s.addBuffer(network.id, 'bob');
+
+        expect(s.getNetwork(network.id)).toBe(network);
+        expect(s.getBufferByName(network.id, '#GENERAL')).toBe(chan);
+        expect(s.getBufferByName(network.id, '#does-not-exist')).toBeUndefined();
+        expect(s.getOrAddBufferByName(network.id, '#general')).toBe(chan);
+
+        // Query buffer user cleanup bugfix (network.d -> network.id)
+        s.addUser(network.id, { nick: 'bob' });
+        s.addUser(network.id, { nick: 'carol' });
+        s.addUserToBuffer(chan, { nick: 'carol' });
+        const carolQuery = s.addBuffer(network.id, 'carol');
+
+        expect(s.getUser(network.id, 'bob')).toBeTruthy();
+        s.removeBuffer(query);
+        // bob had no remaining shared channels -> must be removed from network.users
+        expect(s.getUser(network.id, 'bob')).toBeUndefined();
+
+        // carol is still in #general -> must remain in network.users after closing query
+        s.removeBuffer(carolQuery);
+        expect(s.getUser(network.id, 'carol')).toBeTruthy();
+
+        // exportState -> importState repopulates indexes
+        const exported = s.exportState(true);
+        s.resetState();
+        expect(s.getNetwork(network.id)).toBeUndefined();
+
+        s.importState(exported);
+        const restoredNet = s.getNetwork(network.id);
+        expect(restoredNet).toBeTruthy();
+        expect(restoredNet.bufferByLowerName.get('#general')).toBe(s.getBufferByName(network.id, '#general'));
+
+        // Fallback when plain network object is pushed directly into state.networks
+        const plainNet = { id: 999, name: 'Plain', buffers: [{ name: '#plain' }] };
+        s.networks.push(plainNet);
+        expect(s.getNetwork(999)).toEqual(plainNet);
+        expect(s.getBufferByName(999, '#PLAIN')).toEqual({ name: '#plain' });
+
+        s._dispose();
+    });
+
+    it('guards parting channels against in-flight IRC events and clears on own PART, JOIN, KICK, addBuffer, join(), socket close, or timeout', () => {
+        vi.useFakeTimers();
+        const s = state.create();
+        const network = s.addNetwork('PartNet', 'me', { server: 'irc.example.com' });
+        network.nick = 'me';
+        const client = network.ircClient;
+        client.user.nick = 'me';
+        client.part = vi.fn();
+        client.join = vi.fn();
+
+        const chan = s.addBuffer(network.id, '#busy');
+        chan.joined = true;
+
+        // removeBuffer marks channel as parting BEFORE sending PART
+        let wasPartingWhenPartCalled = false;
+        client.part.mockImplementation(() => {
+            wasPartingWhenPartCalled = network.isBufferParting('#busy');
+        });
+        s.removeBuffer(chan);
+        expect(wasPartingWhenPartCalled).toBe(true);
+        expect(network.isBufferParting('#BUSY')).toBe(true);
+        expect(s.getBufferByName(network.id, '#busy')).toBeUndefined();
+
+        const serverMsgCountBefore = network.serverBuffer().getMessages().length;
+
+        // In-flight channel events must all be ignored and never reopen #busy
+        client.parsed_middleware.handle(['message', {
+            type: 'privmsg',
+            nick: 'alice',
+            target: '#busy',
+            message: 'in-flight msg',
+            from_server: false,
+        }, client], () => {});
+        client.parsed_middleware.handle(['message', {
+            type: 'notice',
+            nick: 'alice',
+            target: '#busy',
+            message: 'in-flight notice',
+            from_server: false,
+        }, client], () => {});
+        client.parsed_middleware.handle(['join', {
+            nick: 'alice',
+            channel: '#busy',
+        }, client], () => {});
+        client.parsed_middleware.handle(['part', {
+            nick: 'alice',
+            channel: '#busy',
+        }, client], () => {});
+        client.parsed_middleware.handle(['kick', {
+            nick: 'op',
+            kicked: 'alice',
+            channel: '#busy',
+            message: 'bye',
+        }, client], () => {});
+        client.parsed_middleware.handle(['mode', {
+            nick: 'op',
+            target: '#busy',
+            modes: [{ mode: '+m' }],
+        }, client], () => {});
+        client.parsed_middleware.handle(['topic', {
+            nick: 'op',
+            channel: '#busy',
+            topic: 'new topic',
+        }, client], () => {});
+        client.parsed_middleware.handle(['userlist', {
+            channel: '#busy',
+            users: [{ nick: 'alice', modes: [] }],
+        }, client], () => {});
+
+        expect(s.getBufferByName(network.id, '#busy')).toBeUndefined();
+        expect(network.isBufferParting('#busy')).toBe(true);
+        expect(network.serverBuffer().getMessages().length).toBe(serverMsgCountBefore);
+
+        // Own PART echo clears parting state without reopening buffer
+        client.parsed_middleware.handle(['part', {
+            nick: 'me',
+            channel: '#busy',
+        }, client], () => {});
+        expect(network.isBufferParting('#busy')).toBe(false);
+        expect(s.getBufferByName(network.id, '#busy')).toBeUndefined();
+
+        // Own JOIN clears parting state and reopens buffer
+        network.markBufferParting('#rejoin');
+        client.parsed_middleware.handle(['join', {
+            nick: 'me',
+            channel: '#rejoin',
+        }, client], () => {});
+        expect(network.isBufferParting('#rejoin')).toBe(false);
+        expect(s.getBufferByName(network.id, '#rejoin')).toBeTruthy();
+
+        // Own KICK clears parting state without reopening buffer
+        network.markBufferParting('#kicked');
+        client.parsed_middleware.handle(['kick', {
+            nick: 'op',
+            kicked: 'me',
+            channel: '#kicked',
+            message: 'out',
+        }, client], () => {});
+        expect(network.isBufferParting('#kicked')).toBe(false);
+        expect(s.getBufferByName(network.id, '#kicked')).toBeUndefined();
+
+        // Explicit addBuffer clears parting state
+        network.markBufferParting('#explicit');
+        const explicitBuf = s.addBuffer(network.id, '#explicit');
+        expect(network.isBufferParting('#explicit')).toBe(false);
+
+        // Explicit buffer.join() clears parting state before calling ircClient.join
+        network.markBufferParting('#explicit');
+        explicitBuf.join();
+        expect(network.isBufferParting('#explicit')).toBe(false);
+        expect(client.join).toHaveBeenCalledWith('#explicit', '');
+
+        // Default 10s timeout auto-clears parting state
+        network.markBufferParting('#timeout');
+        expect(network.isBufferParting('#timeout')).toBe(true);
+        vi.advanceTimersByTime(9999);
+        expect(network.isBufferParting('#timeout')).toBe(true);
+        vi.advanceTimersByTime(1);
+        expect(network.isBufferParting('#timeout')).toBe(false);
+
+        // socket close clears all parting buffers
+        network.markBufferParting('#sock1');
+        network.markBufferParting('#sock2');
+        client.emit('socket close');
+        expect(network.partingBuffers.size).toBe(0);
+
+        s._dispose();
+    });
+
+    it('keeps UserState typingTimers non-reactive, supports reactive isBot, and keeps nickUpper/nickLower in sync', async() => {
+        vi.useFakeTimers();
+        const s = state.create();
+        const network = s.addNetwork('UserNet', 'me', {});
+        const user = s.addUser(network.id, { nick: 'Alice' });
+
+        // typingTimers is raw/non-enumerable and typingState has no timeout property
+        expect(isReactive(user.typingTimers)).toBe(false);
+        expect(Object.keys(user)).not.toContain('typingTimers');
+        const typing = user.typingStatus('#chat', 'active');
+        expect(typing.status).toBe('active');
+        expect('timeout' in typing).toBe(false);
+        expect(user.typingTimers.has('#CHAT')).toBe(true);
+
+        vi.advanceTimersByTime(6000);
+        expect('#CHAT' in user.typingState).toBe(false);
+        expect(user.typingTimers.has('#CHAT')).toBe(false);
+
+        // nickUpper / nickLower + reactive enumerable nick
+        expect(user.nick).toBe('Alice');
+        expect(user.nickUpper).toBe('ALICE');
+        expect(user.nickLower).toBe('alice');
+        expect('nick' in user).toBe(true);
+        expect(Object.keys(user)).toContain('nick');
+        expect(Object.keys(user)).not.toContain('_nick');
+
+        const nickCb = vi.fn();
+        const stopNick = watch(() => user.nick, nickCb);
+
+        s.changeUserNick(network.id, 'Alice', 'Bob_1');
+        await nextTick();
+        expect(user.nick).toBe('Bob_1');
+        expect(user.nickUpper).toBe('BOB_1');
+        expect(user.nickLower).toBe('bob_1');
+        expect(nickCb).toHaveBeenCalledTimes(1);
+        expect(nickCb.mock.calls[0][0]).toBe('Bob_1');
+
+        // Direct assignment also updates nickUpper/nickLower reactively
+        user.nick = 'CarolX';
+        await nextTick();
+        expect(user.nickUpper).toBe('CAROLX');
+        expect(user.nickLower).toBe('carolx');
+        expect(nickCb).toHaveBeenCalledTimes(2);
+        expect(nickCb.mock.calls[1][0]).toBe('CarolX');
+        stopNick();
+
+        // Reactive isBot getter (whoFlags, whois, botTag)
+        const botCb = vi.fn();
+        const stopBot = watch(() => user.isBot, botCb);
+        expect(user.isBot).toBe(false);
+
+        user.whoFlags.bot = true;
+        user.hasWhoFlags = true;
+        await nextTick();
+        expect(user.isBot).toBe(true);
+        expect(botCb).toHaveBeenCalledTimes(1);
+        expect(botCb.mock.calls[0][0]).toBe(true);
+
+        user.whoFlags.bot = false;
+        user.hasWhoFlags = false;
+        await nextTick();
+        expect(user.isBot).toBe(false);
+
+        user.whois.bot = 'is a Bot';
+        user.hasWhois = true;
+        await nextTick();
+        expect(user.isBot).toBe(true);
+
+        user.whois.bot = '';
+        user.hasWhois = false;
+        await nextTick();
+        expect(user.isBot).toBe(false);
+
+        user.botTag = true;
+        await nextTick();
+        expect(user.isBot).toBe(true);
+        stopBot();
+
+        const taggedBot = s.addUser(network.id, { nick: 'HelperBot', isBot: true });
+        expect(taggedBot.isBot).toBe(true);
+
+        s._dispose();
     });
 });

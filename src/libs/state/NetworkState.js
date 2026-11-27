@@ -59,6 +59,10 @@ export default class NetworkState {
         // Pending private messages awaiting whois operator check
         def(this, 'pendingPms', markRaw([]), false);
 
+        // O(1) lowercase buffer name index and in-flight parting channel guard
+        def(this, 'bufferByLowerName', markRaw(new Map()), false);
+        def(this, 'partingBuffers', markRaw(new Map()), false);
+
         userDict.networks[this.id] = shallowReactive(Object.create(null));
         bufferDict.networks[this.id] = shallowReactive([]);
 
@@ -169,5 +173,55 @@ export default class NetworkState {
 
     userByName(nick) {
         return this.appState.getUser(this.id, nick);
+    }
+
+    markBufferParting(channelName, timeoutMs = 10000) {
+        if (!channelName) {
+            return;
+        }
+
+        let lowerName = channelName.toLowerCase();
+        let existing = this.partingBuffers.get(lowerName);
+        if (existing && existing.timer) {
+            clearTimeout(existing.timer);
+        }
+
+        let timer = setTimeout(() => {
+            this.partingBuffers.delete(lowerName);
+        }, timeoutMs);
+
+        this.partingBuffers.set(lowerName, { timer });
+    }
+
+    clearBufferParting(channelName) {
+        if (!channelName) {
+            return;
+        }
+
+        let lowerName = channelName.toLowerCase();
+        let existing = this.partingBuffers.get(lowerName);
+        if (existing) {
+            if (existing.timer) {
+                clearTimeout(existing.timer);
+            }
+            this.partingBuffers.delete(lowerName);
+        }
+    }
+
+    isBufferParting(channelName) {
+        if (!channelName) {
+            return false;
+        }
+
+        return this.partingBuffers.has(channelName.toLowerCase());
+    }
+
+    clearAllPartingBuffers() {
+        this.partingBuffers.forEach((entry) => {
+            if (entry && entry.timer) {
+                clearTimeout(entry.timer);
+            }
+        });
+        this.partingBuffers.clear();
     }
 }

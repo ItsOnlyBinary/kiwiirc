@@ -230,87 +230,67 @@ describe('Core state reactivity and StatePersistence', () => {
         expect(list).toEqual(['a', 'c']);
     });
 
-    it('marks StatePersistence raw on state and stops all 3 watchers in stopWatchingState()', async() => {
+    it('marks StatePersistence raw on state and stops all event listeners and timers in stopWatchingState()', async() => {
         vi.useFakeTimers();
 
         try {
             const s = state.create();
-            s.networks.push({
-                id: 1,
-                name: 'net',
-                connection: {
-                    nick: 'tester',
-                    server: 'irc.example.com',
-                    port: 6667,
-                    tls: false,
-                    path: '',
-                    password: '',
-                    direct: false,
-                    encoding: 'utf8',
-                    bncnetid: '',
-                },
-                auto_commands: '',
-                settings: {},
-                username: '',
-                gecos: '',
-                password: '',
-                hidden: false,
-                is_bnc: false,
-                buffers: [
-                    {
-                        name: '#a',
-                        key: '',
-                        settings: {},
-                        joined: true,
-                        enabled: true,
-                        last_read: 0,
-                        latest_messages: [],
-                    },
-                ],
-            });
+            const network = s.addNetwork('net', 'tester', { server: 'irc.example.com' });
+            const buffer = s.addBuffer(network.id, '#a');
 
             const mockStorage = {
-                get: vi.fn(),
-                set: vi.fn(),
+                get: vi.fn().mockResolvedValue(null),
+                set: vi.fn().mockResolvedValue(true),
+                remove: vi.fn().mockResolvedValue(true),
+                listKeys: vi.fn().mockResolvedValue([]),
             };
 
+            const watchSpy = vi.spyOn(s, '$watch');
             const persistence = new StatePersistence('k', s, mockStorage, null);
             expect(s.persistence).toBe(persistence);
             expect(isReactive(s.persistence)).toBe(false);
 
             persistence.watchStateForChanges();
+            expect(persistence.isPersisting).toBe(true);
+            expect(watchSpy).not.toHaveBeenCalled();
 
-            // Confirm all 3 watchers are active before stopping
-            s.user_settings.language = 'fr-fr';
-            await nextTick();
-            vi.advanceTimersByTime(1000);
-            expect(mockStorage.set).toHaveBeenCalledTimes(1);
+            // Confirm event-driven persistence triggers debounced saves before stopping
+            s.setting('language', 'fr-fr');
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(mockStorage.set).toHaveBeenCalledWith('k:global', expect.stringContaining('fr-fr'));
 
-            s.networks[0].name = 'net-before-stop';
-            await nextTick();
-            vi.advanceTimersByTime(1000);
-            expect(mockStorage.set).toHaveBeenCalledTimes(2);
+            network.setting('show_raw_caps', true);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(mockStorage.set).toHaveBeenCalledWith(
+                'k:netsettings:irc.example.com',
+                expect.stringContaining('"show_raw_caps":true')
+            );
 
-            s.networks[0].buffers[0].last_read = 42;
-            await nextTick();
-            vi.advanceTimersByTime(1000);
-            expect(mockStorage.set).toHaveBeenCalledTimes(3);
+            buffer.setting('mute_sound', true);
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(mockStorage.set).toHaveBeenCalledWith(
+                'k:bufsettings:irc.example.com',
+                expect.stringContaining('"mute_sound":true')
+            );
 
-            // Stop all 3 watchers
+            s.addBuffer(network.id, '#b');
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(mockStorage.set).toHaveBeenCalledWith('k:networks', expect.stringContaining('#b'));
+
+            // Stop watching state: removes all $on listeners and cancels pending debouncers
             persistence.stopWatchingState();
+            expect(persistence.isPersisting).toBe(false);
             mockStorage.set.mockClear();
 
-            // 1. Mutate networks watcher target
-            s.networks[0].name = 'renamed-net';
-            // 2. Mutate user_settings watcher target
-            s.user_settings.language = 'de-de';
-            // 3. Mutate buffer summary watcher target
-            s.networks[0].buffers[0].joined = false;
-            s.networks[0].buffers[0].last_read = 9999;
+            s.setting('language', 'de-de');
+            network.setting('show_raw_caps', false);
+            buffer.setting('mute_sound', false);
+            s.addBuffer(network.id, '#c');
 
-            await nextTick();
-            vi.advanceTimersByTime(2000);
+            await vi.advanceTimersByTimeAsync(2000);
             expect(mockStorage.set).not.toHaveBeenCalled();
+
+            s._dispose();
         } finally {
             vi.clearAllTimers();
             vi.useRealTimers();

@@ -24,6 +24,8 @@ export default class NetworkState {
         this.channel_list_state = '';
         // The IRCd type as mentioned in the 002 numeric
         this.ircd = '';
+        // Network name reported by IRC 005 RPL_ISUPPORT NETWORK
+        this.isupportNetwork = '';
         this.connection = {
             server: '',
             port: 6667,
@@ -102,13 +104,42 @@ export default class NetworkState {
         return this.appState.getBufferByName(this.id, '*');
     }
 
+    getStorageKey() {
+        const ircNetworkName = this.frameworkClient &&
+            this.frameworkClient.network &&
+            this.frameworkClient.network.options &&
+            this.frameworkClient.network.options.NETWORK;
+
+        const rawKey = (typeof ircNetworkName === 'string' && ircNetworkName.trim()) ||
+            (typeof this.isupportNetwork === 'string' && this.isupportNetwork.trim()) ||
+            (this.connection && typeof this.connection.server === 'string' && this.connection.server.trim()) ||
+            (typeof this.name === 'string' && this.name.trim()) ||
+            '';
+
+        return rawKey.toLowerCase();
+    }
+
     setting(name, val) {
         if (typeof val !== 'undefined') {
-            this.settings[name] = val;
+            if (!this.settings) {
+                this.settings = {};
+            }
+            if (val === null) {
+                delete this.settings[name];
+            } else {
+                this.settings[name] = val;
+            }
+            if (this.appState && typeof this.appState.$emit === 'function') {
+                this.appState.$emit('network.setting.changed', {
+                    network: this,
+                    name,
+                    value: val,
+                });
+            }
             return val;
         }
 
-        return this.settings[name];
+        return this.settings ? this.settings[name] : undefined;
     }
 
     maybeUpdateChannelList() {

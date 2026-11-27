@@ -11,6 +11,7 @@ import NetworkState from './state/NetworkState';
 import BufferState from './state/BufferState';
 import UserState from './state/UserState';
 import Message from './Message';
+import IgnoreManager from './IgnoreManager';
 
 function createNewState() {
     const stateObj = {
@@ -89,6 +90,13 @@ function createNewState() {
             return state;
         },
         enumerable: false,
+        configurable: true,
+    });
+
+    Object.defineProperty(state, 'ignores', {
+        value: markRaw(new IgnoreManager(state)),
+        enumerable: false,
+        writable: true,
         configurable: true,
     });
 
@@ -305,12 +313,16 @@ function createNewState() {
 
         setting(name, val) {
             if (typeof val !== 'undefined') {
+                let result;
                 if (val === this.getSetting('settings.' + name)) {
                     // Remove setting from user_settings if its the default
-                    return this.setSetting('user_settings.' + name, null);
+                    result = this.setSetting('user_settings.' + name, null);
+                } else {
+                    // Setting any setting always goes into the user own settings space
+                    result = this.setSetting('user_settings.' + name, val);
                 }
-                // Setting any setting always goes into the user own settings space
-                return this.setSetting('user_settings.' + name, val);
+                this.$emit('setting.changed', { name, value: val });
+                return result;
             }
 
             // Check the user specific settings before reverting to global settings
@@ -708,14 +720,34 @@ function createNewState() {
         addMessage(buffer, message) {
             // Some messages try to be added after a network has been removed, meaning no buffer
             // will be available
-            if (!buffer || !buffer.getNetwork()) {
+            let network = buffer ? buffer.getNetwork() : null;
+            if (!buffer || !network) {
                 return;
             }
 
-            let user = this.getUser(buffer.networkid, message.nick);
+            let user = message.nick ? this.getUser(buffer.networkid, message.nick) : null;
             let bufferMessage = new Message(message, user);
-            if (user && user.ignore) {
-                bufferMessage.ignore = true;
+            let isSystemOrSelf = (
+                !message.nick ||
+                message.nick === '*' ||
+                (network.nick && message.nick.toLowerCase() === network.nick.toLowerCase())
+            );
+            if (!isSystemOrSelf) {
+                if (user && user.ignore) {
+                    bufferMessage.ignore = true;
+                } else if (this.ignores && this.ignores.isIgnored(network, {
+                    nick: message.nick,
+                    ident: message.ident || (user && user.username) || '',
+                    hostname: message.hostname || (user && user.host) || '',
+                    account: (
+                        message.account ||
+                        (message.tags && message.tags.account) ||
+                        (user && user.account) ||
+                        ''
+                    ),
+                })) {
+                    bufferMessage.ignore = true;
+                }
             }
 
             buffer.addMessage(bufferMessage);
@@ -735,7 +767,6 @@ function createNewState() {
                 includeAsActivity = true;
             }
 
-            let network = buffer.getNetwork();
             let isNewMessage = message.time >= buffer.last_read;
             let isHighlight = !network || buffer.isRaw() ?
                 false :
@@ -931,6 +962,10 @@ function createNewState() {
                 });
             }
 
+            if (userObj && this.ignores && this.ignores.isIgnored(network, userObj)) {
+                userObj.ignore = true;
+            }
+
             return userObj;
         },
 
@@ -991,6 +1026,9 @@ function createNewState() {
                         userObj[prop] = val;
                     }
                 });
+                if (this.ignores && this.ignores.isIgnored(network, userObj)) {
+                    userObj.ignore = true;
+                }
             }
 
             buffer.addUser(userObj);
@@ -1079,6 +1117,10 @@ function createNewState() {
                         delete buffer.users[normalisedOld];
                     }
                 });
+            }
+
+            if (this.ignores && this.ignores.isIgnored(network, user)) {
+                user.ignore = true;
             }
 
             let buffer = this.getBufferByName(network.id, oldNick);

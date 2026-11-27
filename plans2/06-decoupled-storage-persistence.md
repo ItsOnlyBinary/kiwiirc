@@ -53,9 +53,9 @@
   - Helper `network.getStorageKey()`: returns normalized lowercase `ircClient.network.options.NETWORK` if non-empty, else `(network.connection.server || network.name || '').trim().toLowerCase()`.
   - `network.isupportNetwork`: reactive string populated when `005` (`server options`) arrives in `IrcClient.js`.
 
-- [ ] **Step 1: Add `storage` defaults to `src/res/configTemplates.js`**
+- [x] **Step 1: Add `storage` defaults to `src/res/configTemplates.js`**
   - Maintain compatibility with legacy `startupOptions.state_key` (if `state_key === ''` or `null`, disable all storage scopes unless `storage.*` explicitly overrides; if non-empty, use it as `storage.keyPrefix`).
-- [ ] **Step 2: Emit mutation events in `state.js`, `NetworkState.js`, and `BufferState.js`**
+- [x] **Step 2: Emit mutation events in `state.js`, `NetworkState.js`, and `BufferState.js`**
   - Add `network.getStorageKey()` and `network.isupportNetwork` property.
   - Ensure `BufferState.setting(name, val)` deletes key when `val === null` (reset to default) and emits `buffer.setting.changed`.
 
@@ -84,11 +84,11 @@
   - `forgetState(scopes?)`: clears all or specific storage scopes cleanly.
   - `storage/Local.js`: add `listKeys(prefix)` and `remove(key)` alongside `get(key)` / `set(key, val)` with `try/catch` safety.
 
-- [ ] **Step 1: Enhance `src/libs/storage/Local.js` with `remove`, `listKeys`, and safe JSON/quota guards**
-- [ ] **Step 2: Rewrite `src/libs/StatePersistence.js` with decoupled scopes & event-driven debounced writes**
+- [x] **Step 1: Enhance `src/libs/storage/Local.js` with `remove`, `listKeys`, and safe JSON/quota guards**
+- [x] **Step 2: Rewrite `src/libs/StatePersistence.js` with decoupled scopes & event-driven debounced writes**
   - Remove `deep: true` `networks` watcher and `JSON.stringify` buffer-polling watcher completely.
-- [ ] **Step 3: Wire `005` `NETWORK` hydration in `src/libs/IrcClient.js` and `src/main.js`**
-- [ ] **Step 4: Write `tests/unit/StatePersistence.spec.js`**
+- [x] **Step 3: Wire `005` `NETWORK` hydration in `src/libs/IrcClient.js` and `src/main.js`**
+- [x] **Step 4: Write `tests/unit/StatePersistence.spec.js`**
   - Test all 4 toggle combinations (especially `saveNetworks: false` + `saveBufferSettings: true`).
   - Test `005` `NETWORK` key resolution & case-insensitive `#KiwiIRC` / `#kiwiirc` hydration.
   - Test legacy `kiwi-state` migration and `QuotaExceededError` / corrupt JSON resilience.
@@ -112,17 +112,17 @@
   - `isIgnored(network, { nick, ident, hostname, account })`: case-insensitive glob/account match checked on every incoming message AND **before** opening any new PM buffer in `IrcClient.js` (logging a rate-limited informational note in the server `*` buffer when an ignored user attempts to open a PM).
   - `removeIgnore(id)`, `listIgnores(network)`.
 
-- [ ] **Step 1: Implement `src/libs/IgnoreManager.js` backed by decoupled storage**
-- [ ] **Step 2: Wire `IgnoreManager` into `IrcClient.js` (preventing PM buffer creation + rate-limited `*` note), `state.js`, and `InputHandler.js`**
-- [ ] **Step 3: Write `tests/unit/IgnoreManager.spec.js`** verifying quit/part/rejoin survival, wildcard `nick!user@host` & `$a:account` matching, and PM buffer suppression + status note.
+- [x] **Step 1: Implement `src/libs/IgnoreManager.js` backed by decoupled storage**
+- [x] **Step 2: Wire `IgnoreManager` into `IrcClient.js` (preventing PM buffer creation + rate-limited `*` note), `state.js`, and `InputHandler.js`**
+- [x] **Step 3: Write `tests/unit/IgnoreManager.spec.js`** verifying quit/part/rejoin survival, wildcard `nick!user@host` & `$a:account` matching, and PM buffer suppression + status note.
 
 ---
 
 ### Task 4: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Fix any issues discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit Plan 06 changes on `vue3-20261119` (`feat(storage): decouple global, network, and 005 NETWORK-keyed buffer settings persistence`).

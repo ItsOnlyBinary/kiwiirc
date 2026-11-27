@@ -396,13 +396,81 @@ inputCommands.ignore = function inputCommandIgnore(event, command, line, context
     event.handled = true;
     const { network, buffer } = context;
 
-    let toIgnore = line.split(' ').shift();
+    const trimmed = (line || '').trim();
+    if (!trimmed) {
+        const rules = this.state.ignores ? this.state.ignores.listIgnores(network) : [];
+        if (rules.length === 0) {
+            this.state.addMessage(buffer, {
+                nick: '*',
+                message: 'No active ignore rules.',
+                type: 'message',
+            });
+            return;
+        }
 
-    if (!toIgnore) {
+        const lines = rules.map((rule) => {
+            const scopeLabel = rule.scope === 'global' ? 'global' : (rule.netKey || 'network');
+            const noteSuffix = rule.note ? ` — ${rule.note}` : '';
+            return `[${rule.id}] ${rule.mask} (${scopeLabel})${noteSuffix}`;
+        });
+
+        this.state.addMessage(buffer, {
+            nick: '*',
+            message: 'Active ignores:\n' + lines.join('\n'),
+            type: 'message',
+        });
         return;
     }
 
-    let user = this.state.getUser(network.id, toIgnore);
+    const tokens = trimmed.split(/\s+/);
+    let scope = 'network';
+    let target = '';
+    let noteTokens = [];
+
+    if (tokens[0] === '--global' || tokens[0] === '-g') {
+        scope = 'global';
+        target = tokens[1] || '';
+        noteTokens = tokens.slice(2);
+    } else {
+        target = tokens[0] || '';
+        if (tokens[1] === '--global' || tokens[1] === '-g') {
+            scope = 'global';
+            noteTokens = tokens.slice(2);
+        } else {
+            noteTokens = tokens.slice(1);
+        }
+    }
+
+    if (!target) {
+        this.state.addMessage(buffer, {
+            nick: '*',
+            message: 'Usage: /ignore [--global|-g] <nick|mask|$a:account> [note]',
+            type: 'message',
+        });
+        return;
+    }
+
+    const note = noteTokens.join(' ');
+    if (this.state.ignores) {
+        const rule = this.state.ignores.addSmartIgnore(network, target, { scope, note });
+        if (rule) {
+            const scopeLabel = rule.scope === 'global' ? 'global' : 'network';
+            this.state.addMessage(buffer, {
+                nick: '*',
+                message: `Ignoring ${rule.mask} (${scopeLabel})`,
+                type: 'message',
+            });
+        } else {
+            this.state.addMessage(buffer, {
+                nick: '*',
+                message: `Invalid ignore mask: ${target}`,
+                type: 'error',
+            });
+        }
+        return;
+    }
+
+    let user = this.state.getUser(network.id, target);
     if (user) {
         user.ignore = true;
         this.state.addMessage(buffer, {
@@ -417,18 +485,48 @@ inputCommands.unignore = function inputCommandUnignore(event, command, line, con
     event.handled = true;
     const { network, buffer } = context;
 
-    let toUnignore = line.split(' ').shift();
-
-    if (!toUnignore) {
+    const query = (line || '').trim().split(/\s+/)[0];
+    if (!query) {
+        this.state.addMessage(buffer, {
+            nick: '*',
+            message: 'Usage: /unignore <id|nick|mask|$a:account>',
+            type: 'message',
+        });
         return;
     }
 
-    let user = this.state.getUser(network.id, toUnignore);
-    if (user) {
-        user.ignore = false;
+    let removed = [];
+    if (this.state.ignores) {
+        removed = this.state.ignores.removeMatchingIgnores(network, query);
+    }
+
+    let user = this.state.getUser(network.id, query);
+    let clearedUserFlag = false;
+    if (user && user.ignore) {
+        const stillIgnored = this.state.ignores ? this.state.ignores.isIgnored(network, user) : false;
+        if (!stillIgnored) {
+            user.ignore = false;
+            clearedUserFlag = true;
+        }
+    }
+
+    if (removed.length > 0) {
+        const masks = removed.map((r) => r.mask).join(', ');
+        this.state.addMessage(buffer, {
+            nick: '*',
+            message: `No longer ignoring ${masks}`,
+            type: 'message',
+        });
+    } else if (clearedUserFlag && user) {
         this.state.addMessage(buffer, {
             nick: '*',
             message: 'No longer ignoring ' + user.nick,
+            type: 'message',
+        });
+    } else {
+        this.state.addMessage(buffer, {
+            nick: '*',
+            message: `No matching ignore rule found for ${query}`,
             type: 'message',
         });
     }

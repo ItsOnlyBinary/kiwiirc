@@ -136,8 +136,25 @@ function loadApp() {
         .catch(showError);
 }
 
+let rawStorageConfig = {};
+
 function applyConfig(config) {
     Misc.dedotObject(config);
+    const templateStorage = (
+        config &&
+        config.template &&
+        config.template !== 'default' &&
+        configTemplates[config.template] &&
+        configTemplates[config.template].storage &&
+        typeof configTemplates[config.template].storage === 'object'
+    ) ? configTemplates[config.template].storage : {};
+    const userStorage = (
+        config &&
+        config.storage &&
+        typeof config.storage === 'object'
+    ) ? config.storage : {};
+    rawStorageConfig = { ...templateStorage, ...userStorage };
+
     // if we have a config template apply that before other configs
     if (configTemplates[config.template]) {
         applyConfigObj(configTemplates[config.template], getState().settings);
@@ -347,18 +364,56 @@ function initLocales() {
 }
 
 async function initState() {
-    let stateKey = getState().settings.startupOptions.state_key;
+    let settings = getState().settings;
+    let startupOptions = settings.startupOptions || {};
+    let storageCfg = settings.storage || {};
+    let stateKey = startupOptions.state_key;
 
     // Default to a preset key if it wasn't set
     if (typeof stateKey === 'undefined') {
         stateKey = 'kiwi-state';
     }
 
-    let persistLog = Logger.namespace('StatePersistence');
-    let persist = new StatePersistence(stateKey || '', getState(), Storage, persistLog);
-    persist.includeBuffers = !!getState().settings.startupOptions.remember_buffers;
+    let stateKeyDisabled = stateKey === '' || stateKey === null;
+    let hasExplicitKeyPrefix = typeof rawStorageConfig.keyPrefix === 'string' && rawStorageConfig.keyPrefix.trim() !== '';
 
-    if (stateKey) {
+    let scopeKeys = [
+        'saveGlobalSettings',
+        'saveNetworks',
+        'saveNetworkSettings',
+        'saveBufferSettings',
+        'saveLatestMessages',
+    ];
+
+    let storageOptions = {};
+    scopeKeys.forEach((key) => {
+        if (typeof rawStorageConfig[key] === 'boolean') {
+            storageOptions[key] = rawStorageConfig[key];
+        } else if (stateKeyDisabled) {
+            storageOptions[key] = false;
+        } else {
+            storageOptions[key] = !!storageCfg[key];
+        }
+    });
+
+    let hasAnyEnabledScope = scopeKeys.some((key) => storageOptions[key]);
+
+    let keyPrefix = '';
+    if (hasExplicitKeyPrefix) {
+        keyPrefix = rawStorageConfig.keyPrefix.trim();
+    } else if (!stateKeyDisabled) {
+        keyPrefix = String(stateKey).trim();
+    } else if (hasAnyEnabledScope) {
+        keyPrefix = (typeof storageCfg.keyPrefix === 'string' && storageCfg.keyPrefix.trim()) || 'kiwi-state';
+    }
+
+    storageOptions.keyPrefix = keyPrefix;
+
+    let persistLog = Logger.namespace('StatePersistence');
+    let persist = new StatePersistence(keyPrefix, getState(), Storage, persistLog, storageOptions);
+    persist.includeBuffers = !!startupOptions.remember_buffers;
+
+    if (keyPrefix) {
         await persist.loadStateIfExists();
     }
 

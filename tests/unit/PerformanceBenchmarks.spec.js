@@ -416,103 +416,105 @@ describe('Task 6.2 Vue 3 reactivity and DOM performance stress benchmarks', () =
         expect(sortedUsers[1999].away).toBe('AFK');
     }, 30000);
 
-    it('3. Massive /LIST (10,000 channels) triggers StatePersistence networks watcher at most once and keeps channel items raw', async() => {
+    it('3. Massive /LIST (10,000 channels) registers 0 StatePersistence deep watchers, triggers 0 storage writes, and keeps channel items raw', async() => {
         const network = createConnectedNetwork();
         const mockStorage = {
-            get: vi.fn(),
-            set: vi.fn(),
+            get: vi.fn().mockResolvedValue(null),
+            set: vi.fn().mockResolvedValue(true),
+            remove: vi.fn().mockResolvedValue(true),
+            listKeys: vi.fn().mockResolvedValue([]),
         };
 
-        const networksWatcherSpy = vi.fn();
-        const origWatch = appState.$watch;
-        vi.spyOn(appState, '$watch').mockImplementation((expOrFn, cb, opts) => {
-            if (expOrFn === 'networks') {
-                const wrappedCb = (...args) => {
-                    networksWatcherSpy(...args);
-                    return cb(...args);
-                };
-                return origWatch.call(appState, expOrFn, wrappedCb, opts);
-            }
-            return origWatch.call(appState, expOrFn, cb, opts);
-        });
-
+        const watchSpy = vi.spyOn(appState, '$watch');
         const persistence = new StatePersistence('kiwi-perf-list', appState, mockStorage, null);
         persistences.push(persistence);
         persistence.watchStateForChanges();
 
-        // Part A: Direct markRaw assignment of 10,000 channels
-        const channels10k = Array.from({ length: 10000 }, (_, i) => ({
-            channel: `#list-${i}`,
-            num_users: (i % 500) + 1,
-            topic: `Topic for channel ${i}`,
-        }));
+        // Event-driven StatePersistence must register 0 Vue watchers (no deep networks watcher)
+        expect(watchSpy).not.toHaveBeenCalled();
+        watchSpy.mockRestore();
 
-        network.channel_list = markRaw(channels10k);
-        await nextTick();
+        // Standalone deep watcher solely to verify markRaw prevents deep traversal of channel_list
+        const standaloneDeepWatchSpy = vi.fn();
+        const stopStandaloneWatch = appState.$watch('networks', standaloneDeepWatchSpy, { deep: true });
 
-        expect(networksWatcherSpy.mock.calls.length).toBeLessThanOrEqual(1);
-        expect(networksWatcherSpy).toHaveBeenCalledTimes(1);
-        expect(network.channel_list).toHaveLength(10000);
-        expect(isReactive(network.channel_list)).toBe(false);
-        expect(isProxy(network.channel_list)).toBe(false);
-        expect(isReactive(network.channel_list[0])).toBe(false);
-        expect(isProxy(network.channel_list[0])).toBe(false);
+        try {
+            // Part A: Direct markRaw assignment of 10,000 channels
+            const channels10k = Array.from({ length: 10000 }, (_, i) => ({
+                channel: `#list-${i}`,
+                num_users: (i % 500) + 1,
+                topic: `Topic for channel ${i}`,
+            }));
 
-        for (let i = 0; i < network.channel_list.length; i++) {
-            if (isReactive(network.channel_list[i]) || isProxy(network.channel_list[i])) {
-                throw new Error(`Channel item at index ${i} became reactive/proxied`);
-            }
-        }
-
-        // Deep mutation inside markRaw channel_list must NOT trigger networks watcher
-        network.channel_list[0].topic = 'Mutated raw topic';
-        await nextTick();
-        expect(networksWatcherSpy).toHaveBeenCalledTimes(1);
-
-        vi.advanceTimersByTime(1000);
-        expect(mockStorage.set).toHaveBeenCalledTimes(1);
-
-        // Part B: Real IrcClient chunked /LIST stream (10 chunks x 1,000 channels = 10,000 channels)
-        const client = network.ircClient;
-        client.parsed_middleware.handle(['channel list start', {}, client], () => {});
-        await nextTick();
-        vi.advanceTimersByTime(1000);
-
-        networksWatcherSpy.mockClear();
-        mockStorage.set.mockClear();
-
-        for (let chunkIdx = 0; chunkIdx < 10; chunkIdx++) {
-            const chunk = Array.from({ length: 1000 }, (_, j) => {
-                const idx = (chunkIdx * 1000) + j;
-                return {
-                    channel: `#stream-${idx}`,
-                    num_users: (idx % 200) + 1,
-                    topic: `Stream topic ${idx}`,
-                };
-            });
-            client.parsed_middleware.handle(['channel list', chunk, client], () => {});
+            network.channel_list = markRaw(channels10k);
             await nextTick();
+
+            expect(standaloneDeepWatchSpy.mock.calls.length).toBeLessThanOrEqual(1);
+            expect(standaloneDeepWatchSpy).toHaveBeenCalledTimes(1);
+            expect(network.channel_list).toHaveLength(10000);
+            expect(isReactive(network.channel_list)).toBe(false);
+            expect(isProxy(network.channel_list)).toBe(false);
+            expect(isReactive(network.channel_list[0])).toBe(false);
+            expect(isProxy(network.channel_list[0])).toBe(false);
+
+            for (let i = 0; i < network.channel_list.length; i++) {
+                if (isReactive(network.channel_list[i]) || isProxy(network.channel_list[i])) {
+                    throw new Error(`Channel item at index ${i} became reactive/proxied`);
+                }
+            }
+
+            // Deep mutation inside markRaw channel_list must NOT trigger deep watcher
+            network.channel_list[0].topic = 'Mutated raw topic';
+            await nextTick();
+            expect(standaloneDeepWatchSpy).toHaveBeenCalledTimes(1);
+
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(mockStorage.set).not.toHaveBeenCalled();
+
+            // Part B: Real IrcClient chunked /LIST stream (10 chunks x 1,000 channels = 10,000 channels)
+            const client = network.ircClient;
+            client.parsed_middleware.handle(['channel list start', {}, client], () => {});
+            await nextTick();
+            await vi.advanceTimersByTimeAsync(1000);
+
+            standaloneDeepWatchSpy.mockClear();
+            mockStorage.set.mockClear();
+
+            for (let chunkIdx = 0; chunkIdx < 10; chunkIdx++) {
+                const chunk = Array.from({ length: 1000 }, (_, j) => {
+                    const idx = (chunkIdx * 1000) + j;
+                    return {
+                        channel: `#stream-${idx}`,
+                        num_users: (idx % 200) + 1,
+                        topic: `Stream topic ${idx}`,
+                    };
+                });
+                client.parsed_middleware.handle(['channel list', chunk, client], () => {});
+                await nextTick();
+            }
+
+            // Chunk ingestion must NOT trigger deep watcher per chunk
+            expect(standaloneDeepWatchSpy).toHaveBeenCalledTimes(0);
+
+            client.parsed_middleware.handle(['channel list end', {}, client], () => {});
+            await nextTick();
+
+            expect(standaloneDeepWatchSpy.mock.calls.length).toBeLessThanOrEqual(1);
+            expect(standaloneDeepWatchSpy).toHaveBeenCalledTimes(1);
+            expect(network.channel_list_state).toBe('updated');
+            expect(network.channel_list).toHaveLength(10000);
+            expect(isReactive(network.channel_list)).toBe(false);
+            expect(isProxy(network.channel_list)).toBe(false);
+            expect(isReactive(network.channel_list[0])).toBe(false);
+            expect(isProxy(network.channel_list[0])).toBe(false);
+            expect(isReactive(network.channel_list[9999])).toBe(false);
+            expect(isProxy(network.channel_list[9999])).toBe(false);
+
+            await vi.advanceTimersByTimeAsync(1000);
+            expect(mockStorage.set).not.toHaveBeenCalled();
+        } finally {
+            stopStandaloneWatch();
         }
-
-        // Chunk ingestion must NOT trigger networks watcher per chunk
-        expect(networksWatcherSpy).toHaveBeenCalledTimes(0);
-
-        client.parsed_middleware.handle(['channel list end', {}, client], () => {});
-        await nextTick();
-
-        expect(networksWatcherSpy.mock.calls.length).toBeLessThanOrEqual(1);
-        expect(networksWatcherSpy).toHaveBeenCalledTimes(1);
-        expect(network.channel_list_state).toBe('updated');
-        expect(network.channel_list).toHaveLength(10000);
-        expect(isReactive(network.channel_list)).toBe(false);
-        expect(isProxy(network.channel_list)).toBe(false);
-        expect(isReactive(network.channel_list[0])).toBe(false);
-        expect(isProxy(network.channel_list[0])).toBe(false);
-        expect(isReactive(network.channel_list[9999])).toBe(false);
-        expect(isProxy(network.channel_list[9999])).toBe(false);
-
-        vi.advanceTimersByTime(1000);
-        expect(mockStorage.set).toHaveBeenCalledTimes(1);
     }, 30000);
 
     it('4. Many Open Channels (50 x 500 = 25,000 messages) bounds mounted MessageList DOM to active buffer and leaks zero state listeners on close', async() => {

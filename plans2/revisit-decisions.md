@@ -83,3 +83,15 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 - **Decision / Issue:** `src/main.js` maintains its own `i18nLoadedAt` ref for `api.vueI18n` while `src/composables/useI18n.js` maintains a module-level `i18nLoadedAt` ref bound to the same `i18next` and `i18next.store` events. Both stay monotonically in sync, and keeping `src/main.js` untouched kept Plan 05 strictly scoped.
 - **Revisit Action:** When touching `src/main.js` in Plan 11 (`11-responsive-shell-and-embedded-mode.md`) or post-roadmap cleanup, wire `api.vueI18n.i18nLoadedAt` to read from `useI18n()`'s shared ref so only one set of `i18next` listeners is registered.
 - **Status:** Open
+
+### [Plan 06] `UserBox.vue` Ignore Checkbox Still Toggles Session-Only `user.ignore`
+- **Area / Files:** `src/components/UserBox.vue`, `src/libs/IgnoreManager.js`
+- **Decision / Issue:** `UserBox.vue` still binds `<input v-model="user.ignore" type="checkbox">` directly rather than routing through `state.ignores.addSmartIgnore()` / `removeMatchingIgnores()`, keeping Plan 06 strictly scoped to core libs/state. Persistent smart ignores work via `/ignore` / `/unignore` and `state.ignores`, and `addUser` / `addUserToBuffer` sync `user.ignore` from `IgnoreManager` on join/rejoin.
+- **Revisit Action:** Wire `UserBox.vue`'s ignore toggle to `state.ignores` in Plan 18 (`18-channel-and-user-sidebar-views.md`) alongside the Settings ignore-management UI in Plan 20 (`20-settings-views-redesign.md`).
+- **Status:** Open
+
+### [Plan 06] Direct Mutations to `network.connection.*` / `network.auto_commands` Without `deep: true` Watcher
+- **Area / Files:** `src/libs/StatePersistence.js`, `src/components/NetworkSettings.vue`
+- **Decision / Issue:** Removing the expensive `deep: true` `networks` watcher in `StatePersistence.js` makes persistence purely event-driven (`network.new`, `network.removed`, `buffer.new`, `buffer.close`, `buffer.rename`, `*.setting.changed`). Legacy `NetworkSettings.vue` mutates fields like `network.connection.server`, `network.name`, and `network.auto_commands` directly via `v-model` without emitting an explicit network-updated event, so edits made in `NetworkSettings` without another network/buffer lifecycle event won't immediately trigger `saveNetworks()`.
+- **Revisit Action:** Add an explicit `network.updated` event (or call `state.persistence.saveNetworks()`) in `StatePersistence.js` and `NetworkSettings.vue` when redesigning `NetworkSettings.vue` in Plan 20 (`20-settings-views-redesign.md`).
+- **Status:** Open

@@ -155,6 +155,7 @@ function clientMiddleware(state, network) {
             network.state = 'connecting';
             network.last_error = '';
             network.last_error_numeric = 0;
+            network.isupportNetwork = '';
         });
 
         client.on('connected', () => {
@@ -304,6 +305,27 @@ function clientMiddleware(state, network) {
             // Also if it isn't a BNC network as the name is then derived from the BNC info instead
             if (client.network.name !== 'Network' && !network.connection.bncnetid) {
                 network.name = client.network.name;
+            }
+
+            const isupportNetwork = (
+                client.network &&
+                client.network.options &&
+                client.network.options.NETWORK
+            ) || (
+                event &&
+                event.options &&
+                event.options.NETWORK
+            ) || '';
+
+            if (isupportNetwork && network.isupportNetwork !== isupportNetwork) {
+                network.isupportNetwork = isupportNetwork;
+                state.$emit('network.isupport.network', {
+                    network,
+                    isupportNetwork,
+                    storageKey: typeof network.getStorageKey === 'function' ?
+                        network.getStorageKey() :
+                        isupportNetwork.trim().toLowerCase(),
+                });
             }
         }
 
@@ -458,9 +480,46 @@ function clientMiddleware(state, network) {
             // const PM_BLOCK_NOT_BLOCKED = true;
             const PM_BLOCK_REQUIRES_CHECK = null;
 
+            let buffer = state.getBufferByName(networkid, bufferName);
+            let senderAccount = event.account || (event.tags && event.tags.account) || '';
+            let isSelfOrServer = Boolean(
+                event.from_server ||
+                !event.nick ||
+                (client.user.nick && event.nick.toLowerCase() === client.user.nick.toLowerCase())
+            );
+
+            // Suppress opening new PM buffers from ignored users before block_pms / WHOIS
+            if (isPrivateMessage && !buffer && !isSelfOrServer) {
+                let senderUser = state.getUser(networkid, event.nick);
+                let isSenderIgnored = Boolean(
+                    (senderUser && senderUser.ignore) ||
+                    (state.ignores && state.ignores.isIgnored(network, {
+                        nick: event.nick,
+                        ident: event.ident || '',
+                        hostname: event.hostname || '',
+                        account: senderAccount,
+                    }))
+                );
+
+                if (isSenderIgnored) {
+                    if (!state.ignores || state.ignores.shouldNotifySuppressedPm(network, event.nick)) {
+                        let serverBuffer = network.serverBuffer();
+                        if (serverBuffer) {
+                            state.addMessage(serverBuffer, {
+                                time: eventTime,
+                                server_time: serverTime,
+                                nick: '*',
+                                message: 'Suppressed private message from ignored user ' + event.nick,
+                                type: 'notice',
+                            });
+                        }
+                    }
+                    return;
+                }
+            }
+
             let pmBlock = network.isNickExemptFromPmBlocks(event.nick);
             let blockNewPms = state.setting('buffers.block_pms');
-            let buffer = state.getBufferByName(networkid, bufferName);
 
             let textFormatType = 'privmsg';
             if (event.type === 'action') {
@@ -480,6 +539,9 @@ function clientMiddleware(state, network) {
                 time: eventTime,
                 server_time: serverTime,
                 nick: event.nick,
+                ident: event.ident || '',
+                hostname: event.hostname || '',
+                account: senderAccount,
                 message: messageBody,
                 type: event.type,
                 tags: event.tags || {},
@@ -1072,6 +1134,10 @@ function clientMiddleware(state, network) {
                         default:
                     }
                 });
+
+                if (state.ignores && state.ignores.isIgnored(network, user)) {
+                    user.ignore = true;
+                }
             }
         }
 

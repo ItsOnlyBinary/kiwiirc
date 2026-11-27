@@ -311,12 +311,27 @@ export default class BufferState {
 
     setting(name, val) {
         if (typeof val !== 'undefined') {
-            this.settings[name] = val;
+            if (!this.settings) {
+                this.settings = {};
+            }
+            if (val === null) {
+                delete this.settings[name];
+            } else {
+                this.settings[name] = val;
+            }
+            if (this.state && typeof this.state.$emit === 'function') {
+                this.state.$emit('buffer.setting.changed', {
+                    buffer: this,
+                    network: this.getNetwork(),
+                    name,
+                    value: val,
+                });
+            }
             return val;
         }
 
         // Check the buffer specific settings before reverting to global settings
-        let result = typeof this.settings[name] !== 'undefined' ?
+        let result = this.settings && typeof this.settings[name] !== 'undefined' ?
             this.settings[name] :
             this.state.setting('buffers.' + name);
 
@@ -343,6 +358,14 @@ export default class BufferState {
 
         if (setActive) {
             this.state.setActiveBuffer(network.id, newName);
+        }
+
+        if (this.state && typeof this.state.$emit === 'function') {
+            this.state.$emit('buffer.rename', {
+                buffer: this,
+                oldName,
+                newName,
+            });
         }
     }
 

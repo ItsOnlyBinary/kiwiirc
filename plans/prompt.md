@@ -510,40 +510,7 @@ Do not silently enable draft functionality or assume that draft behaviour is uni
 
 ### IRCv3 functionality
 
-Review and consider support for the following, where appropriate and specification-compliant:
-
-- `cap-notify`
-- `batch`
-- `multi-prefix`
-- `message-tags`
-- `server-time`
-- `sasl`
-- `away-notify`
-- `invite-notify`
-- `account-notify`
-- `account-tag`
-- `extended-join`
-- `userhost-in-names`
-- `chghost`
-- `setname`
-- `draft/chathistory`
-- `+typing`
-- `whox`
-- `monitor`
-- `websocket`
-- `echo-message`
-- `standard-replies`
-- `labeled-response`
-- `utf8-only`
-- `bot-mode`
-- `draft/ICON`
-- `draft/read-marker`
-- `+reply`
-- `+draft/channel-context`
-- `+draft/react`
-- `+draft/unreact`
-- `draft/message-redaction`
-- `netsplit` and `netjoin` presentation.
+Use the specifications in `docs-temp/ircv3-specifications/` as the authoritative and current list of IRCv3 capabilities, message tags, extensions and other features to review. Do not rely on a hard-coded list in this prompt, as it may become outdated. Cover every specification found there, and note its status (finalised, draft or experimental) in the plans.
 
 Do not assume every feature is appropriate for immediate implementation. Prioritise based on usefulness, maturity, specification status and implementation requirements.
 

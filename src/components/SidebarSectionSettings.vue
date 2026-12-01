@@ -153,7 +153,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-sidebar-buffersettings {
     overflow: hidden;
     height: 100%;
@@ -248,7 +248,7 @@ export default {
     .kiwi-sidebar-settings-access-actions {
         text-align: center;
         position: relative;
-        transition: all 0.3s;
+        transition: color 0.3s, opacity 0.3s;
         z-index: 1;
 
         > .kiwi-icon {

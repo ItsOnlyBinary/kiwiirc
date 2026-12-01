@@ -135,7 +135,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 .kiwi-statebrowser-channel-icon {
     margin-right: 8px;
 }

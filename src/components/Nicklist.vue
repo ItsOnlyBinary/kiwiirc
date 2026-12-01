@@ -197,7 +197,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 // Adjust the sidebars width when this nicklist is in view
 .kiwi-container .kiwi-sidebar.kiwi-sidebar-section-nicklist {
     width: 250px;

@@ -193,7 +193,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 /* Adjust the sidebars width when this component is in view */
 .kiwi-sidebar.kiwi-sidebar-section-about {
     max-width: 300px;

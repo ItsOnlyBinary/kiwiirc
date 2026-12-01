@@ -65,7 +65,7 @@
 'kiwi public';
 
 import { markRaw } from 'vue';
-import '@/res/globalStyle.css';
+import '@/styles/main.scss';
 import FaviconBadge from '@/libs/FaviconBadge';
 
 import StateBrowser from '@/components/StateBrowser';
@@ -368,30 +368,8 @@ export default {
 };
 </script>
 
-<style lang="less">
-html {
-    height: 100%;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    height: 100%;
-    margin: 0;
-    padding: 0;
-}
-
-#app {
-    height: 100%;
-    margin: 0;
-    padding: 0;
-}
-
+<style lang="scss">
 .kiwi-wrap {
-    font-size: 90%;
-    line-height: 1.6em;
-    font-family: 'Source Sans Pro', Helvetica, sans-serif;
-    -webkit-font-smoothing: antialiased;
     height: 100%;
     overflow: hidden;
 }

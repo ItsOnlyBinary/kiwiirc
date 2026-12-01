@@ -93,7 +93,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-serverview {
     box-sizing: border-box;

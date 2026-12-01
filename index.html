@@ -7,19 +7,28 @@
     <title>Kiwi IRC</title>
     <style>
     /* target specific styles */
-    body {
-    	/* disable the 'pull down to refresh' on mobiles */
-    	overflow: hidden;
+    html,
+    body,
+    #app {
+        height: 100%;
+        padding: 0;
+        margin: 0;
     }
+
+    body {
+        /* disable the 'pull down to refresh' on mobiles */
+        overflow: hidden;
+    }
+
     .kiwi-noscript-warn {
-        text-align: center;
-        font-weight: bold;
         padding: 1em;
+        font-weight: bold;
+        text-align: center;
     }
     </style>
     <style class="embedly-css">
         .card .hdr {
-            display:none;
+            display: none;
         }
     </style>
   </head>

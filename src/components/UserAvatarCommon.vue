@@ -2,7 +2,7 @@
     <svg
         viewBox="0 0 100 100"
         xmlns="http://www.w3.org/2000/svg"
-        style="position: fixed; width: 0; height: 0;"
+        style="position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none;"
     >
         <clipPath id="kiwi-avatar-clip">
             <circle r="50" cx="50" cy="50" />

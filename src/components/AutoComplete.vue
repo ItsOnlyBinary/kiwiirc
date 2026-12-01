@@ -258,7 +258,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-autocomplete {
     box-sizing: border-box;
     overflow-y: auto;

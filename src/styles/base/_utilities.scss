@@ -1,0 +1,310 @@
+@use '../tokens/mixins';
+
+.u-link {
+    color: var(--kiwi-text-link);
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        color: var(--kiwi-text-link-hover);
+        text-decoration: underline;
+    }
+
+    @include mixins.focus-ring;
+}
+
+.u-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.4em 0.9em;
+    font-family: inherit;
+    font-size: 1em;
+    font-weight: 600;
+    line-height: 1.4;
+    vertical-align: middle;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    outline: none;
+    border: 1px solid transparent;
+    border-radius: var(--kiwi-radius-sm, 4px);
+    transition:
+        color var(--kiwi-duration-fast, 120ms) var(--kiwi-ease-out),
+        background-color var(--kiwi-duration-fast, 120ms) var(--kiwi-ease-out),
+        border-color var(--kiwi-duration-fast, 120ms) var(--kiwi-ease-out);
+
+    @include mixins.focus-ring;
+}
+
+.u-button-primary {
+    color: var(--kiwi-text-on-accent);
+    background-color: var(--kiwi-accent);
+    border: none;
+
+    &:hover {
+        background-color: var(--kiwi-accent-hover);
+    }
+}
+
+.u-button-secondary {
+    color: var(--kiwi-text-primary);
+    background-color: var(--kiwi-bg-surface-alt, rgba(117, 117, 117, 0.2));
+    border: 1px solid var(--kiwi-border-subtle);
+
+    &:hover {
+        background-color: var(--kiwi-bg-subtle);
+    }
+}
+
+.u-button-warning {
+    color: var(--kiwi-text-on-accent);
+    background-color: var(--kiwi-danger);
+    border: none;
+}
+
+.u-form {
+    text-align: left;
+
+    label {
+        display: block;
+        margin: 0 0 3px 2px;
+        line-height: 20px;
+        color: var(--kiwi-text-primary);
+
+        span {
+            display: inline-block;
+            width: auto;
+            max-width: none;
+            margin-right: 1em;
+            font-weight: 500;
+            line-height: 25px;
+            text-align: left;
+        }
+    }
+
+    label.u-form-block span {
+        display: inline-block;
+        width: auto;
+    }
+
+    input[type='checkbox'],
+    input[type='radio'] {
+        position: relative;
+        display: inline-block;
+        flex-shrink: 0;
+        order: -1;
+        width: 20px;
+        height: 20px;
+        margin: 0 5px 0 0;
+        vertical-align: middle;
+        appearance: none;
+        cursor: pointer;
+        background-color: var(--kiwi-bg-input);
+        border: 1px solid var(--kiwi-border-default);
+        border-radius: 5px;
+        transition:
+            background-color var(--kiwi-duration-fast, 120ms) var(--kiwi-ease-out),
+            border-color var(--kiwi-duration-fast, 120ms) var(--kiwi-ease-out);
+
+        &:checked {
+            background-color: var(--kiwi-accent);
+            border-color: var(--kiwi-accent);
+        }
+
+        @include mixins.focus-ring;
+    }
+
+    input[type='radio'] {
+        border-radius: var(--kiwi-radius-pill, 9999px);
+    }
+
+    .u-input,
+    input[type='text'],
+    input[type='password'],
+    input[type='email'],
+    textarea {
+        box-sizing: border-box;
+        min-width: 0;
+        max-width: none;
+        min-height: 0;
+        padding: 7px 8px;
+        overflow-x: hidden;
+        overflow-y: auto;
+        font-size: 0.9em;
+        line-height: normal;
+        color: var(--kiwi-text-primary);
+        outline: none;
+        background-color: var(--kiwi-bg-input);
+        border: 1px solid var(--kiwi-border-default);
+        border-radius: 5px;
+        transition: border-color var(--kiwi-duration-fast, 120ms) var(--kiwi-ease-out);
+
+        &:focus {
+            border-color: var(--kiwi-border-focus);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--kiwi-border-focus);
+            outline-offset: 1px;
+            border-color: var(--kiwi-border-focus);
+        }
+    }
+
+    .u-input:disabled,
+    input[type='text']:disabled,
+    input[type='password']:disabled,
+    input[type='email']:disabled,
+    textarea:disabled {
+        opacity: 0.7;
+    }
+
+    .u-submit {
+        display: block;
+        margin: 2em auto;
+    }
+}
+
+.u-form--big {
+    label {
+        margin-bottom: 10px;
+        font-size: 1.2em;
+    }
+
+    .u-input,
+    input[type='text'],
+    input[type='password'],
+    input[type='email'],
+    textarea {
+        padding: 15px 12px;
+        font-size: 1em;
+    }
+}
+
+.u-checkbox-wrapper,
+.u-form label.u-checkbox-wrapper {
+    position: relative;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    cursor: pointer;
+
+    > span {
+        margin-right: 0;
+    }
+
+    label {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        margin: 0;
+        cursor: pointer;
+
+        span {
+            margin-right: 0;
+        }
+    }
+
+    input[type='checkbox'],
+    input[type='radio'] {
+        position: relative;
+        flex-shrink: 0;
+        order: -1;
+        margin: 0;
+    }
+}
+
+.u-table {
+    width: 100%;
+    border-collapse: collapse;
+
+    thead th {
+        padding: 10px;
+        border-bottom: 1px solid var(--kiwi-border-default);
+    }
+
+    tr:first-of-type td {
+        padding-top: 10px;
+    }
+
+    th,
+    td {
+        padding: 5px 10px;
+    }
+
+    td {
+        height: 40px;
+        border-bottom: 1px solid var(--kiwi-border-subtle, rgba(255, 255, 255, 0.5));
+
+        .reset-icon {
+            font-size: 1.2em;
+        }
+
+        .u-input {
+            height: 40px;
+        }
+    }
+}
+
+.kiwi-formatting-extras-quote {
+    padding: 0 3px;
+    font-family: var(--kiwi-font-mono, monospace);
+    background-color: var(--kiwi-bg-surface-alt, rgba(0, 0, 0, 0.05));
+    border: 1px solid var(--kiwi-border-default, #b5b5b5);
+    border-radius: 3px;
+}
+
+.kiwi-formatting-extras-invisible {
+    font-size: 0;
+}
+
+.kiwi-formatting-extras-block {
+    display: inline-block;
+    padding: 1em;
+    font-family: var(--kiwi-font-mono, monospace);
+    white-space: pre-wrap;
+    background-color: var(--kiwi-bg-surface-alt, rgba(0, 0, 0, 0.05));
+    border-left: 4px solid var(--kiwi-border-strong, #b5b5b5);
+    border-radius: 3px;
+}
+
+.kiwi-close-icon {
+    position: absolute;
+    top: 0;
+    right: 0;
+    padding: 0.2em 0.4em;
+    color: var(--kiwi-text-on-accent, #fff);
+    cursor: pointer;
+    background-color: var(--kiwi-danger);
+    border-radius: 0 0 0 4px;
+    transition: background-color 0.2s;
+}
+
+.kiwi-typing::after {
+    display: inline-block;
+    font-weight: 600;
+    content: '';
+    animation: dotty steps(1, end) 1s infinite;
+}
+
+@keyframes dotty {
+    0% {
+        content: '';
+    }
+
+    25% {
+        content: '.';
+    }
+
+    50% {
+        content: '..';
+    }
+
+    75% {
+        content: '...';
+    }
+
+    100% {
+        content: '';
+    }
+}

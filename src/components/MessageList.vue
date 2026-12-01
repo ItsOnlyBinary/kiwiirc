@@ -825,13 +825,10 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 
 .kiwi-unselectable * {
     -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
     user-select: none;
 }
 
@@ -852,9 +849,6 @@ div.kiwi-messagelist-item.kiwi-messagelist-item--selected .kiwi-messagelist-mess
 
 .kiwi-unselectable .kiwi-messagelist-scrollback {
     -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
     user-select: none;
 }
 
@@ -980,7 +974,7 @@ div.kiwi-messagelist-item.kiwi-messagelist-item--selected .kiwi-messagelist-mess
     width: 100%;
     height: 100%;
     opacity: 0.5;
-    position: fixed;
+    position: absolute;
     pointer-events: none;
 }
 
@@ -1144,7 +1138,7 @@ div.kiwi-messagelist-item.kiwi-messagelist-item--selected .kiwi-messagelist-mess
     width: 100px;
 
     /* the magic number below is the exact ratio of the kiwi logo height/width */
-    height: calc (100px * 0.85987261146496815286624203821656);
+    height: calc(100px * 0.85987261146496815286624203821656);
     overflow: hidden;
 }
 

@@ -433,7 +433,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-appsettings {
     box-sizing: border-box;
     height: 100%;
@@ -609,7 +609,7 @@ export default {
     .kiwi-appsettings {
         width: 100%;
         z-index: 999;
-        position: fixed;
+        position: absolute;
         left: 0;
         top: 0;
         transition: left 0.5s;

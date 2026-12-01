@@ -1,0 +1,87 @@
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:selector';
+@use 'sass:string';
+
+$kiwi-breakpoints: (
+    'xs': 380px,
+    'sm': 560px,
+    'md': 900px,
+    'lg': 900px,
+);
+
+// Container width buckets driven by ResizeObserver on .kiwi-wrap (Safari 14.1+ safe):
+//   xs: < 380px | sm: 380px–559px | md: 560px–899px | lg: >= 900px
+// wrap-below($size) and wrap-above($size) are strictly disjoint for every key.
+$kiwi-wrap-below-classes: (
+    'xs': ('.kiwi-wrap--size-xs'),
+    'sm': ('.kiwi-wrap--size-xs', '.kiwi-wrap--size-sm'),
+    'md': ('.kiwi-wrap--size-xs', '.kiwi-wrap--size-sm', '.kiwi-wrap--size-md'),
+);
+$kiwi-wrap-above-classes: (
+    'xs': ('.kiwi-wrap--size-sm', '.kiwi-wrap--size-md', '.kiwi-wrap--size-lg'),
+    'sm': ('.kiwi-wrap--size-md', '.kiwi-wrap--size-lg'),
+    'md': ('.kiwi-wrap--size-lg'),
+    'lg': ('.kiwi-wrap--size-lg'),
+);
+
+@function is-wrap-compound($compound) {
+    @each $simple in selector.simple-selectors($compound) {
+        @if $simple == '.kiwi-wrap' or string.index($simple, '.kiwi-wrap--') == 1 {
+            @return true;
+        }
+    }
+
+    @return false;
+}
+
+@function scope-to-wrap($classes, $parent) {
+    $result: ();
+
+    @each $cls in $classes {
+        @if not $parent {
+            $result: list.append($result, $cls, comma);
+        } @else {
+            @each $complex in $parent {
+                $first: list.nth($complex, 1);
+
+                @if is-wrap-compound($first) {
+                    $unified: selector.unify($first, $cls);
+                    $scoped: list.set-nth($complex, 1, $unified);
+                    $result: list.append($result, $scoped, comma);
+                } @else {
+                    $nested: selector.nest($cls, $complex);
+                    $result: list.append($result, $nested, comma);
+                }
+            }
+        }
+    }
+
+    @return $result;
+}
+
+@mixin wrap-below($size) {
+    @if not map.has-key($kiwi-wrap-below-classes, $size) {
+        @error 'Unknown wrap-below breakpoint "#{$size}". Expected one of: xs, sm, md.';
+    }
+
+    $classes: map.get($kiwi-wrap-below-classes, $size);
+    $scoped: scope-to-wrap($classes, &);
+
+    @at-root #{$scoped} {
+        @content;
+    }
+}
+
+@mixin wrap-above($size) {
+    @if not map.has-key($kiwi-wrap-above-classes, $size) {
+        @error 'Unknown wrap-above breakpoint "#{$size}". Expected one of: xs, sm, md, lg.';
+    }
+
+    $classes: map.get($kiwi-wrap-above-classes, $size);
+    $scoped: scope-to-wrap($classes, &);
+
+    @at-root #{$scoped} {
+        @content;
+    }
+}

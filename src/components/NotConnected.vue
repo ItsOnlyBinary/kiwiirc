@@ -140,7 +140,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-notconnected {
     box-sizing: border-box;
     padding: 5px 20px;
@@ -203,7 +203,7 @@ export default {
 
 .kiwi-notconnected-button:hover {
     opacity: 1;
-    transition: all 0.2s;
+    transition: opacity 0.2s, color 0.2s, background-color 0.2s, border-color 0.2s;
 }
 
 .kiwi-notconnected-button .kiwi-icon {

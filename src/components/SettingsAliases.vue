@@ -90,7 +90,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-settings-aliases-input {
     width: 80%;

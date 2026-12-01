@@ -433,7 +433,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-customserver-start {
     font-size: 1.1em;
     cursor: pointer;
@@ -476,7 +476,7 @@ export default {
     padding: 0;
     letter-spacing: 1px;
     margin: 1em 0 2em 0;
-    transition: all 0.2s;
+    transition: color 0.2s, background-color 0.2s, opacity 0.2s;
     border: none;
     font-size: 1.3em;
     line-height: 36px;

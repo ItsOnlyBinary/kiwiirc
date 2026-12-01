@@ -394,7 +394,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-sidebar.kiwi-sidebar-section-user {
     right: 0;
     width: 380px;
@@ -505,7 +505,7 @@ export default {
         padding: 0.5em 1em;
         cursor: pointer;
         margin: 0.5em;
-        transition: all 0.3s;
+        transition: color 0.3s, background-color 0.3s, border-color 0.3s, opacity 0.3s;
         border-radius: 3px;
     }
 

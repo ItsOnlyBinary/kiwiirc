@@ -50,7 +50,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-inputtool-emoji-emoji {
     display: block;

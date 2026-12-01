@@ -1,0 +1,52 @@
+@use 'tokens/schema';
+@use 'tokens/breakpoints';
+@use 'tokens/mixins';
+@use 'base/reset';
+@use 'base/utilities';
+@use 'base/irc-colours';
+
+// Emit Default theme tokens on .kiwi-wrap so the app renders with zero FOUC
+// even before or without an external theme.css.
+@include schema.emit-theme-vars;
+
+// Temporary legacy --brand-* and --comp-* bridge aliases on .kiwi-wrap
+// so unmigrated SFCs and themes remain styled cleanly until Plan 22.
+.kiwi-wrap {
+    --brand-primary: var(--kiwi-accent);
+    --brand-primary-hover: var(--kiwi-accent-hover);
+    --brand-default-bg: var(--kiwi-bg-canvas);
+    --brand-default-fg: var(--kiwi-text-primary);
+    --brand-midtone: var(--kiwi-bg-surface-alt);
+    --brand-darktone: var(--kiwi-text-muted);
+    --brand-notice: var(--kiwi-info);
+    --brand-warning: var(--kiwi-warning);
+    --brand-error: var(--kiwi-danger);
+    --brand-input-border: var(--kiwi-border-default);
+    --brand-input-fg: var(--kiwi-text-primary);
+    --brand-input-bg: var(--kiwi-bg-input);
+    --brand-link-normal: var(--kiwi-text-link);
+    /* stylelint-disable-next-line custom-property-pattern */
+    --brand-link--hover: var(--kiwi-text-link-hover);
+    --brand-shadow: rgba(0, 0, 0, 0.1);
+    --comp-border: var(--kiwi-border-default);
+    --comp-workspace-before-bg: var(--kiwi-accent);
+    /* stylelint-disable-next-line custom-property-pattern */
+    --comp-bg-kiwi-workspace--disconnected-after-bg: var(--kiwi-danger);
+    --comp-header-bg: var(--kiwi-bg-header);
+    --comp-header-name-fg: var(--kiwi-text-primary);
+    --comp-header-option-active-fg: var(--kiwi-text-on-accent);
+    --comp-header-option-active-bg: var(--kiwi-accent);
+    --comp-statebrowser-fg: var(--kiwi-text-browser);
+    --comp-statebrowser-bg: var(--kiwi-bg-browser);
+    --comp-statebrowser-bg-networkname: #454545;
+    --comp-statebrowser-channel-active-bg: rgba(255, 255, 255, 0.05);
+    --comp-statebrowser-channel-active-fg: var(--kiwi-text-browser);
+    --comp-usermenu-open-bg: #0e0e0e;
+    --comp-statebrowser-network-border: #656565;
+    --comp-sidebar-bg: var(--kiwi-bg-sidebar);
+    --comp-sidebar-fg: var(--kiwi-text-primary);
+    --comp-scroller-bg: var(--kiwi-bg-surface-alt);
+    --comp-scroller-fg: var(--kiwi-border-strong);
+    --comp-aboutbuffer-bg: var(--kiwi-bg-surface);
+    --comp-aboutbuffer-header-bg: var(--kiwi-accent);
+}

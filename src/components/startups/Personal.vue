@@ -277,7 +277,7 @@ const Personal = {
 export default Personal;
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-personal {
     box-sizing: border-box;

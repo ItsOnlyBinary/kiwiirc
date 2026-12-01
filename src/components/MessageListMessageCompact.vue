@@ -196,7 +196,7 @@ export default {
 };
 </script>
 
-<style lang="less" scoped>
+<style lang="scss">
 
 .kiwi-messagelist-message--compact {
     position: relative;
@@ -236,11 +236,11 @@ export default {
 .kiwi-messagelist-message--compact .kiwi-messagelist-body {
     display: block;
     white-space: pre-wrap;
-    word-wrap: break-word;
+    overflow-wrap: break-word;
     margin-left: 120px;
 }
 
-.kiwi-messagelist-message--compact .kiwi-messagelist-body :deep(a) {
+.kiwi-messagelist-message--compact .kiwi-messagelist-body a {
     word-break: break-all;
 }
 

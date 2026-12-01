@@ -114,7 +114,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 .u-input-text {
     position: relative;

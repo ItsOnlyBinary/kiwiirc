@@ -37,9 +37,6 @@ const scssRules = {
                 'mixin',
                 'return',
                 'use',
-
-                // Font Awesome 4
-                'fa-font-path',
             ],
         },
     ],

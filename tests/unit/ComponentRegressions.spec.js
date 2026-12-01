@@ -1,4 +1,4 @@
-vi.mock('@/res/globalStyle.css', () => ({ default: {} }));
+vi.mock('@/styles/main.scss', () => ({ default: {} }));
 vi.mock('@/thirdparty/about.html', () => ({ default: '<div>About Kiwi</div>' }));
 vi.mock('@/components/MessageList', () => ({
     default: {
@@ -281,14 +281,21 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
             expect(destroySpy).toHaveBeenCalledTimes(1);
         });
 
-        it('styles #app with height: 100% so Vue 3 mount container preserves full-viewport layout', () => {
+        it('styles #app with height: 100% in index.html and .kiwi-wrap with height: 100% in App.vue without leaking global html/body/#app rules', () => {
+            const indexSource = fs.readFileSync(
+                path.resolve('index.html'),
+                'utf8'
+            );
+            expect(indexSource).toMatch(/#app\s*\{[^}]*height:\s*100%/);
+
             const appSource = fs.readFileSync(
                 path.resolve('src/components/App.vue'),
                 'utf8'
             );
             const styleMatch = appSource.match(/<style[^>]*>([\s\S]*?)<\/style>/);
             expect(styleMatch).not.toBeNull();
-            expect(styleMatch[1]).toMatch(/#app\s*\{[^}]*height:\s*100%/);
+            expect(styleMatch[1]).toMatch(/\.kiwi-wrap\s*\{[^}]*height:\s*100%/);
+            expect(styleMatch[1]).not.toMatch(/(?:^|\n)\s*(?:html|body|#app)\s*[,{]/);
         });
     });
 

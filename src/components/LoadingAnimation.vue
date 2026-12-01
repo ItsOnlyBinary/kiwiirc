@@ -94,7 +94,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 .kiwi-loading-logo {
     display: none;
 }

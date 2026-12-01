@@ -84,7 +84,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-buffersettings {
     box-sizing: border-box;

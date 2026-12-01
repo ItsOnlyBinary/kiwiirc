@@ -139,7 +139,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 
 .kiwi-statebrowser {
     box-sizing: border-box;
@@ -206,7 +206,7 @@ export default {
     position: relative;
     border-radius: 0;
     font-size: 0.9em;
-    transition: all 0.3s;
+    transition: color 0.3s, background-color 0.3s, opacity 0.3s;
     border: none;
 }
 
@@ -281,7 +281,7 @@ export default {
     position: relative;
     border-radius: 4px;
     margin: 0 5%;
-    transition: all 0.3s;
+    transition: color 0.3s, background-color 0.3s, opacity 0.3s;
 }
 
 .kiwi-statebrowser-newchannel a .kiwi-icon {

@@ -227,7 +227,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-channelbanlist {
     display: flex;
     flex-direction: column;

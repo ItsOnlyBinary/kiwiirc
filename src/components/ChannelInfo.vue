@@ -140,7 +140,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-channelinfo {
     .kiwi-channelinfo-topic {
         margin-bottom: 10px;

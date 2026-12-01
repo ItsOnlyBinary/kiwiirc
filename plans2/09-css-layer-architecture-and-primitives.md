@@ -41,8 +41,8 @@
 **Interfaces:**
 - Produces: Clean Dart Sass + PostCSS (`autoprefixer`) + Stylelint 18 SCSS toolchain in `build/configs/css.js` and `.stylelintrc.js` with zero Less remnants.
 
-- [ ] **Step 1: Remove `less` and `less-loader` from `package.json` (and `less` from `lint:stylelint` glob) and run `yarn install`**
-- [ ] **Step 2: Remove the `.less` rule from `build/configs/css.js` and the legacy FA4 `@fa-font-path` ignore from `.stylelintrc.js`**
+- [x] **Step 1: Remove `less` and `less-loader` from `package.json` (and `less` from `lint:stylelint` glob) and run `yarn install`**
+- [x] **Step 2: Remove the `.less` rule from `build/configs/css.js` and the legacy FA4 `@fa-font-path` ignore from `.stylelintrc.js`**
 
 ---
 
@@ -65,19 +65,19 @@
 **Interfaces:**
 - Produces: Complete `src/styles/` SCSS token/mixin/utility foundation and zero remaining `.less` / `<style scoped>` blocks in `src/`.
 
-- [ ] **Step 1: Author `src/styles/` partials (`tokens/*`, `base/*`, `main.scss`)**
+- [x] **Step 1: Author `src/styles/` partials (`tokens/*`, `base/*`, `main.scss`)**
   - Include a tiny temporary `--brand-*`/`--comp-*` alias block inside `main.scss` ONLY until Plan 22 removes it once all SFCs are migrated to `--kiwi-*`.
-- [ ] **Step 2: Swap `globalStyle.css` for `src/styles/main.scss`, move `#app` height to `index.html`, convert all SFC `<style>` blocks to unscoped `<style lang="scss">`, and fix `UserAvatar.vue` / `UserAvatarCommon.vue`**
+- [x] **Step 2: Swap `globalStyle.css` for `src/styles/main.scss`, move `#app` height to `index.html`, convert all SFC `<style>` blocks to unscoped `<style lang="scss">`, and fix `UserAvatar.vue` / `UserAvatarCommon.vue`**
   - Update `tests/unit/ComponentRegressions.spec.js` `#app` height assertion to check `index.html` + `.kiwi-wrap { height: 100%; }`.
 
 ---
 
 ### Task 3: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Verify `stylelint` passes with zero errors across all SCSS/Vue files and `dist/` builds cleanly without `less-loader`.
   - Fix any issues discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit Plan 09 changes on `vue3-20261119` (`refactor(styles): migrate Less to Dart Sass SCSS architecture, token schema, and isolated primitives`).

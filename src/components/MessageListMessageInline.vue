@@ -179,7 +179,7 @@ export default {
 };
 </script>
 
-<style lang="less" scoped>
+<style lang="scss">
 
 .kiwi-messagelist-message--text {
     position: relative;
@@ -227,7 +227,7 @@ export default {
     white-space: pre-wrap;
 }
 
-.kiwi-messagelist-message--text .kiwi-messagelist-body :deep(a) {
+.kiwi-messagelist-message--text .kiwi-messagelist-body a {
     word-break: break-all;
 }
 

@@ -72,29 +72,20 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 .u-transition-expand-enter-active,
 .u-transition-expand-leave-active {
     transition: height 0.2s, opacity 0.2s;
     overflow: hidden;
+    will-change: height;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+    perspective: 1000px;
 }
 
 .u-transition-expand-enter-from,
 .u-transition-expand-leave-to {
     opacity: 0;
     height: 0;
-}
-</style>
-
-<style scoped>
-/*
-    try to force the browser into optimizing the animation
-    using hardware acceleration
-*/
-* {
-    will-change: height;
-    transform: translateZ(0);
-    backface-visibility: hidden;
-    perspective: 1000px;
 }
 </style>

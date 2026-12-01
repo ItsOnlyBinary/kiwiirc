@@ -279,24 +279,24 @@ export default {
 };
 </script>
 
-<style lang="less" scoped>
+<style lang="scss">
 
 .kiwi-messagelist-message--modern {
     border-left: 7px solid transparent;
     display: flex;
     margin: 0 0 0 20px;
     margin-left: 0;
-    transition: border-colour 0.2s, background-color 0.2s;
+    transition: border-color 0.2s, background-color 0.2s;
 }
 
-.kiwi-messagelist-modern-left {
+.kiwi-messagelist-message--modern .kiwi-messagelist-modern-left {
     user-select: none;
     position: relative;
     display: flex;
     width: 50px;
 }
 
-.kiwi-messagelist-awaystatus {
+.kiwi-messagelist-message--modern .kiwi-messagelist-awaystatus {
     width: 10px;
     top: 4px;
     right: 2px;
@@ -343,13 +343,13 @@ export default {
 
 .kiwi-messagelist-message--modern .kiwi-messagelist-body {
     white-space: pre-wrap;
-    word-wrap: break-word;
+    overflow-wrap: break-word;
     display: block;
     margin-left: 0;
     margin-bottom: 10px;
 }
 
-.kiwi-messagelist-message--modern .kiwi-messagelist-body :deep(a) {
+.kiwi-messagelist-message--modern .kiwi-messagelist-body a {
     word-break: break-all;
 }
 
@@ -381,12 +381,12 @@ export default {
     margin-right: 10px;
 }
 
-.kiwi-messagelist-message-traffic .kiwi-messagelist-body {
+.kiwi-messagelist-message--modern.kiwi-messagelist-message-traffic .kiwi-messagelist-body {
     margin-bottom: 0;
 }
 
-.kiwi-messagelist-message-traffic .kiwi-messagelist-modern-left,
-.kiwi-messagelist-message-traffic .kiwi-messagelist-top {
+.kiwi-messagelist-message--modern.kiwi-messagelist-message-traffic .kiwi-messagelist-modern-left,
+.kiwi-messagelist-message--modern.kiwi-messagelist-message-traffic .kiwi-messagelist-top {
     display: none;
 }
 
@@ -395,17 +395,17 @@ export default {
     padding-left: 60px;
 }
 
-.kiwi-messagelist-message-error {
+.kiwi-messagelist-message--modern.kiwi-messagelist-message-error {
     padding: 10px 0;
     font-weight: 600;
     line-height: normal;
 }
 
-.kiwi-messagelist-message-error .kiwi-messagelist-top {
+.kiwi-messagelist-message--modern.kiwi-messagelist-message-error .kiwi-messagelist-top {
     display: none;
 }
 
-.kiwi-messagelist-message-error .kiwi-messagelist-body {
+.kiwi-messagelist-message--modern.kiwi-messagelist-message-error .kiwi-messagelist-body {
     margin-bottom: 0;
 }
 
@@ -415,7 +415,7 @@ export default {
     }
 
     .kiwi-messagelist-message--modern.kiwi-messagelist-message-privmsg .kiwi-messagelist-modern-left,
-    .kiwi-messagelist-message-notice .kiwi-messagelist-modern-left {
+    .kiwi-messagelist-message--modern.kiwi-messagelist-message-notice .kiwi-messagelist-modern-left {
         display: none;
     }
 
@@ -427,7 +427,7 @@ export default {
         margin: 0;
     }
 
-    .kiwi-messagelist-message-action .kiwi-messagelist-modern-left {
+    .kiwi-messagelist-message--modern.kiwi-messagelist-message-action .kiwi-messagelist-modern-left {
         display: none;
     }
 

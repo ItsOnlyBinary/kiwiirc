@@ -264,10 +264,10 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-header {
     padding: 0;
-    transition: all 0.3s;
+    transition: height 0.3s, max-height 0.3s, background-color 0.3s, border-color 0.3s;
     line-height: 10px;
     height: 44px;
     box-sizing: border-box;
@@ -381,7 +381,7 @@ export default {
     font-weight: 600;
     opacity: 0.8;
     cursor: pointer;
-    transition: all 0.3s;
+    transition: color 0.3s, background-color 0.3s, opacity 0.3s;
 }
 
 .kiwi-header-option a:hover {
@@ -421,7 +421,7 @@ export default {
     line-height: 43px;
     padding: 0 25px;
     border-radius: 0;
-    transition: all 0.3;
+    transition: color 0.3s, background-color 0.3s, opacity 0.3s;
 }
 
 .kiwi-header-server-settings {

@@ -197,7 +197,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 form.kiwi-welcome-znc-form {
     width: 70%;

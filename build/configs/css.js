@@ -26,31 +26,6 @@ const cssRules = [
         ],
     },
     {
-        test: /\.less$/,
-        use: [
-            {
-                loader: MiniCssExtractPlugin.loader,
-            },
-            {
-                loader: 'css-loader',
-                options: {
-                    importLoaders: 2,
-                },
-            },
-            {
-                loader: 'postcss-loader',
-                options: {
-                    postcssOptions: {
-                        plugins: [Autoprefixer],
-                    },
-                },
-            },
-            {
-                loader: 'less-loader',
-            },
-        ],
-    },
-    {
         test: /\.s[ac]ss$/,
         use: [
             {

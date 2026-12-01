@@ -183,7 +183,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 .kiwi-container {
     box-sizing: border-box;
     display: flex;
@@ -287,7 +287,7 @@ export default {
     left: 14px;
     width: 37px;
     padding: 0;
-    transition: all 0.4s, z-index 0s;
+    transition: left 0.4s, color 0.4s, background-color 0.4s, opacity 0.4s, z-index 0s;
     transition-delay: 0.1s;
 }
 

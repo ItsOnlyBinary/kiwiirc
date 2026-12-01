@@ -133,7 +133,7 @@ export default {
 
 </script>
 
-<style>
+<style lang="scss">
 
     .embedly-card {
         display: block;

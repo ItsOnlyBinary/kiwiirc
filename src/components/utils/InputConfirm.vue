@@ -56,7 +56,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 .u-input-confirm {
     display: inline-block;
     padding: 10px;

@@ -454,7 +454,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 /* Containers */
 form.kiwi-welcome-simple-form {

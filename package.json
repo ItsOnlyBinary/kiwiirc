@@ -14,7 +14,7 @@
     "test:coverage": "vitest run --coverage",
     "lint": "npm-run-all -c \"lint:*\"",
     "lint:eslint": "eslint .",
-    "lint:stylelint": "stylelint --allow-empty-input \"src/**/*.{vue,htm,html,css,less,scss,sass}\"",
+    "lint:stylelint": "stylelint --allow-empty-input \"src/**/*.{vue,htm,html,css,scss,sass}\"",
     "gendocs": "rm -rf srcdocs/ && jsdoc -c jsdoc.json"
   },
   "dependencies": {
@@ -72,8 +72,6 @@
     "i18next-conv": "^17.0.0",
     "jsdoc": "^4.0.5",
     "jsdom": "^31.0.1",
-    "less": "^4.9.1",
-    "less-loader": "^12.3.3",
     "mini-css-extract-plugin": "^2.10.2",
     "minimist": "^1.2.8",
     "npm-run-all2": "^9.0.4",

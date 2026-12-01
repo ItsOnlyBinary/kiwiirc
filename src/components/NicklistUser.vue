@@ -107,7 +107,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-nicklist-user {
     position: relative;
     box-sizing: border-box;
@@ -120,7 +120,7 @@ export default {
     white-space: nowrap;
     cursor: pointer;
     border-left: 4px solid transparent;
-    transition: all 0.1s;
+    transition: color 0.1s, background-color 0.1s, border-color 0.1s;
 
     .kiwi-nicklist--avatars & {
         height: 38px;

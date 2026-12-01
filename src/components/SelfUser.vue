@@ -172,7 +172,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 .kiwi-selfuser-nick,
 .kiwi-selfuser-host,
 .kiwi-selfuser-status {
@@ -216,13 +216,13 @@ export default {
     opacity: 0.6;
     cursor: pointer;
     margin-top: 3px;
-    transition: all 0.3s;
+    transition: color 0.3s, opacity 0.3s;
     margin-right: 15px;
 }
 
 .kiwi-selfuser-nick .kiwi-icon:hover {
     opacity: 1;
-    transition: all 0.2s;
+    transition: color 0.2s, opacity 0.2s;
 }
 
 .kiwi-selfuser-nick .kiwi-icon:first-of-type {

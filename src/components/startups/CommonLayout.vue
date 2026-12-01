@@ -73,7 +73,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-startup-common {
     height: 100%;

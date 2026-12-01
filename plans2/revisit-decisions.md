@@ -107,3 +107,21 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 - **Decision / Issue:** Incoming private `PRIVMSG`/`NOTICE` messages with a valid `+draft/channel-context=#channel` tag populate `message.channelContext = '#channel'` while still routing to their standard PM/notice target buffer (so `MessageRow` in Plan 16 can display a clear channel-context badge/pill without silently injecting unverified PMs into channel buffers when the sender might not be in that channel).
 - **Revisit Action:** In Plan 16 (`MessageRow.vue`), render the `message.channelContext` pill/link on private messages and decide whether an optional user setting should also allow displaying channel-context private notices inline in the referenced channel buffer when the sender is a member of that channel.
 - **Status:** Open
+
+### [Plan 09] Temporary `--brand-*` / `--comp-*` Bridge Aliases in `src/styles/main.scss`
+- **Area / Files:** `src/styles/main.scss`
+- **Decision / Issue:** Included a temporary `.kiwi-wrap` bridge mapping legacy `--brand-*` and `--comp-*` custom properties to `--kiwi-*` tokens so unmigrated SFCs remain styled cleanly when Plan 10 drops `static/themes/common/base.css` and emits `.kiwi-wrap { --kiwi-* }` themes. Note that between Plan 09 and Plan 10 (while legacy `static/themes/*/theme.css` still define `--brand-*` on `:root`), `.kiwi-wrap` overrides inherited `:root` legacy variables until Plan 10 switches themes to `--kiwi-*`.
+- **Revisit Action:** Remove the temporary `--brand-*` / `--comp-*` bridge block from `src/styles/main.scss` in Plan 22 once all SFCs have been migrated to `--kiwi-*` tokens.
+- **Status:** Open
+
+### [Plan 09] Legacy `float:` / `clear:` Declarations Remaining in Unmigrated SFCs
+- **Area / Files:** `src/components/{AppSettings,AutoComplete,BufferKey,ContainerHeader,MessageListMessageCompact,NetworkSettings,NotConnected,SelfUser,SidebarSectionSettings,StateBrowserNetwork,UserBox}.vue`, `src/components/inputtools/{Emoji,TextStyle}.vue`, `src/thirdparty/kiwiirccom.vue`
+- **Decision / Issue:** `src/styles/` has zero `float:` / `clear:` declarations, while 35 legacy `float:` / `clear:` rules remain across 14 unmigrated SFCs scheduled for full layout rewrites in Plans 11–21 (avoiding fragile mid-migration layout regressions before each component's Flexbox/Grid redesign).
+- **Revisit Action:** Eliminate all remaining `float:` / `clear:` declarations as each component is redesigned across Plans 11–21 and verify zero occurrences across `src/` in Plan 22.
+- **Status:** Open
+
+### [Plan 09] Webpack `app` Entrypoint Size Warning (`1.49 MiB > 1.45 MiB`)
+- **Area / Files:** `build/configs/base.js`, `dist/static/css/app.*.css`, `dist/static/js/app.*.js`
+- **Decision / Issue:** Bundling Default fallback `--kiwi-*` tokens, the temporary `--brand-*`/`--comp-*` bridge, and the extended 16–98 IRC colour classes increased `app.*.css` from `82.98 KiB` to `97.67 KiB` raw (`17.03 KiB` gz), nudging the combined `app` entrypoint to `1.49 MiB` raw (just over the `1.45 MiB` budget set in Plan 03, while individual assets remain well under `850 KiB`).
+- **Revisit Action:** Expect entrypoint size to drop back below `1.45 MiB` as legacy SFCs (`MessageListMessage{Compact,Inline,Modern}`, `vue-virtual-scroller`, legacy `--brand-*` bridge) are consolidated/removed in Plans 15–22; re-verify and tighten budgets in Plan 22.
+- **Status:** Open

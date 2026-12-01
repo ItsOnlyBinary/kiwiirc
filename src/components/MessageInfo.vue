@@ -105,7 +105,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 .kiwi-messageinfo {
     display: block;
     position: relative;

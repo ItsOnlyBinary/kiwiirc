@@ -97,7 +97,7 @@ export default ctor;
 getState().getStartups().kiwiirccom = ctor;
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-aboutnew {
     position: absolute;

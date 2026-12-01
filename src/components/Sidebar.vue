@@ -117,7 +117,7 @@ export default {
 
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-sidebar {
     box-sizing: border-box;
     display: flex;
@@ -188,7 +188,7 @@ export default {
         margin-bottom: 0;
     }
 
-    .kiwi-sidebar .u-form input[type="checkbox"] {
+    .kiwi-sidebar .u-form input[type='checkbox'] {
         margin-right: 4px;
     }
 

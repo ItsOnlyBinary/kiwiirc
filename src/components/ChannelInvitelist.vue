@@ -351,7 +351,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-invitelist {
     display: flex;
     flex-direction: column;

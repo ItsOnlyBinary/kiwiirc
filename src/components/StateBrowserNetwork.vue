@@ -578,7 +578,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-channel-options-header {
     text-align: left;
     padding: 0 0 0 10px;
@@ -628,7 +628,7 @@ export default {
     height: 45px;
     z-index: 10;
     right: -300px;
-    transition: all 0.15s;
+    transition: right 0.15s, opacity 0.15s;
 }
 
 .kiwi-statebrowser-network-header:hover .kiwi-network-name-options {
@@ -639,7 +639,7 @@ export default {
 .kiwi-network-name-option {
     float: right;
     width: 35px;
-    transition: all 0.15s;
+    transition: color 0.15s, background-color 0.15s, opacity 0.15s;
     padding: 0;
     line-height: 45px;
     text-align: center;
@@ -671,7 +671,6 @@ export default {
     text-align: center;
     cursor: pointer;
     opacity: 0.8;
-    -webkit-transition: opacity 0.2s;
     transition: opacity 0.2s;
 }
 
@@ -859,7 +858,7 @@ export default {
     box-sizing: border-box;
     position: relative;
     opacity: 1;
-    transition: all 0.3s;
+    transition: opacity 0.3s;
     margin-bottom: 0;
 }
 
@@ -882,7 +881,7 @@ export default {
     font-size: 0.9em;
     margin: 10px 0 10px 0;
     cursor: pointer;
-    transition: all 0.3s;
+    transition: color 0.3s, opacity 0.3s;
 }
 
 .kiwi-statebrowser-channelfilter p:hover {

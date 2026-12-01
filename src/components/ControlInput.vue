@@ -801,7 +801,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 
 .kiwi-controlinput {
     z-index: 2;
@@ -947,7 +947,7 @@ export default {
 
 .kiwi-selfuser-trans-enter-active,
 .kiwi-selfuser-trans-leave-active {
-    transition: all 0.4s;
+    transition: max-height 0.4s, height 0.4s, opacity 0.4s;
 }
 
 .kiwi-controlinput-tools {

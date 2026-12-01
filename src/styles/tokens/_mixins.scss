@@ -1,0 +1,75 @@
+@mixin custom-scrollbar($thumb: var(--kiwi-border-strong), $track: transparent, $width: 6px) {
+    scrollbar-color: #{$thumb} #{$track};
+    scrollbar-width: thin;
+
+    &::-webkit-scrollbar {
+        width: $width;
+        height: $width;
+    }
+
+    &::-webkit-scrollbar-track {
+        background-color: $track;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background-color: $thumb;
+        border-radius: var(--kiwi-radius-pill, 9999px);
+    }
+}
+
+@mixin focus-ring($color: var(--kiwi-border-focus)) {
+    &:focus {
+        outline: 2px solid $color;
+        outline-offset: 2px;
+    }
+
+    &:focus:not(:focus-visible) {
+        outline: none;
+    }
+
+    &:focus-visible {
+        outline: 2px solid $color;
+        outline-offset: 2px;
+    }
+}
+
+@mixin text-truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@mixin surface-card {
+    color: var(--kiwi-text-primary);
+    background-color: var(--kiwi-bg-surface);
+    border: 1px solid var(--kiwi-border-subtle);
+    border-radius: var(--kiwi-radius-md);
+    box-shadow: var(--kiwi-shadow-sm);
+}
+
+@mixin flex-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@mixin flex-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+@mixin reduced-motion($preserve-transitionend: false) {
+    @media (prefers-reduced-motion: reduce) {
+        @if $preserve-transitionend {
+            transition-duration: 0.01ms;
+            animation-duration: 0.01ms;
+            animation-iteration-count: 1;
+        } @else {
+            transition: none;
+            animation: none;
+        }
+
+        @content;
+    }
+}

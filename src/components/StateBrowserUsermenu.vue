@@ -86,7 +86,7 @@ export default {
 
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-statebrowser-usermenu {
     width: 100%;

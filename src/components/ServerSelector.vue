@@ -285,7 +285,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-serverselector-type {
     display: flex;
     justify-content: left;
@@ -303,11 +303,13 @@ export default {
         align-items: center;
     }
 }
+
 .kiwi-serverselector {
     input {
         min-width: 0;
     }
 }
+
 .kiwi-serverselector-presets {
     margin-bottom: 1em;
 }

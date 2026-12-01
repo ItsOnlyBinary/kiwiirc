@@ -145,7 +145,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-settings-advanced .u-form {
     input,
     input[type='checkbox'] {
@@ -163,15 +163,10 @@ export default {
 .kiwi-settings-advanced-filter {
     position: relative;
     display: inline-block;
-
     width: min(50%, 300px);
 
     input {
         width: 100%;
-    }
-
-    input::-ms-clear {
-        display: none;
     }
 
     .kiwi-icon {

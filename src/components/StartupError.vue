@@ -18,7 +18,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-wrap.kiwi-error {
     display: flex;
     flex-direction: column;

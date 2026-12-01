@@ -82,7 +82,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 .u-input-prompt-inputs {
     display: flex;
 }

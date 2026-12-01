@@ -181,13 +181,13 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-channellist {
     box-sizing: border-box;
     padding-bottom: 1em;
     text-align: center;
-    transition: all 0.6s;
+    transition: padding 0.6s, opacity 0.6s;
 }
 
 .kiwi-channellist-padding-top {

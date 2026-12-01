@@ -347,7 +347,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 
 .kiwi-networksettings {
     box-sizing: border-box;
@@ -412,7 +412,7 @@ export default {
     line-height: 35px;
     padding: 0 10px;
     border: 1px solid;
-    transition: all 0.3s;
+    transition: color 0.3s, background-color 0.3s, border-color 0.3s, opacity 0.3s;
     border-radius: 4px;
 }
 
@@ -501,7 +501,7 @@ export default {
     padding: 0 10px;
     opacity: 0.8;
     margin: 0 auto;
-    transition: all 0.3s;
+    transition: color 0.3s, background-color 0.3s, opacity 0.3s;
 }
 
 .kiwi-networksettings-danger .u-button-warning:hover {

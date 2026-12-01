@@ -31,7 +31,7 @@ export default {
 };
 </script>
 
-<style lang="less">
+<style lang="scss">
 .kiwi-bufferkey {
     box-sizing: border-box;
     text-align: center;
@@ -48,7 +48,7 @@ export default {
     text-align: left;
 }
 
-.kiwi-bufferkey input[type="password"] {
+.kiwi-bufferkey input[type='password'] {
     height: 40px;
     padding: 0 10px;
     border-radius: 4px;
@@ -74,14 +74,14 @@ export default {
     display: inline-block;
     font-size: 0.8em;
     cursor: pointer;
-    transition: all 0.3s;
+    transition: color 0.3s, background-color 0.3s, border-color 0.3s, opacity 0.3s;
     border-radius: 4px;
     padding: 5px 20px;
     line-height: 40px;
     border: 1px solid;
 
     &:hover {
-        transition: all 0.2s;
+        transition: color 0.2s, background-color 0.2s, border-color 0.2s, opacity 0.2s;
     }
 
     .kiwi-icon {

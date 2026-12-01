@@ -17,7 +17,8 @@ Living handoff file shared across plan executions.
 | **05** | `05-core-state-and-composables.md` | `0c7aef36` | Added O(1) `networkById` & `bufferByLowerName` indexes, sorted `insertSortedMessage`/`mergeSortedMessages` & zero-copy `orderedMessages` fast path, O(1) `BufferState.getMessages()`/`rename()`, `state.removeBuffer()` `network.id` fix, `network.partingBuffers` race guard, `UserState` raw `typingTimers`/`isBot`/`nickUpper`/`nickLower`, and `'kiwi public'` Vue 3 composables (`src/composables/`). |
 | **06** | `06-decoupled-storage-persistence.md` | `fb6ffcb5` | Decoupled `StatePersistence` into event-driven scopes (`<prefix>:global`, `:networks`, `:netsettings:<netKey>`, `:bufsettings:<netKey>`) keyed by IRC `005 NETWORK` & lowercase buffer names with one-way legacy migration, added `storage/Local.js` `remove`/`listKeys`/quota guards, and built persistent smart `IgnoreManager` with PM buffer suppression & upgraded `/ignore`/`/unignore`. |
 | **07** | `07-ircv3-protocol-foundation.md` | `6cbcfbd3` | Added modular `src/libs/ircv3/` middleware registry (`standard-replies`, `labeled-response`, `echo-message`, `postConnectSaslMiddleware`, `utf8Split`, `sendTaggedAction`), extended `Message` (`msgid`, `label`, `pending`, `failed`, `fromBot`, `replyTo`, `channelContext`, `reactions`, `redacted`) and `NetworkState` (`iconUrl`, `utf8Only`), wired `bot-mode`, `utf8-only`, `draft/ICON`, and `/sasl`. |
-| **08** | `08-ircv3-interactive-features.md` | `(this commit)` | Added `readMarkerMiddleware`, `redactionMiddleware`, `reactionsMiddleware`, and `netsplitMiddleware` under `src/libs/ircv3/`, wired `MARKREAD`, `REDACT`, `+reply`, `+draft/channel-context`, `+draft/react`/`+draft/unreact`, and `netsplit`/`netjoin` batch collapsing into `BufferState`, `Message`, and `IrcClient`, and added `src/helpers/IrcColours.js` + full modern IRC formatting (`\x1E`, `\x11`, `\x16`, 0–99 colours, `\x04` hex) in `MessageFormatter.js`, `Html.js`, and `Misc.stripStyles()`. |
+| **08** | `08-ircv3-interactive-features.md` | `efba051d` | Added `readMarkerMiddleware`, `redactionMiddleware`, `reactionsMiddleware`, and `netsplitMiddleware` under `src/libs/ircv3/`, wired `MARKREAD`, `REDACT`, `+reply`, `+draft/channel-context`, `+draft/react`/`+draft/unreact`, and `netsplit`/`netjoin` batch collapsing into `BufferState`, `Message`, and `IrcClient`, and added `src/helpers/IrcColours.js` + full modern IRC formatting (`\x1E`, `\x11`, `\x16`, 0–99 colours, `\x04` hex) in `MessageFormatter.js`, `Html.js`, and `Misc.stripStyles()`. |
+| **09** | `09-css-layer-architecture-and-primitives.md` | `(this commit)` | Removed `less` / `less-loader`, established `src/styles/` SCSS architecture (`tokens/{_schema,_breakpoints,_mixins}.scss`, `base/{_reset,_utilities,_irc-colours}.scss`, `main.scss`), moved standalone `html, body, #app` viewport height to `index.html`, converted all 58 SFC `<style>` blocks to unscoped `<style lang="scss">` (zero `scoped`, zero `position: fixed`, zero `transition: all`, zero `-ms-*`), and fixed `UserAvatar.vue` `@font-face` & `UserAvatarCommon.vue`. |
 
 ---
 
@@ -31,7 +32,7 @@ Living handoff file shared across plan executions.
   - Entrypoints: `yarn dev` (`node build/commands/dev.js`), `yarn build` (`node build/commands/build.js`), `yarn stats` (`node build/commands/build.js --stats`).
   - Configs live in `webpack.config.js` and `build/configs/{base,css,dev,prod,terser}.js`; custom plugins/loaders live in `build/plugins/webpack/{convert-locales,exports-loader,svg-loader}.js` and `build/plugins/eslint-rules/`.
   - `build/configs/base.js` defines `__VERSION__`, `__COMMITHASH__`, and `__BUILD_INFO__`, aliases `'vue': 'vue/dist/vue.esm-bundler.js'`, runs `exports-loader` + `babel-loader` (transpiling `irc-framework` & `isomorphic-textencoder`), handles local `.svg` via `vue-loader`+`svg-loader` and `node_modules/**/*.svg` as assets (for FA4 until Plan 04), and runs `eslint-webpack-plugin@6` (`configType: 'flat'`).
-  - `build/configs/css.js` already wires `sass` + `sass-loader` (`modern-compiler`) + `postcss-loader` (`autoprefixer`), alongside `.less` until Plan 09 removes Less.
+  - `build/configs/css.js` wires `sass` + `sass-loader` (`modern-compiler`) + `postcss-loader` (`autoprefixer`) for `.css` and `.s[ac]ss` (`less` / `less-loader` removed in Plan 09).
   - `build/configs/prod.js` emits `.gz` (level 9) + `.br` (quality 8) pre-compressed assets and splits `chunk-icons`, `chunk-vendors`, `chunk-common`.
   - `build/plugins/webpack/convert-locales.js` provides virtual `locale:available` & `locale:en-us` modules + emits `static/locales/<lng>.json` assets (no `available.json` generated on disk) and exposes static `convertPoData()` for tests.
 - **Vitest conventions:**
@@ -70,9 +71,7 @@ Living handoff file shared across plan executions.
   - `app.*.css`: `111.25 KiB` raw / `20.82 KiB` gz-9 / `19.32 KiB` br (`-0.25 KiB` raw / `-0.49 KiB` gz-9 vs baseline).
   - `Browserslist` / `caniuse-lite` build warning resolved (`caniuse-lite@1.0.30001826` deduped).
   - `yarn test:unit`: 12 files / 136 tests in `53.34 s`; `yarn test:e2e`: 3/3 smoke tests in `1.4 s` (Chromium installed in `~/.cache/ms-playwright`).
-- **Remaining legacy deps scheduled for removal in upcoming plans:** `less` / `less-loader` (Plan 09), `vue-virtual-scroller` (Plan 15).
-- **For Plan 09 (`09-css-layer-architecture-and-primitives.md`):**
-  - `sass`, `sass-loader` (`modern-compiler`), `autoprefixer`, and Stylelint 18 SCSS configs are already wired in `build/configs/css.js` and `.stylelintrc.js` — Plan 09 Task 1 only needs to remove `less` / `less-loader` and the `.less` rule.
+- **Remaining legacy deps scheduled for removal in upcoming plans:** `vue-virtual-scroller` (Plan 15).
 
 ### Plan 03 → Plan 04+
 - **New public helpers & interfaces:**
@@ -170,3 +169,21 @@ Living handoff file shared across plan executions.
   - `chunk-icons.*.js`: `32.80 KiB` raw / `9.31 KiB` gz-9 / `8.88 KiB` br (unchanged).
   - `app.*.css`: `82.98 KiB` raw / `14.28 KiB` gz-9 / `13.36 KiB` br (unchanged).
   - `yarn lint`: 0 errors / 0 warnings; `yarn test:unit`: 19 files / 284 tests passed; `yarn build`: 0 warnings; `yarn test:e2e`: 3/3 passed (`1.7 s`).
+
+### Plan 09 → Plan 10+
+- **SCSS architecture & token contract (`src/styles/`):**
+  - `src/styles/tokens/_schema.scss`: exports `$kiwi-token-defaults` (full Default theme fallback map: `color-scheme`, 4-layer surfaces `bg-canvas`/`bg-surface`/`bg-surface-alt`/`bg-elevated` + component surfaces, text hierarchy + `text-on-accent`, borders, semantic/brand statuses, `nickcolour-saturation`/`lightness`, typography + `font-size-base`/`nick-col-width`, `space-1..8`, `radius-sm/md/lg/pill`, `shadow-sm/md/lg`, `z-base: 1`..`z-crt: 60`, motion `ease-out`/`duration-*`, `irc-0..15`), `$kiwi-required-theme-keys`, `resolve-theme($overrides, $strict: false)` (errors on unknown keys, and on missing required keys when `$strict: true`), and `emit-theme-vars($theme-map, $selector: '.kiwi-wrap', $strict: false)` — ready for Plan 10's `src/styles/themes/_builder.scss`.
+  - `src/styles/tokens/_breakpoints.scss`: exports Safari 14.1+-safe container-width mixins `wrap-below('xs'|'sm'|'md')` and `wrap-above('xs'|'sm'|'md'|'lg')` with strictly disjoint `.kiwi-wrap--size-*` buckets (`xs < 380px`, `sm 380–559px`, `md 560–899px`, `lg >= 900px`), `@at-root` compound-selector unification, and zero viewport `@media` leakage into embeds.
+  - `src/styles/tokens/_mixins.scss`: `custom-scrollbar`, `focus-ring` (separate `:focus` and `:focus-visible` rules for Safari 14.1–15.3), `text-truncate`, `surface-card`, `flex-center`, `flex-between`, `reduced-motion($preserve-transitionend: false)` (`0.01ms` when `transitionend` is required).
+  - `src/styles/base/_reset.scss`: `.kiwi-wrap` base typography/surface/color-scheme + `:where(.kiwi-wrap)` scoped element resets and `<select>`/`<option>` dark-mode contrast rules (zero global `html`/`body`/`#app` in bundle; standalone full-height rules live in `index.html`).
+  - `src/styles/base/_utilities.scss` & `src/styles/base/_irc-colours.scss`: float-free `.u-*` primitives (Flexbox `order: -1` checkbox/radio normalization for `.u-checkbox-wrapper` & `.u-form label.u-checkbox-wrapper`) + 0–15 `--kiwi-irc-*` vars, 16–98 extended IRC colours matching `src/helpers/IrcColours.js`, and `.kiwi-irc-{monospace,reverse,strikethrough}`.
+  - `src/styles/main.scss`: imported by `App.vue` (replacing deleted `src/res/globalStyle.css`); emits bundled Default theme fallback tokens on `.kiwi-wrap` + temporary `--brand-*`/`--comp-*` bridge aliases (to remove in Plan 22).
+- **SFC & toolchain migration:**
+  - `less` and `less-loader` removed from `package.json`, `yarn.lock`, `build/configs/css.js`, and `lint:stylelint`; legacy `@fa-font-path` removed from `.stylelintrc.js`.
+  - All 58 SFC `<style>` blocks converted to unscoped `<style lang="scss">` (zero `scoped`, zero `:deep()`, zero `position: fixed`, zero `transition: all`, zero `-ms-*`). Fixed `UserAvatar.vue` `@font-face` comma and `UserAvatarCommon.vue` inline `position: absolute`.
+- **Bundle & verification deltas vs Plan 01 baseline:**
+  - `app.*.css`: `97.67 KiB` raw / `17.03 KiB` gz-9 / `15.83 KiB` br (`-13.83 KiB` raw / `-4.45 KiB` gz-9 vs baseline; `+14.69 KiB` raw / `+2.75 KiB` gz-9 vs Plan 08 due to bundled Default tokens + `--brand-*` bridge + 16–98 IRC colours).
+  - `app.*.js`: `599.65 KiB` raw / `136.94 KiB` gz-9 / `119.43 KiB` br (essentially unchanged vs Plan 08).
+  - `chunk-vendors.*.js`: `791.14 KiB` raw / `254.61 KiB` gz-9 / `234.90 KiB` br (unchanged).
+  - `chunk-icons.*.js`: `32.80 KiB` raw / `9.31 KiB` gz-9 / `8.88 KiB` br (unchanged).
+  - `yarn lint`: 0 errors / 0 warnings; `yarn test:unit`: 19 files / 284 tests passed; `yarn build`: exit 0 (temporary `app` entrypoint warning `1.49 MiB > 1.45 MiB` tracked in `revisit-decisions.md`); `yarn test:e2e`: 3/3 passed (`1.5 s`).

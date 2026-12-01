@@ -144,7 +144,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 .kiwi-mediaviewer {
     box-sizing: border-box;
     position: relative;

@@ -308,7 +308,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-startbnc-form label {
     text-align: left;

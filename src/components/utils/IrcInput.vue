@@ -547,7 +547,7 @@ export default {
 };
 </script>
 
-<style>
+<style lang="scss">
 
 .kiwi-ircinput {
     box-sizing: border-box;

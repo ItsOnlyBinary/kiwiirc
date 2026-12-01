@@ -11,6 +11,10 @@ copyrights:
     name: "Val Lorentz"
     period: "2021"
     email: "progval+ircv3@progval.net"
+  -
+    name: "Sadie Powell"
+    period: "2026"
+    email: "sadie@sadiepowell.dev"
 ---
 
 ## Notes for implementing work-in-progress version
@@ -49,7 +53,10 @@ This specification uses [standard replies][] framework.
 ### Capability
 
 This specification adds the `draft/account-registration` capability, whose
-presence signifies that the server accepts the `REGISTER` command.
+presence signifies that the server supports account registration.
+
+The client MUST enable the `draft/account-registration` capability before using
+the `REGISTER` and `VERIFY` commands defined by this specification.
 
 The capability MAY be advertised by servers with an OPTIONAL value:
 a comma (`,`) (0x2C) separated list of tokens. Each token consists of a key
@@ -66,15 +73,36 @@ The only defined capability keys so far are:
  * `before-connect` - if present, indicates the server supports early
    registration, so it MUST NOT use
    `FAIL REGISTER COMPLETE_CONNECTION_REQUIRED`
- * `email-required` - if present, registrations require a valid email address
-   to process
+
  * `custom-account-name` - if present, the account name can be different
    from the user's current nickname
 
+ * `email-required` - if present, registrations require a valid email address
+   to process
+
+ * `max-password-length=<num>` - if present, passwords are restricted to a
+  maximum length of `<num>` bytes. `<num>` MUST be a non-zero positive integer.
+
+ * `min-password-length=<num>` - if present, passwords are restricted to a
+  minimum length of `<num>` bytes. `<num>` MUST be a non-zero positive integer.
+
+### ISUPPORT token
+
+This specification also defines the `draft/ACCOUNTREQUIRED` ISUPPORT token. If
+present, it indicates that the connection to the server cannot be completed
+unless the clients authenticates, typically via SASL. Note, the absence of this
+token does not indicate that connection registration can be completed without
+authentication; it may be disallowed due to specific properties of the
+connection (e.g. an untrustworthy IP address), which will be indicated instead
+by `FAIL * ACCOUNT_REQUIRED`. If the capability value
+`draft/account-registration=before-connect` is advertised, clients should
+respond to both of these conditions by suggesting that the user register an
+account.
+
 ### Commands
 
-    REGISTER <account> {<email> | "*"} <password>
-    
+    REGISTER {<account> | "*"} {<email> | "*"} <password>
+
 The `REGISTER` command informs the server of a request to register
 an account named for the current nick of the requestor.
 
@@ -88,10 +116,12 @@ If the client sends `REGISTER` before completing connection registration,
 and receives a `FAIL REGISTER COMPLETE_CONNECTION_REQUIRED`, it SHOULD make
 a second attempt after it receives the welcome message.
 
-    VERIFY <account> <code>
+    VERIFY {<account> | "*"} <code>
     
 The `VERIFY` command completes a registration that required verification
 (eg. via email or CAPTCHA).
+
+If `<account>` is `*`, then this value is the user's current nickname.
 
 ### Responses
 

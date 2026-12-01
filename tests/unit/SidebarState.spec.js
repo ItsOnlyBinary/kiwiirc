@@ -116,7 +116,7 @@ describe('SidebarState', () => {
         expect(sidebarState.section()).toBe('');
     });
 
-    it('reactively updates isOpen (app_width > 769) and isDrawn (app_width <= 769) when app_width changes', async() => {
+    it('reactively updates isOpen (app_width >= 900) and isDrawn (app_width < 900) when app_width changes', async() => {
         setupChannelWithUser('alice');
         appState.ui.app_width = 1024;
         const sidebarState = createSidebarState();
@@ -144,22 +144,24 @@ describe('SidebarState', () => {
         expect(wrapper.attributes('data-open')).toBe('true');
         expect(wrapper.attributes('data-drawn')).toBe('false');
 
-        // Exact boundary 769 -> drawn, not open
-        appState.ui.app_width = 769;
+        // Exact boundary 899 -> drawn, not open
+        appState.ui.app_width = 899;
         await nextTick();
         expect(isOpenComputed.value).toBe(false);
         expect(isDrawnComputed.value).toBe(true);
         expect(wrapper.attributes('data-open')).toBe('false');
         expect(wrapper.attributes('data-drawn')).toBe('true');
 
-        // Narrow mobile width -> drawn
-        appState.ui.app_width = 400;
-        await nextTick();
-        expect(isOpenComputed.value).toBe(false);
-        expect(isDrawnComputed.value).toBe(true);
+        // Medium / narrow / mobile widths -> drawn
+        for (const narrowWidth of [560, 400, 320]) {
+            appState.ui.app_width = narrowWidth;
+            await nextTick();
+            expect(isOpenComputed.value).toBe(false);
+            expect(isDrawnComputed.value).toBe(true);
+        }
 
-        // Above boundary 770 -> open
-        appState.ui.app_width = 770;
+        // Exact boundary 900 -> open, not drawn
+        appState.ui.app_width = 900;
         await nextTick();
         expect(isOpenComputed.value).toBe(true);
         expect(isDrawnComputed.value).toBe(false);
@@ -274,9 +276,9 @@ describe('SidebarState', () => {
         expect(sidebarState.section()).toBe('');
     });
 
-    it('applies sidebarDefault on nextTick only when app_width > 769', async() => {
+    it('applies sidebarDefault on nextTick only when app_width >= 900', async() => {
         appState.setting('sidebarDefault', 'nicklist');
-        appState.ui.app_width = 1024;
+        appState.ui.app_width = 900;
         const desktopSidebar = createSidebarState();
         expect(desktopSidebar.sidebarOpen).toBe(false);
 
@@ -284,12 +286,12 @@ describe('SidebarState', () => {
         expect(desktopSidebar.sidebarOpen).toBe(true);
         expect(desktopSidebar.sidebarSection).toBe('nicklist');
 
-        // Narrow screen should stay closed
-        appState.ui.app_width = 769;
-        const mobileSidebar = createSidebarState();
+        // Below lg boundary (899) should stay closed
+        appState.ui.app_width = 899;
+        const narrowSidebar = createSidebarState();
         await nextTick();
-        expect(mobileSidebar.sidebarOpen).toBe(false);
-        expect(mobileSidebar.sidebarSection).toBe('');
+        expect(narrowSidebar.sidebarOpen).toBe(false);
+        expect(narrowSidebar.sidebarSection).toBe('');
 
         // Empty sidebarDefault should stay closed even on wide screens
         appState.setting('sidebarDefault', '');
@@ -298,5 +300,80 @@ describe('SidebarState', () => {
         await nextTick();
         expect(disabledSidebar.sidebarOpen).toBe(false);
         expect(disabledSidebar.sidebarSection).toBe('');
+    });
+
+    it('does not auto-open sidebarDefault in embedded mode even on wide containers, while allowing manual toggle', async() => {
+        setupChannelWithUser('alice');
+        appState.setting('sidebarDefault', 'nicklist');
+        appState.setting('layout.mode', 'embedded');
+        appState.setting('layout.showSidebar', true);
+        appState.ui.app_width = 1200;
+
+        const sidebarState = createSidebarState();
+        await nextTick();
+
+        expect(sidebarState.sidebarOpen).toBe(false);
+        expect(sidebarState.sidebarSection).toBe('');
+        expect(sidebarState.section()).toBe('');
+        expect(sidebarState.isOpen).toBe(false);
+        expect(sidebarState.isDrawn).toBe(false);
+
+        // Manual toggle still opens the nicklist when showSidebar is true
+        sidebarState.showNicklist();
+        expect(sidebarState.sidebarOpen).toBe(true);
+        expect(sidebarState.section()).toBe('nicklist');
+        expect(sidebarState.isOpen).toBe(true);
+        expect(sidebarState.isDrawn).toBe(false);
+    });
+
+    it('keeps sidebar closed across all show* methods and sidebar.component when layout.showSidebar is false', async() => {
+        const { user } = setupChannelWithUser('alice');
+        appState.setting('layout.showSidebar', false);
+        appState.setting('sidebarDefault', 'nicklist');
+        appState.ui.app_width = 1200;
+
+        const sidebarState = createSidebarState();
+        await nextTick();
+
+        expect(sidebarState.sidebarOpen).toBe(false);
+        expect(sidebarState.section()).toBe('');
+        expect(sidebarState.isOpen).toBe(false);
+        expect(sidebarState.isDrawn).toBe(false);
+
+        sidebarState.showNicklist();
+        expect(sidebarState.section()).toBe('');
+        expect(sidebarState.isOpen).toBe(false);
+        expect(sidebarState.isDrawn).toBe(false);
+
+        sidebarState.showUser(user);
+        expect(sidebarState.section()).toBe('');
+        expect(sidebarState.isOpen).toBe(false);
+        expect(sidebarState.isDrawn).toBe(false);
+
+        sidebarState.showBufferSettings();
+        expect(sidebarState.section()).toBe('');
+        expect(sidebarState.isOpen).toBe(false);
+        expect(sidebarState.isDrawn).toBe(false);
+
+        sidebarState.showAbout();
+        expect(sidebarState.section()).toBe('');
+        expect(sidebarState.isOpen).toBe(false);
+        expect(sidebarState.isDrawn).toBe(false);
+
+        const CustomSidebar = { template: '<div class="blocked-sidebar" />' };
+        appState.$emit('sidebar.component', CustomSidebar, { foo: 'bar' });
+        await nextTick();
+        expect(sidebarState.sidebarOpen).toBe(false);
+        expect(sidebarState.activeComponent).toBeNull();
+        expect(sidebarState.section()).toBe('');
+        expect(sidebarState.isOpen).toBe(false);
+        expect(sidebarState.isDrawn).toBe(false);
+
+        // Also stays closed at narrow widths
+        appState.ui.app_width = 400;
+        sidebarState.showNicklist();
+        expect(sidebarState.section()).toBe('');
+        expect(sidebarState.isOpen).toBe(false);
+        expect(sidebarState.isDrawn).toBe(false);
     });
 });

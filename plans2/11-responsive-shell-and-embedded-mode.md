@@ -41,9 +41,9 @@
   - Apply user-adjustable `--kiwi-font-size-base` reactively on `.kiwi-wrap` from `state.setting('fontSize')` (default `14px`).
   - Helper `useLayout()` composable (`src/composables/useLayout.js`) deriving effective flags (`isEmbedded`, `showStateBrowser`, `headerMode`, `showSidebar`, `isFixedChannel`, `containerSize: 'xs'|'sm'|'md'|'lg'`).
 
-- [ ] **Step 1: Add `layout` config defaults and `src/composables/useLayout.js`**
-- [ ] **Step 2: Update `src/main.js` mount lifecycle (`mountTarget`, `autoMount`, `assetBaseUrl`, `kiwi.mount`/`unmount`, embedded `WindowTitle` guard)**
-- [ ] **Step 3: Wire `fixedChannel` / `allowChannelSwitch: false` behavior in `IrcClient.js` and `InputHandler.js`**
+- [x] **Step 1: Add `layout` config defaults and `src/composables/useLayout.js`**
+- [x] **Step 2: Update `src/main.js` mount lifecycle (`mountTarget`, `autoMount`, `assetBaseUrl`, `kiwi.mount`/`unmount`, embedded `WindowTitle` guard)**
+- [x] **Step 3: Wire `fixedChannel` / `allowChannelSwitch: false` behavior in `IrcClient.js` and `InputHandler.js`**
 
 ---
 
@@ -64,8 +64,8 @@
   - `ContainerHeader`: pure Flexbox (`align-items: center; gap; min-height: 48px`, zero floats/magic `line-height`s, mobile toggle buttons integrated in flex flow without `margin-left/right: 50px` hacks), non-shifting `position: absolute` topic/name popovers anchored to `.kiwi-header-name-container` (never clipped by inner `overflow: hidden` truncation, capped in `rem`/`%` rather than `40vh` so short embeds work cleanly!), supporting `'full'`, `'minimal'`, and `false`.
   - `App.vue`: tracks `.kiwi-wrap` dimensions via `ResizeObserver` (with `window.resize` fallback + `disconnect()` on unmount), applies compound-safe `.kiwi-wrap--size-xs/sm/md/lg` classes, disables `FaviconBadge` / `warnOnExit` / global document shortcuts in `embedded` mode (scoping shortcuts to `.kiwi-wrap` keydown), and uses `position: absolute; inset: 0;` confined scrims (`--kiwi-z-backdrop`) and `transform: translateX(...)` drawers (`--kiwi-z-drawer`, zero `position: fixed`, zero `left: 75%` workspace push, `@keyframes kiwi-wiggle` via `transform`!).
 
-- [ ] **Step 1: Refactor `SidebarState.js` for container-width thresholds & embedded defaults**
-- [ ] **Step 2: Redesign `App.vue`, `Container.vue`, `ContainerHeader.vue`, and `Sidebar.vue` in `<script setup>` with `ResizeObserver` container-size classes (removing IE11 flex comments)**
+- [x] **Step 1: Refactor `SidebarState.js` for container-width thresholds & embedded defaults**
+- [x] **Step 2: Redesign `App.vue`, `Container.vue`, `ContainerHeader.vue`, and `Sidebar.vue` in `<script setup>` with `ResizeObserver` container-size classes (removing IE11 flex comments)**
 
 ---
 
@@ -75,13 +75,13 @@
 - Create: `tests/e2e/embedded-and-shell.spec.js`
 - Modify: `tests/unit/SidebarState.spec.js` (update thresholds if needed)
 
-- [ ] **Step 1: Write `tests/e2e/embedded-and-shell.spec.js`**
+- [x] **Step 1: Write `tests/e2e/embedded-and-shell.spec.js`**
   - Mount KiwiIRC inside a 320px-wide host `<div>` on a 1280px desktop page (`layout.mode: 'embedded'`, `fixedChannel: '#stream'`, `allowChannelSwitch: false`) and assert:
     - Host page `document.title` and host `<h1>` styling are untouched.
     - StateBrowser is hidden, header is minimal, container triggers narrow/embed styles.
     - Attempting `/join #other` stays locked to `#stream`.
-- [ ] **Step 2: Run full verification gate**
+- [x] **Step 2: Run full verification gate**
   - Run: `yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Fix any issues discovered and re-run once clean.
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
   - Commit Plan 11 changes on `vue3-20261119` (`feat(shell): redesign container-responsive app shell and embedded mode`).

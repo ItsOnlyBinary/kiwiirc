@@ -798,10 +798,11 @@ describe('Task 5.1 Non-MessageList Component Regressions (Vue 3)', () => {
                 const probe = headerWrapper.findComponent(PluginProbe);
                 expect(probe.exists()).toBe(true);
                 expect(probe.props('customProp')).toBe('hello');
-                expect(probe.props('pluginProps').containerheader).toBe(headerWrapper.vm);
+                const containerHeaderProxy = headerWrapper.vm.$.proxy;
+                expect(probe.props('pluginProps').containerheader).toBe(containerHeaderProxy);
                 expect(probe.props('pluginProps').hijacked).toBeUndefined();
                 expect(headerWrapper.vm.$data.self).toBeUndefined();
-                expect(headerWrapper.vm.self).toBe(headerWrapper.vm);
+                expect(headerWrapper.vm.self).toBe(containerHeaderProxy);
             } finally {
                 api.channelHeaderPlugins.splice(0, api.channelHeaderPlugins.length, ...origChannelPlugins);
                 sidebarState.destroy();

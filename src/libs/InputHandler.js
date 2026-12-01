@@ -2,11 +2,24 @@
 
 import * as TextFormatting from '@/helpers/TextFormatting';
 import * as Misc from '@/helpers/Misc';
+import { getFixedChannel, isFixedChannelLocked } from '@/composables/useLayout';
 import AliasRewriter from './AliasRewriter';
 import { splitUtf8Lines, sendTaggedAction } from './ircv3';
 
 // Map of commandName=commandHandlerFn
 const inputCommands = {};
+
+function addFixedChannelNotice(state, buffer, message) {
+    if (!buffer) {
+        return;
+    }
+
+    state.addMessage(buffer, {
+        nick: '*',
+        message: message || 'Cannot switch channels in fixed-channel mode.',
+        type: 'error',
+    });
+}
 
 export default class InputHandler {
     constructor(state) {
@@ -403,12 +416,18 @@ inputCommands.join = function inputCommandJoin(event, command, line, context) {
     const { network, buffer } = context;
 
     let bufferObjs = Misc.extractBuffers(line);
+    const locked = isFixedChannelLocked(this.state);
+    const fixedChannel = locked ? getFixedChannel(this.state) : '';
 
     // handle join without any buffers specified
     if (bufferObjs.length === 0) {
         // join the active channel if its not joined
         if (buffer.isChannel() && !buffer.joined) {
-            network.ircClient.join(buffer.name, buffer.key);
+            if (!locked || buffer.name.toLowerCase() === fixedChannel.toLowerCase()) {
+                network.ircClient.join(buffer.name, buffer.key);
+                return;
+            }
+            addFixedChannelNotice(this.state, buffer);
             return;
         }
 
@@ -423,6 +442,7 @@ inputCommands.join = function inputCommandJoin(event, command, line, context) {
 
     // Only switch to the first channel we join if multiple are being joined
     let hasSwitchedActiveBuffer = false;
+    let notifiedLocked = false;
     bufferObjs.forEach((bufferObj) => {
         // /join 0 parts all channels and is only ever used to troll IRC newbies.
         // Just disable it entirely.
@@ -434,6 +454,14 @@ inputCommands.join = function inputCommandJoin(event, command, line, context) {
         let chanName = network.isChannelName(bufferObj.name) ?
             bufferObj.name :
             '#' + bufferObj.name;
+
+        if (locked && chanName.toLowerCase() !== fixedChannel.toLowerCase()) {
+            if (!notifiedLocked) {
+                addFixedChannelNotice(this.state, buffer);
+                notifiedLocked = true;
+            }
+            return;
+        }
 
         let newBuffer = this.state.addBuffer(network.id, chanName);
 
@@ -473,7 +501,18 @@ inputCommands.part = function inputCommandPart(event, command, line, context) {
         }
     }
 
+    const locked = isFixedChannelLocked(this.state);
+    const fixedChannel = locked ? getFixedChannel(this.state) : '';
+    let notifiedLocked = false;
+
     bufferNames.forEach((bufferName) => {
+        if (locked && bufferName && bufferName.toLowerCase() === fixedChannel.toLowerCase()) {
+            if (!notifiedLocked) {
+                addFixedChannelNotice(this.state, buffer, 'Cannot leave the fixed channel.');
+                notifiedLocked = true;
+            }
+            return;
+        }
         network.ircClient.part(bufferName, message);
     });
 };
@@ -685,14 +724,33 @@ inputCommands.unignore = function inputCommandUnignore(event, command, line, con
 
 inputCommands.close = function inputCommandClose(event, command, line, context) {
     event.handled = true;
-    const { network } = context;
+    const { network, buffer: contextBuffer } = context;
 
     let bufferNames = line.split(/[, ]/).filter(Boolean);
     if (bufferNames.length === 0) {
-        bufferNames = [this.state.getActiveBuffer().name];
+        const activeBuffer = this.state.getActiveBuffer();
+        if (activeBuffer) {
+            bufferNames = [activeBuffer.name];
+        }
     }
 
+    const locked = isFixedChannelLocked(this.state);
+    const fixedChannel = locked ? getFixedChannel(this.state) : '';
+    let notifiedLocked = false;
+
     bufferNames.forEach((bufferName) => {
+        if (locked && bufferName && bufferName.toLowerCase() === fixedChannel.toLowerCase()) {
+            if (!notifiedLocked) {
+                addFixedChannelNotice(
+                    this.state,
+                    contextBuffer || this.state.getActiveBuffer(),
+                    'Cannot close the fixed channel.'
+                );
+                notifiedLocked = true;
+            }
+            return;
+        }
+
         let buffer = network.bufferByName(bufferName);
         if (!buffer) {
             return;
@@ -704,7 +762,16 @@ inputCommands.close = function inputCommandClose(event, command, line, context) 
 
 inputCommands.query = function inputCommandQuery(event, command, line, context) {
     event.handled = true;
-    const { network } = context;
+    const { network, buffer: contextBuffer } = context;
+
+    if (isFixedChannelLocked(this.state)) {
+        addFixedChannelNotice(
+            this.state,
+            contextBuffer || this.state.getActiveBuffer(),
+            'Cannot switch channels in fixed-channel mode.'
+        );
+        return;
+    }
 
     let pos = line.indexOf(' ');
     if (pos === -1) {

@@ -214,6 +214,7 @@
 
 import * as TextFormatting from '@/helpers/TextFormatting';
 import * as Misc from '@/helpers/Misc';
+import { getFixedChannel, isFixedChannelLocked } from '@/composables/useLayout';
 import GlobalApi from '@/libs/GlobalApi';
 import toHtml from '@/libs/renderers/Html';
 import parseMessage from '@/libs/MessageParser';
@@ -362,6 +363,9 @@ export default {
     },
     methods: {
         openQuery() {
+            if (isFixedChannelLocked(this.$state)) {
+                return;
+            }
             this.sidebarState.showNicklist();
             let buffer = this.$state.addBuffer(this.network.id, this.user.nick);
             this.$state.setActiveBuffer(this.network.id, buffer.name);
@@ -372,6 +376,12 @@ export default {
         onChannelsClick(event) {
             let channelName = event.target.getAttribute('data-channel-name');
             if (channelName) {
+                if (
+                    isFixedChannelLocked(this.$state) &&
+                    channelName.toLowerCase() !== getFixedChannel(this.$state).toLowerCase()
+                ) {
+                    return;
+                }
                 let network = this.buffer.getNetwork();
                 this.$state.addBuffer(this.buffer.networkid, channelName);
                 network.ircClient.join(channelName);

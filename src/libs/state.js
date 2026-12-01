@@ -7,6 +7,7 @@ import * as Misc from '@/helpers/Misc';
 import * as TextFormatting from '@/helpers/TextFormatting';
 import { cloneDeep } from '@/helpers/utils';
 import { configTemplates } from '@/res/configTemplates';
+import { getFixedChannel, isFixedChannelLocked } from '@/composables/useLayout';
 import NetworkState from './state/NetworkState';
 import BufferState from './state/BufferState';
 import UserState from './state/UserState';
@@ -19,7 +20,7 @@ function createNewState() {
         persistence: null,
 
         // Settings may be overridden via config.json
-        settings: configTemplates.default,
+        settings: cloneDeep(configTemplates.default),
         user_settings: {
         },
         connection: {
@@ -499,6 +500,15 @@ function createNewState() {
                 return;
             }
 
+            let targetBufferName = bufferName;
+            if (isFixedChannelLocked(this)) {
+                const fixedChannel = getFixedChannel(this);
+                if (!targetBufferName || targetBufferName.toLowerCase() !== fixedChannel.toLowerCase()) {
+                    const fixedBuffer = this.getOrAddBufferByName(networkid, fixedChannel);
+                    targetBufferName = fixedBuffer ? fixedBuffer.name : fixedChannel;
+                }
+            }
+
             if (this.setting('useBufferHistory') && this.ui.active_network) {
                 // Keep track of last 20 viewed buffers. When closing buffers we can go back
                 // to one of the previous ones
@@ -512,9 +522,9 @@ function createNewState() {
             }
 
             this.ui.active_network = networkid;
-            this.ui.active_buffer = bufferName;
+            this.ui.active_buffer = targetBufferName;
 
-            let buffer = this.getBufferByName(networkid, bufferName);
+            let buffer = this.getBufferByName(networkid, targetBufferName);
             if (buffer) {
                 buffer.isVisible = true;
             }

@@ -60,6 +60,10 @@ export default class GlobalApi extends EventEmitter {
         this.tabs = Object.create(null);
         this.isReady = false;
         this.exports = window._kiwi_exports || {};
+        this._baseEmit = EventEmitter.prototype.emit;
+        this._mountHandler = null;
+        this._unmountHandler = null;
+        this.createKiwiApp = null;
 
         this.on('init', () => {
             this.isReady = true;
@@ -130,8 +134,17 @@ export default class GlobalApi extends EventEmitter {
 
         // Hacky, but since Vues emitter doesnt support 'all', hijack its $emit call
         // so that we can forward the event on to plugins
-        let stateEmit = this.state.$emit;
-        let thisEmit = this.emit;
+        if (!this.state._kiwiBaseEmit) {
+            Object.defineProperty(this.state, '_kiwiBaseEmit', {
+                value: this.state.$emit,
+                enumerable: false,
+                writable: true,
+                configurable: true,
+            });
+        }
+
+        let stateEmit = this.state._kiwiBaseEmit;
+        let thisEmit = this._baseEmit;
 
         this.state.$emit = (...args) => {
             try {
@@ -153,6 +166,25 @@ export default class GlobalApi extends EventEmitter {
 
     setApp(app) {
         this.Vue._bindApp(app);
+    }
+
+    setLifecycleHandlers({ mount, unmount } = {}) {
+        this._mountHandler = typeof mount === 'function' ? mount : null;
+        this._unmountHandler = typeof unmount === 'function' ? unmount : null;
+    }
+
+    mount(elOrSelector) {
+        if (typeof this._mountHandler !== 'function') {
+            throw new Error('Kiwi mount handler is not initialized');
+        }
+        return this._mountHandler(elOrSelector);
+    }
+
+    unmount() {
+        if (typeof this._unmountHandler === 'function') {
+            return this._unmountHandler();
+        }
+        return undefined;
     }
 
     setThemeManager(themeManager) {

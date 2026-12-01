@@ -11,6 +11,7 @@ import useListenerDefault, { useListener } from '@/composables/useListener';
 import useTimerDefault, { useTimer } from '@/composables/useTimer';
 import useThemeDefault, { useTheme } from '@/composables/useTheme';
 import useI18nDefault, { useI18n } from '@/composables/useI18n';
+import useLayoutDefault, { useLayout } from '@/composables/useLayout';
 
 describe('Vue 3 Composables', () => {
     afterEach(() => {
@@ -19,14 +20,16 @@ describe('Vue 3 Composables', () => {
     });
 
     describe('barrel and default exports', () => {
-        it('exports all 5 composables from src/composables/index.js', () => {
+        it('exports all 6 composables from src/composables/index.js', () => {
             expect(composables.useState).toBe(useState);
             expect(composables.useListener).toBe(useListener);
             expect(composables.useTimer).toBe(useTimer);
             expect(composables.useTheme).toBe(useTheme);
             expect(composables.useI18n).toBe(useI18n);
+            expect(composables.useLayout).toBe(useLayout);
             expect(Object.keys(composables).sort()).toEqual([
                 'useI18n',
+                'useLayout',
                 'useListener',
                 'useState',
                 'useTheme',
@@ -40,6 +43,7 @@ describe('Vue 3 Composables', () => {
             expect(useTimerDefault).toBe(useTimer);
             expect(useThemeDefault).toBe(useTheme);
             expect(useI18nDefault).toBe(useI18n);
+            expect(useLayoutDefault).toBe(useLayout);
         });
     });
 

@@ -1,13 +1,19 @@
 <template>
-    <div
+    <aside
         :class="[`kiwi-sidebar-section-${section}`]"
         class="kiwi-sidebar kiwi-theme-bg"
     >
-        <span v-if="!sidebarState.isOpen" class="kiwi-sidebar-options">
-            <div class="kiwi-sidebar-close" @click="sidebarState.close()">
-                {{ $t('close') }}<KiwiIcon name="xmark" />
-            </div>
-        </span>
+        <div v-if="sidebarState.isDrawn" class="kiwi-sidebar-options">
+            <button
+                type="button"
+                class="kiwi-sidebar-close"
+                :aria-label="t('close')"
+                @click="sidebarState.close()"
+            >
+                <span>{{ t('close') }}</span>
+                <KiwiIcon name="xmark" />
+            </button>
+        </div>
 
         <template v-if="sidebarState.activeComponent">
             <component
@@ -20,7 +26,7 @@
         </template>
         <template v-else-if="buffer">
             <template v-if="buffer.isChannel()">
-                <sidebar-section-settings
+                <SidebarSectionSettings
                     v-if="section === 'settings'"
                     :network="network"
                     :buffer="buffer"
@@ -30,9 +36,9 @@
                 <div
                     v-else-if="section === 'user'"
                     class="kiwi-sidebar-userbox"
-                    @click.stop=""
+                    @click.stop
                 >
-                    <user-box
+                    <UserBox
                         :network="network"
                         :buffer="buffer"
                         :user="sidebarState.sidebarUser"
@@ -40,14 +46,14 @@
                     />
                 </div>
 
-                <nicklist
+                <Nicklist
                     v-else-if="section === 'nicklist'"
                     :network="network"
                     :buffer="buffer"
                     :sidebar-state="sidebarState"
                 />
 
-                <sidebar-about-buffer
+                <SidebarAboutBuffer
                     v-else-if="section === 'about'"
                     :network="network"
                     :buffer="buffer"
@@ -58,9 +64,9 @@
                 <div
                     v-if="section === 'user'"
                     class="kiwi-sidebar-userbox"
-                    @click.stop=""
+                    @click.stop
                 >
-                    <user-box
+                    <UserBox
                         :network="network"
                         :buffer="buffer"
                         :user="sidebarState.sidebarUser"
@@ -69,137 +75,175 @@
                 </div>
             </template>
         </template>
-        <template v-else>
-            {{ $t('side_buffer') }}
-        </template>
-    </div>
+        <div v-else class="kiwi-sidebar-empty">
+            {{ t('side_buffer') }}
+        </div>
+    </aside>
 </template>
 
 <script>
 'kiwi public';
 
-import UserBox from '@/components/UserBox';
 import SidebarState from './SidebarState';
+
+export { SidebarState as State };
+</script>
+
+<script setup>
+import { computed, ref } from 'vue';
+import { useState, useListener, useI18n } from '@/composables';
+import UserBox from '@/components/UserBox';
 import SidebarAboutBuffer from './SidebarAboutBuffer';
 import SidebarSectionSettings from './SidebarSectionSettings';
 import Nicklist from './Nicklist';
 
-export { SidebarState as State };
+const props = defineProps({
+    network: {
+        type: Object,
+        default: null,
+    },
+    buffer: {
+        type: Object,
+        default: null,
+    },
+    sidebarState: {
+        type: Object,
+        required: true,
+    },
+});
 
-export default {
-    components: {
-        SidebarAboutBuffer,
-        SidebarSectionSettings,
-        Nicklist,
-        UserBox,
-    },
-    props: ['network', 'buffer', 'sidebarState'],
-    computed: {
-        section() {
-            if (this.sidebarState.activeComponent) {
-                return 'component';
-            }
+const state = useState();
+const { listen } = useListener();
+const { t } = useI18n();
+const tabsRef = ref(null);
 
-            return this.sidebarState.section();
-        },
-    },
-    created() {
-        this.listen(this.$state, 'sidebar.tab.show', (tabName) => {
-            this.showTab(tabName);
-        });
-    },
-    methods: {
-        showTab(tabName) {
-            this.$refs.tabs.setActiveByName(tabName);
-        },
-    },
-};
+const section = computed(() => {
+    if (props.sidebarState.activeComponent) {
+        return 'component';
+    }
 
+    return props.sidebarState.section();
+});
+
+function showTab(tabName) {
+    if (tabsRef.value && typeof tabsRef.value.setActiveByName === 'function') {
+        tabsRef.value.setActiveByName(tabName);
+    }
+}
+
+listen(state, 'sidebar.tab.show', (tabName) => {
+    showTab(tabName);
+});
 </script>
 
 <style lang="scss">
+@use '@/styles/tokens/breakpoints';
+@use '@/styles/tokens/mixins';
+
 .kiwi-sidebar {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    z-index: 100;
-}
+    color: var(--kiwi-text-primary);
+    background-color: var(--kiwi-bg-sidebar);
 
-.kiwi-sidebar.kiwi-sidebar-section-settings {
-    width: 500px;
-    max-width: 500px;
-}
+    &.kiwi-sidebar-section-settings {
+        width: 440px;
+        max-width: 100%;
 
-.kiwi-sidebar .u-form textarea {
-    min-width: 100%;
-    max-width: 100%;
-    min-height: 80px;
-    resize: vertical;
+        @include breakpoints.wrap-above('md') {
+            flex-basis: 420px;
+            max-width: 480px;
+        }
+    }
+
+    .u-form textarea {
+        min-width: 100%;
+        max-width: 100%;
+        min-height: 80px;
+        resize: vertical;
+    }
+
+    @include breakpoints.wrap-below('md') {
+        .u-tabbed-view-tab {
+            width: 100%;
+        }
+
+        .u-tabbed-view-tab.u-tabbed-view-tab--active {
+            margin-bottom: 0;
+            border-bottom: 3px solid var(--kiwi-accent);
+        }
+
+        .u-form input[type='checkbox'] {
+            margin-right: var(--kiwi-space-1);
+        }
+
+        .u-form label span {
+            margin-right: 0;
+            margin-left: 0;
+        }
+    }
+
+    @include breakpoints.wrap-below('sm') {
+        &.kiwi-sidebar-section-settings {
+            width: 100%;
+            max-width: 100%;
+        }
+    }
 }
 
 .kiwi-sidebar-userbox {
+    flex: 1 1 auto;
+    min-height: 0;
     overflow: hidden;
-    height: 100%;
+}
+
+.kiwi-sidebar-empty {
+    padding: var(--kiwi-space-4);
+    color: var(--kiwi-text-secondary);
 }
 
 .kiwi-sidebar-options {
-    display: none;
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    background-color: var(--kiwi-bg-surface);
+    border-bottom: 1px solid var(--kiwi-border-subtle);
 }
 
-@media screen and (max-width: 769px) {
-    .kiwi-sidebar-options {
-        display: block;
-        cursor: pointer;
-        font-weight: 600;
-        width: 100%;
-        position: relative;
-        box-sizing: border-box;
-        text-transform: uppercase;
-        line-height: 47px;
+.kiwi-sidebar-close {
+    box-sizing: border-box;
+    display: inline-flex;
+    gap: var(--kiwi-space-2);
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 var(--kiwi-space-4);
+    font-size: 0.875em;
+    font-weight: 600;
+    color: var(--kiwi-text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    background-color: transparent;
+    border: none;
+    transition: background-color var(--kiwi-duration-fast) var(--kiwi-ease-out);
+
+    &:hover {
+        background-color: var(--kiwi-bg-surface-alt);
     }
 
-    .kiwi-sidebar-options .kiwi-sidebar-close {
-        width: 100%;
-        display: block;
-        padding: 0 15px;
-        height: 50px;
-        line-height: 50px;
-        text-align: right;
-        box-sizing: border-box;
-        letter-spacing: 2px;
-        transition: background 0.3s;
-    }
+    @include mixins.focus-ring;
+    @include mixins.reduced-motion;
 
-    .kiwi-sidebar-options .kiwi-sidebar-close .kiwi-icon {
-        margin-left: 5px;
-        font-size: 1.5em;
-        line-height: 47px;
-        position: relative;
-        top: 2px;
-    }
-
-    .kiwi-sidebar .u-tabbed-view-tab {
-        width: 100%;
-    }
-
-    .kiwi-sidebar .u-tabbed-view-tab.u-tabbed-view-tab--active {
-        border-bottom: 3px solid #42b992;
-        margin-bottom: 0;
-    }
-
-    .kiwi-sidebar .u-form input[type='checkbox'] {
-        margin-right: 4px;
-    }
-
-    .kiwi-sidebar .u-form label span {
-        margin-right: 0;
-        margin-left: 0;
-    }
-
-    .kiwi-container--sidebar-drawn .kiwi-sidebar {
-        width: 100%;
-        max-width: 100%;
+    .kiwi-icon {
+        font-size: 1.25em;
     }
 }
 </style>

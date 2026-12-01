@@ -1,46 +1,26 @@
-import { createApp, markRaw, ref } from 'vue';
+import { createApp } from 'vue';
 import JSON5 from 'json5';
 import i18next from 'i18next';
-import i18nextHTTP from 'i18next-http-backend';
 import I18NextVue from 'i18next-vue';
-import VueVirtualScroller from 'vue-virtual-scroller';
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css';
 
-import App from '@/components/App';
 import StartupError from '@/components/StartupError';
-import startupWelcome from '@/components/startups/Welcome';
-import startupZncLogin from '@/components/startups/ZncLogin';
-import startupCustomServer from '@/components/startups/CustomServer';
-import startupKiwiBnc from '@/components/startups/KiwiBnc';
-import startupPersonal from '@/components/startups/Personal';
 import Logger from '@/libs/Logger';
 import ConfigLoader from '@/libs/ConfigLoader';
 import getState from '@/libs/state';
-import ThemeManager from '@/libs/ThemeManager';
-import InputHandler from '@/libs/InputHandler';
 import StatePersistence from '@/libs/StatePersistence';
 import * as Storage from '@/libs/storage/Local';
-import * as Misc from '@/helpers/Misc';
 import GlobalApi from '@/libs/GlobalApi';
-import { AudioManager } from '@/libs/AudioManager';
-import { SoundBleep } from '@/libs/SoundBleep';
-import WindowTitle from '@/libs/WindowTitle';
-import { configTemplates } from '@/res/configTemplates';
-
-import AvailableLocales from 'locale:available';
-import FallbackLocale from 'locale:en-us';
-
-// Global utilities
-import TabbedView from '@/components/utils/TabbedView';
-import TabbedTab from '@/components/utils/TabbedTab';
-import InputText from '@/components/utils/InputText';
-import IrcInput from '@/components/utils/IrcInput';
-import InputPrompt from '@/components/utils/InputPrompt';
-import InputConfirm from '@/components/utils/InputConfirm';
-import TransitionExpand from '@/components/utils/TransitionExpand';
-import KiwiIcon from '@/components/utils/KiwiIcon';
-import { rawElementDirective, focusDirective, resizeObserverDirective } from '@/libs/Directives';
-import { listenerMixin, timerMixin } from '@/libs/GlobalMixins';
+import {
+    applyKiwiConfig,
+    createKiwiApp,
+    createMountLifecycle,
+    initInputCommands,
+    initLocales,
+    initSound,
+    initThemes,
+    resolveMountElement
+} from '@/embed';
 
 let logLevelMatch = window.location.href.match(/kiwi-loglevel=(\d)/);
 if (logLevelMatch && logLevelMatch[1]) {
@@ -53,6 +33,7 @@ let log = Logger.namespace('main');
 
 // Add the global API as soon as possible so that things can start listening to it
 let api = window.kiwi = GlobalApi.singleton();
+api.createKiwiApp = createKiwiApp;
 
 // Third party imports now have access to the state and api
 import '@/thirdparty/';
@@ -127,11 +108,11 @@ function loadApp() {
     (configObj ? configLoader.loadFromObj(configObj) : configLoader.loadFromUrl(configFile))
         .then(applyConfig)
         .then(initState)
-        .then(initInputCommands)
-        .then(initLocales)
-        .then(initThemes)
+        .then(() => initInputCommands(getState()))
+        .then(() => initLocales(getState(), api))
+        .then(() => initThemes(getState(), api, getQueryVariable('theme')))
         .then(loadPlugins)
-        .then(initSound)
+        .then(() => initSound(getState()))
         .then(startApp)
         .catch(showError);
 }
@@ -139,57 +120,8 @@ function loadApp() {
 let rawStorageConfig = {};
 
 function applyConfig(config) {
-    Misc.dedotObject(config);
-    const templateStorage = (
-        config &&
-        config.template &&
-        config.template !== 'default' &&
-        configTemplates[config.template] &&
-        configTemplates[config.template].storage &&
-        typeof configTemplates[config.template].storage === 'object'
-    ) ? configTemplates[config.template].storage : {};
-    const userStorage = (
-        config &&
-        config.storage &&
-        typeof config.storage === 'object'
-    ) ? config.storage : {};
-    rawStorageConfig = { ...templateStorage, ...userStorage };
-
-    // if we have a config template apply that before other configs
-    if (configTemplates[config.template]) {
-        applyConfigObj(configTemplates[config.template], getState().settings);
-    }
-    applyConfigObj(config, getState().settings);
-}
-
-// Recursively merge an object onto another
-function applyConfigObj(obj, target) {
-    // Keys in the newObjects array will get new objects created (empty) before merging from config
-    let newObjects = ['emojis', 'autocompleteTokens'];
-    if (!obj || typeof obj !== 'object') {
-        return;
-    }
-    Object.entries(obj).forEach(([key, val]) => {
-        if (val !== null && typeof val === 'object') {
-            if (
-                // Key does not exist or is not the correct data type
-                target[key] === null ||
-                typeof target[key] !== 'object' ||
-                // Key requires a new object/array before merging config data
-                (target === getState().settings && newObjects.includes(key))
-            ) {
-                // Create the correct type of object
-                let newVal = Array.isArray(val) ?
-                    [] :
-                    {};
-
-                target[key] = newVal;
-            }
-            applyConfigObj(val, target[key]);
-        } else {
-            target[key] = val;
-        }
-    });
+    const result = applyKiwiConfig(config, getState());
+    rawStorageConfig = result.rawStorageConfig;
 }
 
 function loadPlugins() {
@@ -257,112 +189,6 @@ function loadPlugins() {
     });
 }
 
-function initLocales() {
-    i18next.use(i18nextHTTP);
-    i18next.init({
-        supportedLngs: AvailableLocales,
-        fallbackLng: 'en-us',
-        lowerCaseLng: true,
-        returnEmptyString: false,
-        returnNull: false,
-        showSupportNotice: false,
-        backend: {
-            loadPath: (langs, namespaces) => {
-                // If allowMultiLoading is false, langs and namespaces will have only one element
-                const namespace = namespaces[0];
-
-                return (namespace === 'translation') ?
-                    'static/locales/{{lng}}.json' :
-                    api.translationUrls[namespace];
-            },
-
-            // allow cross domain requests
-            crossDomain: false,
-
-            // allow credentials on cross domain requests
-            withCredentials: false,
-
-            // your backend server supports multiloading
-            allowMultiLoading: false,
-        },
-        interpolation: {
-            // We let vuejs handle HTML output escaping
-            escapeValue: false,
-        },
-    });
-
-    // Build in the english translation so it can be used as a fallback
-    i18next.addResourceBundle('en-us', 'translation', FallbackLocale);
-
-    const i18nLoadedAt = ref(Date.now());
-    const markI18nUpdated = () => {
-        const now = Date.now();
-        i18nLoadedAt.value = now > i18nLoadedAt.value ? now : i18nLoadedAt.value + 1;
-    };
-    i18next.on('loaded', markI18nUpdated);
-    i18next.on('added', markI18nUpdated);
-    i18next.on('languageChanged', markI18nUpdated);
-    if (i18next.store) {
-        i18next.store.on('added', markI18nUpdated);
-        i18next.store.on('removed', markI18nUpdated);
-    }
-
-    // Make the translation services available via the global API
-    api.i18n = i18next;
-    api.vueI18n = {
-        i18next,
-        get i18nLoadedAt() {
-            return i18nLoadedAt.value;
-        },
-    };
-
-    const setDefaultLanguage = () => {
-        let defaultLang = getState().setting('language');
-        let preferredLangs = window.navigator && window.navigator.languages ?
-            [...window.navigator.languages] :
-            [];
-
-        // our configs default lang overrides all others
-        if (defaultLang) {
-            preferredLangs.unshift(defaultLang);
-        }
-
-        // set a default language
-        i18next.changeLanguage('en-us');
-
-        // Go through our browser languages until we find one that we support
-        for (let idx = 0; idx < preferredLangs.length; idx++) {
-            let lang = preferredLangs[idx];
-
-            // if this is a language such as 'fr', add a following one of 'fr-fr' to cover
-            // both cases
-            if (lang.length === 2) {
-                preferredLangs.splice(idx + 1, 0, lang + '-' + lang);
-            }
-
-            if (AvailableLocales.includes(lang.toLowerCase())) {
-                i18next.changeLanguage(lang, (err) => {
-                    if (err) {
-                        // setting the language failed so set default again
-                        i18next.changeLanguage('en-us');
-                    }
-                });
-                break;
-            }
-        }
-    };
-    setDefaultLanguage();
-
-    // Update the language if the setting changes.
-    getState().$watch('user_settings.language', (lang) => {
-        if (!lang && !getState().setting('language')) {
-            setDefaultLanguage();
-        } else {
-            i18next.changeLanguage(lang || getState().setting('language') || 'en-us');
-        }
-    });
-}
-
 async function initState() {
     let settings = getState().settings;
     let startupOptions = settings.startupOptions || {};
@@ -420,75 +246,20 @@ async function initState() {
     api.setState(getState());
 }
 
-function initThemes() {
-    let argTheme = getQueryVariable('theme');
-    let themeMgr = ThemeManager.instance(getState(), argTheme);
-    api.setThemeManager(themeMgr);
-}
-
-function initSound() {
-    let sound = new SoundBleep();
-    let bleep = new AudioManager(sound);
-
-    bleep.listen(getState());
-    bleep.watchForMessages(getState());
-}
-
-function initInputCommands() {
-    new InputHandler(getState());
-}
-
-function configureApp(app) {
-    app.use(VueVirtualScroller);
-    app.use(I18NextVue, { i18next });
-    app.config.globalProperties.$state = getState();
-    app.config.globalProperties.$i18n = api.vueI18n;
-    app.mixin(listenerMixin);
-    app.mixin(timerMixin);
-    app.directive('rawElement', rawElementDirective);
-    app.directive('focus', focusDirective);
-    app.directive('resizeobserver', resizeObserverDirective);
-    app.component('tabbed-view', TabbedView);
-    app.component('tabbed-tab', TabbedTab);
-    app.component('input-text', InputText);
-    app.component('irc-input', IrcInput);
-    app.component('input-prompt', InputPrompt);
-    app.component('input-confirm', InputConfirm);
-    app.component('transition-expand', TransitionExpand);
-    app.component('KiwiIcon', KiwiIcon);
-    app.component('kiwi-icon', KiwiIcon);
-    api.setApp(app);
-}
-
 function startApp() {
     let state = getState();
 
-    new WindowTitle(state);
+    const lifecycle = createMountLifecycle(state, api, { initAlreadyEmitted: true });
+    api.setLifecycleHandlers({
+        mount: lifecycle.mount,
+        unmount: lifecycle.unmount,
+    });
 
     api.emit('init');
 
-    // Decide which startup screen to use depending on the config
-    let startupScreens = {
-        welcome: startupWelcome,
-        customServer: startupCustomServer,
-        kiwiBnc: startupKiwiBnc,
-        znc: startupZncLogin,
-        personal: startupPersonal,
-    };
-    let extraStartupScreens = state.getStartups();
-
-    let startupName = state.getSetting('settings.startupScreen') || 'personal';
-    let startup = extraStartupScreens[startupName] || startupScreens[startupName];
-
-    if (!startup) {
-        throw new Error(`Startup screen "${startupName}" does not exist`);
+    if (state.setting('layout.autoMount') !== false) {
+        lifecycle.mount(state.setting('layout.mountTarget') || '#app');
     }
-
-    const app = createApp(App, { startupComponent: markRaw(startup) });
-    configureApp(app);
-    app.mount('#app');
-
-    api.emit('ready');
 }
 
 function showError(err) {
@@ -498,11 +269,20 @@ function showError(err) {
         log.error('Unknown error starting Kiwi IRC');
     }
 
+    let state = getState();
+    let configuredTarget = (state && typeof state.setting === 'function')
+        ? state.setting('layout.mountTarget')
+        : '';
+    let mountEl = resolveMountElement(configuredTarget) || resolveMountElement('#app');
+    if (!mountEl) {
+        return;
+    }
+
     const app = createApp(StartupError, { error: err });
     if (i18next.isInitialized) {
         app.use(I18NextVue, { i18next });
     } else {
         app.config.globalProperties.$t = (key) => key;
     }
-    app.mount('#app');
+    app.mount(mountEl);
 }

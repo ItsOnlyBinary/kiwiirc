@@ -119,6 +119,7 @@
 import strftime from 'strftime';
 import Logger from '@/libs/Logger';
 import * as bufferTools from '@/libs/bufferTools';
+import { getFixedChannel, isFixedChannelLocked } from '@/composables/useLayout';
 import MessageListMessageCompact from './MessageListMessageCompact';
 import MessageListMessageModern from './MessageListMessageModern';
 import MessageListMessageInline from './MessageListMessageInline';
@@ -548,6 +549,12 @@ export default {
 
             let channelName = event.target.getAttribute('data-channel-name');
             if (channelName && isLink) {
+                if (
+                    isFixedChannelLocked(this.$state) &&
+                    channelName.toLowerCase() !== getFixedChannel(this.$state).toLowerCase()
+                ) {
+                    return;
+                }
                 let network = this.buffer.getNetwork();
                 this.$state.addBuffer(this.buffer.networkid, channelName);
                 network.ircClient.join(channelName);

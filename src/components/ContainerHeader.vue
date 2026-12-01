@@ -1,102 +1,218 @@
 <template>
-    <div
+    <header
         class="kiwi-header kiwi-theme-bg"
+        :class="{
+            'kiwi-header--minimal': isMinimal,
+        }"
         @click="onHeaderClick"
     >
+        <button
+            v-if="showStateBrowserToggle"
+            type="button"
+            class="kiwi-container-toggledraw-statebrowser"
+            :aria-label="t('container_statebrowser')"
+            @click.stop="toggleStateBrowser"
+        >
+            <KiwiIcon name="bars" />
+            <span
+                v-if="unreadMessages.count > 0"
+                :class="{
+                    'kiwi-container-toggledraw-statebrowser-messagecount--highlight': unreadMessages.highlight,
+                }"
+                class="kiwi-container-toggledraw-statebrowser-messagecount"
+            >
+                {{ unreadMessages.count > 999 ? '999+' : unreadMessages.count }}
+            </span>
+        </button>
 
         <template v-if="isChannel()">
             <div class="kiwi-header-name-container">
-                <div class="kiwi-header-name">
-                    <div class="kiwi-header-name-full">{{ buffer.name }}</div>{{ buffer.name }}
+                <div class="kiwi-header-name">{{ buffer.name }}</div>
+                <div class="kiwi-header-name-full" aria-hidden="true">{{ buffer.name }}</div>
+            </div>
+
+            <div class="kiwi-header-center">
+                <div v-if="shouldShowTopic" class="kiwi-header-topic-wrap">
+                    <div class="kiwi-header-topic" v-html="formattedTopic" />
+                    <div class="kiwi-header-topic-full" v-html="formattedTopic" />
                 </div>
             </div>
-            <div class="kiwi-header-center">
-                <div v-if="shouldShowTopic" class="kiwi-header-topic" v-html="formattedTopic" />
-            </div>
+
             <div
                 v-if="isJoined && isConnected"
                 :key="buffer.id"
                 class="kiwi-header-options"
             >
-                <div
-                    :class="{
-                        'kiwi-header-option--active': sidebarSection === 'settings',
-                    }"
-                    class="kiwi-header-option kiwi-header-option-settings"
-                >
-                    <a
-                        :title="$t('channel_settings')"
-                        @click="sidebarState.toggleBufferSettings()"
+                <template v-if="!isMinimal && !layout.isNarrow.value">
+                    <div
+                        v-if="layout.showSidebar.value"
+                        :class="{
+                            'kiwi-header-option--active': sidebarSection === 'settings',
+                        }"
+                        class="kiwi-header-option kiwi-header-option-settings"
                     >
-                        <KiwiIcon name="gear" />
-                    </a>
-                </div>
+                        <button
+                            type="button"
+                            class="kiwi-header-option-btn"
+                            :title="t('channel_settings')"
+                            :aria-label="t('channel_settings')"
+                            :aria-pressed="String(sidebarSection === 'settings')"
+                            @click="sidebarState.toggleBufferSettings()"
+                        >
+                            <KiwiIcon name="gear" />
+                        </button>
+                    </div>
+                    <div
+                        v-if="layout.showSidebar.value"
+                        :class="{
+                            'kiwi-header-option--active': sidebarSection === 'about',
+                        }"
+                        class="kiwi-header-option kiwi-header-option-about"
+                    >
+                        <button
+                            type="button"
+                            class="kiwi-header-option-btn"
+                            :title="t('more_information')"
+                            :aria-label="t('more_information')"
+                            :aria-pressed="String(sidebarSection === 'about')"
+                            @click="sidebarState.toggleAbout()"
+                        >
+                            <KiwiIcon name="circle-info" />
+                        </button>
+                    </div>
+                    <component
+                        :is="plugin.component"
+                        v-for="plugin in pluginUiChannelElements"
+                        :key="plugin.id"
+                        v-bind="plugin.props"
+                        :plugin-props="{
+                            buffer,
+                            containerheader: self,
+                        }"
+                        :network="network"
+                        :buffer="buffer"
+                        :sidebar-state="sidebarState"
+                        class="kiwi-header-option"
+                    />
+                </template>
+
                 <div
+                    v-if="layout.showSidebar.value"
                     :class="{
                         'kiwi-header-option--active': sidebarSection === 'nicklist'
                             || sidebarSection === 'user',
                     }"
                     class="kiwi-header-option kiwi-header-option-nicklist"
                 >
-                    <a
-                        :title="$t('person', { count: Object.keys(buffer.users).length })"
+                    <button
+                        type="button"
+                        class="kiwi-header-option-btn"
+                        :title="t('person', { count: userCount })"
+                        :aria-label="t('person', { count: userCount })"
+                        :aria-pressed="String(sidebarSection === 'nicklist' || sidebarSection === 'user')"
                         @click="sidebarState.toggleNicklist()"
                     >
                         <KiwiIcon name="users" />
-                        <span>{{ Object.keys(buffer.users).length }}</span>
-                    </a>
+                        <span class="kiwi-header-option-count">{{ userCount }}</span>
+                    </button>
                 </div>
+
                 <div
-                    :class="{
-                        'kiwi-header-option--active': sidebarSection === 'about',
-                    }"
-                    class="kiwi-header-option kiwi-header-option-about"
+                    v-if="hasChannelOverflow"
+                    class="kiwi-header-overflow"
                 >
-                    <a :title="$t('more_information')" @click="sidebarState.toggleAbout()">
-                        <KiwiIcon name="circle-info" />
-                    </a>
+                    <button
+                        type="button"
+                        class="kiwi-header-option-btn kiwi-header-overflow-btn"
+                        aria-haspopup="menu"
+                        :aria-expanded="String(overflowOpen)"
+                        :aria-label="t('more_information')"
+                        @click.stop="toggleOverflow"
+                    >
+                        <KiwiIcon name="ellipsis-vertical" />
+                    </button>
+                    <div
+                        v-show="overflowOpen"
+                        class="kiwi-header-overflow-menu"
+                        role="menu"
+                        @click.stop
+                    >
+                        <button
+                            v-if="layout.showSidebar.value"
+                            type="button"
+                            role="menuitem"
+                            class="kiwi-header-overflow-item kiwi-header-option-settings"
+                            :class="{
+                                'kiwi-header-overflow-item--active': sidebarSection === 'settings',
+                            }"
+                            @click="onOverflowSettings"
+                        >
+                            <KiwiIcon name="gear" />
+                            <span>{{ t('channel_settings') }}</span>
+                        </button>
+                        <button
+                            v-if="layout.showSidebar.value"
+                            type="button"
+                            role="menuitem"
+                            class="kiwi-header-overflow-item kiwi-header-option-about"
+                            :class="{
+                                'kiwi-header-overflow-item--active': sidebarSection === 'about',
+                            }"
+                            @click="onOverflowAbout"
+                        >
+                            <KiwiIcon name="circle-info" />
+                            <span>{{ t('more_information') }}</span>
+                        </button>
+                        <component
+                            :is="plugin.component"
+                            v-for="plugin in pluginUiChannelElements"
+                            :key="plugin.id"
+                            v-bind="plugin.props"
+                            :plugin-props="{
+                                buffer,
+                                containerheader: self,
+                            }"
+                            :network="network"
+                            :buffer="buffer"
+                            :sidebar-state="sidebarState"
+                            class="kiwi-header-option kiwi-header-overflow-plugin"
+                        />
+                    </div>
                 </div>
-                <component
-                    :is="plugin.component"
-                    v-for="plugin in pluginUiChannelElements"
-                    :key="plugin.id"
-                    v-bind="plugin.props"
-                    :plugin-props="{
-                        buffer,
-                        containerheader: self,
-                    }"
-                    :network="network"
-                    :buffer="buffer"
-                    :sidebar-state="sidebarState"
-                    class="kiwi-header-option"
-                />
             </div>
+
             <div v-if="!isJoined && isConnected" class="kiwi-header-notjoined">
-                <a class="u-link kiwi-header-join-channel-button" @click="joinCurrentBuffer">
-                    {{ $t('container_join') }}
-                </a>
+                <button
+                    type="button"
+                    class="u-button u-button-primary kiwi-header-join-channel-button"
+                    @click="joinCurrentBuffer"
+                >
+                    {{ t('container_join') }}
+                </button>
             </div>
         </template>
 
         <template v-else-if="isServer()">
             <div class="kiwi-header-name-container">
-                <div class="kiwi-header-name">
-                    <div class="kiwi-header-name-full">{{ buffer.getNetwork().name }}</div>
-                    {{ buffer.getNetwork().name }}
-                </div>
+                <div class="kiwi-header-name">{{ network.name }}</div>
+                <div class="kiwi-header-name-full" aria-hidden="true">{{ network.name }}</div>
             </div>
             <div class="kiwi-header-center" />
             <div class="kiwi-header-server-connection">
-                <a
-                    v-if="buffer.getNetwork().state === 'disconnected'"
+                <button
+                    v-if="network.state === 'disconnected'"
+                    type="button"
                     class="u-button u-button-primary"
                     @click="onConnectButtonClick"
                 >
-                    {{ $t('connect') }}
-                </a>
-                <span v-else-if="buffer.getNetwork().state === 'connecting'">
+                    {{ t('connect') }}
+                </button>
+                <span
+                    v-else-if="network.state === 'connecting'"
+                    class="kiwi-header-server-connecting"
+                >
                     <KiwiIcon name="spinner" :spin="true" />
-                    {{ $t('connecting') }}
+                    {{ t('connecting') }}
                 </span>
             </div>
         </template>
@@ -104,419 +220,700 @@
         <template v-else-if="isQuery()">
             <div class="kiwi-header-name-container">
                 <div class="kiwi-header-name">
-                    <div class="kiwi-header-name-full">
-                        <away-status-indicator
-                            :network="buffer.getNetwork()"
-                            :user="network.userByName(buffer.name)"
-                            class="kiwi-header-awaystatus"
-                        />{{ buffer.name }}
-                    </div>
-                    <away-status-indicator
-                        :network="buffer.getNetwork()"
-                        :user="network.userByName(buffer.name)"
+                    <AwayStatusIndicator
+                        :network="network"
+                        :user="queryUser"
                         class="kiwi-header-awaystatus"
-                    />{{ buffer.name }}
+                    />
+                    <span class="kiwi-header-name-text">{{ buffer.name }}</span>
+                </div>
+                <div class="kiwi-header-name-full" aria-hidden="true">
+                    <AwayStatusIndicator
+                        :network="network"
+                        :user="queryUser"
+                        class="kiwi-header-awaystatus"
+                    />
+                    <span>{{ buffer.name }}</span>
                 </div>
             </div>
             <div class="kiwi-header-center" />
             <div :key="buffer.id" class="kiwi-header-options">
+                <template v-if="!isMinimal && !layout.isNarrow.value">
+                    <component
+                        :is="plugin.component"
+                        v-for="plugin in pluginUiQueryElements"
+                        :key="plugin.id"
+                        v-bind="plugin.props"
+                        :plugin-props="{
+                            buffer,
+                            containerheader: self,
+                        }"
+                        :network="network"
+                        :buffer="buffer"
+                        :sidebar-state="sidebarState"
+                        class="kiwi-header-option"
+                    />
+                </template>
+
                 <div
-                    v-if="userOnline"
+                    v-if="userOnline && layout.showSidebar.value"
                     :class="{
                         'kiwi-header-option--active': sidebarSection === 'user',
                     }"
                     class="kiwi-header-option kiwi-header-option-user"
                 >
-                    <a @click="toggleUser()">
+                    <button
+                        type="button"
+                        class="kiwi-header-option-btn"
+                        :title="buffer.name"
+                        :aria-label="buffer.name"
+                        :aria-pressed="String(sidebarSection === 'user')"
+                        @click="toggleUser()"
+                    >
                         <KiwiIcon name="user" />
-                    </a>
+                    </button>
                 </div>
-                <component
-                    :is="plugin.component"
-                    v-for="plugin in pluginUiQueryElements"
-                    :key="plugin.id"
-                    v-bind="plugin.props"
-                    :plugin-props="{
-                        buffer,
-                        containerheader: self,
-                    }"
-                    :network="network"
-                    :buffer="buffer"
-                    :sidebar-state="sidebarState"
-                    class="kiwi-header-option"
-                />
+
+                <div
+                    v-if="hasQueryOverflow"
+                    class="kiwi-header-overflow"
+                >
+                    <button
+                        type="button"
+                        class="kiwi-header-option-btn kiwi-header-overflow-btn"
+                        aria-haspopup="menu"
+                        :aria-expanded="String(overflowOpen)"
+                        :aria-label="t('more_information')"
+                        @click.stop="toggleOverflow"
+                    >
+                        <KiwiIcon name="ellipsis-vertical" />
+                    </button>
+                    <div
+                        v-show="overflowOpen"
+                        class="kiwi-header-overflow-menu"
+                        role="menu"
+                        @click.stop
+                    >
+                        <component
+                            :is="plugin.component"
+                            v-for="plugin in pluginUiQueryElements"
+                            :key="plugin.id"
+                            v-bind="plugin.props"
+                            :plugin-props="{
+                                buffer,
+                                containerheader: self,
+                            }"
+                            :network="network"
+                            :buffer="buffer"
+                            :sidebar-state="sidebarState"
+                            class="kiwi-header-option kiwi-header-overflow-plugin"
+                        />
+                    </div>
+                </div>
             </div>
         </template>
 
         <template v-else-if="isSpecial()">
             <div class="kiwi-header-name-container">
-                <div class="kiwi-header-name">
-                    <div class="kiwi-header-name-full">{{ buffer.name }}</div>
-                    {{ buffer.name }}
-                </div>
+                <div class="kiwi-header-name">{{ buffer.name }}</div>
+                <div class="kiwi-header-name-full" aria-hidden="true">{{ buffer.name }}</div>
             </div>
             <div class="kiwi-header-center" />
-            <div class="kiwi-header-options">
-                <!-- placeholder -->
-            </div>
+            <div class="kiwi-header-options" />
         </template>
-    </div>
+    </header>
 </template>
 
 <script>
 'kiwi public';
+</script>
 
+<script setup>
+import { computed, getCurrentInstance, ref, watch } from 'vue';
+import { useI18n, useListener, useState } from '@/composables';
+import { useLayout } from '@/composables/useLayout';
 import GlobalApi from '@/libs/GlobalApi';
 import toHtml from '@/libs/renderers/Html';
 import parseMessage from '@/libs/MessageParser';
-import BufferSettings from './BufferSettings';
-import ChannelInfo from './ChannelInfo';
-import ChannelBanlist from './ChannelBanlist';
 import AwayStatusIndicator from './AwayStatusIndicator';
 
-export default {
-    components: {
-        BufferSettings,
-        ChannelInfo,
-        ChannelBanlist,
-        AwayStatusIndicator,
+const props = defineProps({
+    buffer: {
+        type: Object,
+        required: true,
     },
-    props: ['buffer', 'sidebarState'],
-    data() {
-        return {
-            pluginUiChannelElements: GlobalApi.singleton().channelHeaderPlugins,
-            pluginUiQueryElements: GlobalApi.singleton().queryHeaderPlugins,
-        };
+    sidebarState: {
+        type: Object,
+        required: true,
     },
-    computed: {
-        self() {
-            return this;
-        },
-        isJoined() {
-            let buffer = this.buffer;
-            return buffer.getNetwork().state === 'connected' && buffer.joined;
-        },
-        isConnected() {
-            return this.buffer.getNetwork().state === 'connected';
-        },
-        shouldShowTopic() {
-            return !this.$state.ui.is_narrow && this.buffer.topic.trim()
-                && this.buffer.setting('show_topic_in_header');
-        },
-        formattedTopic() {
-            let blocks = parseMessage(this.buffer.topic, { extras: false });
-            let content = toHtml(blocks);
-            return content;
-        },
-        network() {
-            return this.buffer.getNetwork();
-        },
-        sidebarSection() {
-            return this.sidebarState.section();
-        },
-        userOnline() {
-            let user = this.$state.getUser(this.buffer.getNetwork().id, this.buffer.name);
-            return !!user;
-        },
+    unreadMessages: {
+        type: Object,
+        default: () => ({ count: 0, highlight: false }),
     },
-    methods: {
-        isChannel() {
-            return this.buffer.isChannel();
-        },
-        isServer() {
-            return this.buffer.isServer();
-        },
-        isQuery() {
-            return this.buffer.isQuery();
-        },
-        isSpecial() {
-            return this.buffer.isSpecial();
-        },
-        showNetworkSettings(network) {
-            network.showServerBuffer('settings');
-        },
-        onConnectButtonClick() {
-            let network = this.buffer.getNetwork();
-            if (!network.connection.server) {
-                network.showServerBuffer('settings');
-            } else {
-                network.ircClient.connect();
-            }
-        },
-        toggleUser() {
-            let user = this.$state.getUser(this.buffer.getNetwork().id, this.buffer.name);
-            this.sidebarState.toggleUser(user);
-        },
-        joinCurrentBuffer() {
-            let network = this.buffer.getNetwork();
-            this.buffer.enabled = true;
-            network.ircClient.join(this.buffer.name);
-        },
-        onHeaderClick(event) {
-            let channelName = event.target.getAttribute('data-channel-name');
-            if (channelName) {
-                let network = this.buffer.getNetwork();
-                this.$state.addBuffer(this.buffer.networkid, channelName);
-                network.ircClient.join(channelName);
-            }
-        },
-    },
-};
+});
+
+const state = useState();
+const { listen } = useListener();
+const { t } = useI18n();
+const layout = useLayout(state);
+
+const instance = getCurrentInstance();
+const self = computed(() => instance?.proxy);
+
+const pluginUiChannelElements = GlobalApi.singleton().channelHeaderPlugins;
+const pluginUiQueryElements = GlobalApi.singleton().queryHeaderPlugins;
+
+const overflowOpen = ref(false);
+
+const network = computed(() => props.buffer.getNetwork());
+const isMinimal = computed(() => layout.headerMode.value === 'minimal');
+const showStateBrowserToggle = computed(() => layout.showStateBrowser.value && layout.isNarrow.value);
+const isConnected = computed(() => network.value.state === 'connected');
+const isJoined = computed(() => isConnected.value && props.buffer.joined);
+const sidebarSection = computed(() => props.sidebarState.section());
+const userCount = computed(() => Object.keys(props.buffer.users || {}).length);
+
+const queryUser = computed(() => (
+    network.value && typeof network.value.userByName === 'function'
+        ? network.value.userByName(props.buffer.name)
+        : null
+));
+
+const userOnline = computed(() => Boolean(state.getUser(network.value.id, props.buffer.name)));
+
+const shouldShowTopic = computed(() => (
+    !isMinimal.value &&
+    !layout.isNarrow.value &&
+    Boolean(props.buffer.topic && props.buffer.topic.trim()) &&
+    Boolean(props.buffer.setting('show_topic_in_header'))
+));
+
+const formattedTopic = computed(() => {
+    const blocks = parseMessage(props.buffer.topic, { extras: false });
+    return toHtml(blocks);
+});
+
+const hasChannelOverflow = computed(() => (
+    !isMinimal.value &&
+    layout.isNarrow.value &&
+    (layout.showSidebar.value || pluginUiChannelElements.length > 0)
+));
+
+const hasQueryOverflow = computed(() => (
+    !isMinimal.value &&
+    layout.isNarrow.value &&
+    pluginUiQueryElements.length > 0
+));
+
+function isChannel() {
+    return props.buffer.isChannel();
+}
+
+function isServer() {
+    return props.buffer.isServer();
+}
+
+function isQuery() {
+    return props.buffer.isQuery();
+}
+
+function isSpecial() {
+    return props.buffer.isSpecial();
+}
+
+function toggleStateBrowser() {
+    state.$emit('statebrowser.toggle');
+}
+
+function toggleOverflow() {
+    overflowOpen.value = !overflowOpen.value;
+}
+
+function onOverflowSettings() {
+    overflowOpen.value = false;
+    props.sidebarState.toggleBufferSettings();
+}
+
+function onOverflowAbout() {
+    overflowOpen.value = false;
+    props.sidebarState.toggleAbout();
+}
+
+function onConnectButtonClick() {
+    const activeNet = props.buffer.getNetwork();
+    if (!activeNet.connection.server) {
+        activeNet.showServerBuffer('settings');
+    } else {
+        activeNet.ircClient.connect();
+    }
+}
+
+function toggleUser() {
+    const user = state.getUser(props.buffer.getNetwork().id, props.buffer.name);
+    props.sidebarState.toggleUser(user);
+}
+
+function joinCurrentBuffer() {
+    const activeNet = props.buffer.getNetwork();
+    props.buffer.enabled = true;
+    activeNet.ircClient.join(props.buffer.name);
+}
+
+function onHeaderClick(event) {
+    const channelName = event.target && event.target.getAttribute
+        ? event.target.getAttribute('data-channel-name')
+        : null;
+
+    if (!channelName) {
+        return;
+    }
+
+    if (
+        layout.isFixedChannel.value &&
+        channelName.toLowerCase() !== layout.fixedChannel.value.toLowerCase()
+    ) {
+        return;
+    }
+
+    const activeNet = props.buffer.getNetwork();
+    state.addBuffer(props.buffer.networkid, channelName);
+    activeNet.ircClient.join(channelName);
+}
+
+listen(state, 'document.clicked', () => {
+    overflowOpen.value = false;
+});
+
+listen(state, 'document.keydown', (event) => {
+    if (event.key === 'Escape') {
+        overflowOpen.value = false;
+    }
+});
+
+watch(
+    () => props.buffer,
+    () => {
+        overflowOpen.value = false;
+    }
+);
+
+watch(
+    () => layout.isNarrow.value,
+    (narrow) => {
+        if (!narrow) {
+            overflowOpen.value = false;
+        }
+    }
+);
+
+defineExpose({
+    self,
+});
 </script>
 
 <style lang="scss">
+@use '@/styles/tokens/breakpoints';
+@use '@/styles/tokens/mixins';
+
 .kiwi-header {
-    padding: 0;
-    transition: height 0.3s, max-height 0.3s, background-color 0.3s, border-color 0.3s;
-    line-height: 10px;
-    height: 44px;
+    position: relative;
+    z-index: var(--kiwi-z-header);
     box-sizing: border-box;
-    text-align: center;
-    border-bottom: 1px solid;
     display: flex;
+    flex-shrink: 0;
+    gap: var(--kiwi-space-2);
+    align-items: center;
+    min-height: 48px;
+    padding: 0 var(--kiwi-space-3);
+    color: var(--kiwi-text-primary);
+    background-color: var(--kiwi-bg-header);
+    border-bottom: 1px solid var(--kiwi-border-subtle);
+    transition:
+        background-color var(--kiwi-duration-normal) var(--kiwi-ease-out),
+        border-color var(--kiwi-duration-normal) var(--kiwi-ease-out);
+
+    @include mixins.reduced-motion;
+
+    @include breakpoints.wrap-below('sm') {
+        gap: var(--kiwi-space-1);
+        padding: 0 var(--kiwi-space-2);
+    }
 }
 
-.kiwi-header-name .kiwi-header-awaystatus {
-    display: inline-block;
-    margin-bottom: 2px;
+.kiwi-header--minimal {
+    min-height: 40px;
+    padding: 0 var(--kiwi-space-2);
 }
 
-.kiwi-header--showall {
-    height: auto;
-    max-height: 100%;
-    overflow-y: auto;
+.kiwi-container-toggledraw-statebrowser {
+    position: relative;
+    box-sizing: border-box;
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: var(--kiwi-space-1);
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 var(--kiwi-space-2);
+    font-size: 1.05em;
+    color: var(--kiwi-text-primary);
+    cursor: pointer;
+    background-color: transparent;
+    border: none;
+    border-radius: var(--kiwi-radius-sm);
+    transition: background-color var(--kiwi-duration-fast) var(--kiwi-ease-out);
+
+    &:hover {
+        background-color: var(--kiwi-bg-surface-alt);
+    }
+
+    @include mixins.focus-ring;
+    @include mixins.reduced-motion;
 }
 
-/* why this hover? */
-.kiwi-header:hover {
-    max-height: none;
+.kiwi-container-toggledraw-statebrowser-messagecount {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 var(--kiwi-space-1);
+    font-size: 0.72em;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--kiwi-text-on-accent);
+    white-space: nowrap;
+    background-color: var(--kiwi-accent);
+    border-radius: var(--kiwi-radius-pill);
+}
+
+@keyframes kiwi-wiggle {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    25% {
+        transform: translateX(-2px);
+    }
+
+    75% {
+        transform: translateX(2px);
+    }
+}
+
+.kiwi-container-toggledraw-statebrowser-messagecount--highlight {
+    background-color: var(--kiwi-danger);
+    animation: kiwi-wiggle 0.25s ease-in-out 4;
+
+    &:hover {
+        animation: none;
+    }
+
+    @include mixins.reduced-motion;
 }
 
 .kiwi-header-name-container {
-    font-weight: bold;
-    cursor: default;
-    margin-left: 0.5em;
-    max-width: 40%;
-    min-width: 80px;
-    opacity: 1;
-    font-size: 20px;
-    line-height: 42px;
-    flex-shrink: 1;
+    position: relative;
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 45%;
     text-align: left;
-    overflow-x: hidden;
-    white-space: nowrap;
+
+    &:hover .kiwi-header-name-full,
+    &:focus-within .kiwi-header-name-full {
+        display: flex;
+    }
+
+    @include breakpoints.wrap-below('sm') {
+        flex: 1 1 auto;
+        max-width: none;
+    }
 }
 
 .kiwi-header-name {
-    text-overflow: ellipsis;
-    overflow: hidden;
+    display: flex;
+    gap: var(--kiwi-space-1);
+    align-items: center;
+    font-size: 1.15em;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--kiwi-text-primary);
+    cursor: default;
+
+    @include mixins.text-truncate;
+
+    .kiwi-header--minimal & {
+        font-size: 1em;
+    }
+}
+
+.kiwi-header-name-text {
+    @include mixins.text-truncate;
+}
+
+.kiwi-header-awaystatus {
+    display: inline-block;
+    flex-shrink: 0;
 }
 
 .kiwi-header-name-full {
-    display: none;
     position: absolute;
-    padding-right: 10px;
-    z-index: 1;
-}
-
-.kiwi-header-name:hover .kiwi-header-name-full {
-    display: block;
+    top: 100%;
+    left: 0;
+    z-index: var(--kiwi-z-popover);
+    display: none;
+    gap: var(--kiwi-space-1);
+    align-items: center;
+    width: max-content;
+    max-width: min(360px, 80vw);
+    padding: var(--kiwi-space-1) var(--kiwi-space-2);
+    margin-top: var(--kiwi-space-1);
+    font-size: 0.95em;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--kiwi-text-primary);
+    overflow-wrap: anywhere;
+    pointer-events: none;
+    background-color: var(--kiwi-bg-elevated);
+    border: 1px solid var(--kiwi-border-default);
+    border-radius: var(--kiwi-radius-md);
+    box-shadow: var(--kiwi-shadow-md);
 }
 
 .kiwi-header-center {
-    flex: 1 2 0;
-    margin: auto 0 auto 0.5em;
-    max-height: 42px;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: left;
+
+    @include breakpoints.wrap-below('sm') {
+        flex: 0 1 0;
+    }
+}
+
+.kiwi-header-topic-wrap {
+    position: relative;
+    min-width: 0;
+
+    &:hover .kiwi-header-topic-full,
+    &:focus-within .kiwi-header-topic-full {
+        display: block;
+    }
 }
 
 .kiwi-header-topic {
-    cursor: default;
-    align-self: center;
-    text-align: left;
-    margin: 5px 10px;
-    font-size: 14px;
-    line-height: 16px;
-    max-height: 100%;
-    text-overflow: ellipsis;
+    display: -webkit-box;
     overflow: hidden;
-    display: -webkit-inline-box;
-    -webkit-box-orient: vertical;
+    text-overflow: ellipsis;
     -webkit-line-clamp: 2;
+    font-size: 0.9em;
+    line-height: 1.35;
+    color: var(--kiwi-text-secondary);
+    cursor: default;
+    -webkit-box-orient: vertical;
 }
 
-.kiwi-header-topic:hover {
-    max-height: unset;
-    -webkit-line-clamp: unset;
-    margin: 5px 0 0 0;
-    padding: 0 10px 5px 10px;
-    border-radius: 0 0 12px 12px;
+.kiwi-header-topic-full {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: var(--kiwi-z-popover);
+    display: none;
+    max-height: 12rem;
+    padding: var(--kiwi-space-2) var(--kiwi-space-3);
+    margin-top: var(--kiwi-space-1);
+    overflow-y: auto;
+    font-size: 0.9em;
+    line-height: 1.45;
+    color: var(--kiwi-text-primary);
+    overflow-wrap: anywhere;
+    background-color: var(--kiwi-bg-elevated);
+    border: 1px solid var(--kiwi-border-default);
+    border-radius: var(--kiwi-radius-md);
+    box-shadow: var(--kiwi-shadow-md);
+
+    @include mixins.custom-scrollbar;
 }
 
 .kiwi-header-options {
     display: flex;
-    flex-wrap: wrap;
-    flex-direction: row-reverse;
-    overflow: hidden;
-    padding-left: 0.5em;
+    flex-shrink: 0;
+    gap: var(--kiwi-space-1);
+    align-items: center;
 }
 
 .kiwi-header-option {
+    display: inline-flex;
+    align-items: center;
+}
+
+.kiwi-header-option-btn {
+    box-sizing: border-box;
+    display: inline-flex;
+    gap: var(--kiwi-space-1);
+    align-items: center;
+    justify-content: center;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 var(--kiwi-space-2);
+    font-size: 0.9em;
+    font-weight: 600;
+    color: var(--kiwi-text-secondary);
+    cursor: pointer;
+    background-color: transparent;
     border: none;
-    float: left;
-    background: none;
-    font-size: 0.8em;
-    opacity: 0.9;
-    font-weight: 900;
+    border-radius: var(--kiwi-radius-sm);
+    transition:
+        color var(--kiwi-duration-fast) var(--kiwi-ease-out),
+        background-color var(--kiwi-duration-fast) var(--kiwi-ease-out);
+
+    &:hover {
+        color: var(--kiwi-text-primary);
+        background-color: var(--kiwi-bg-surface-alt);
+    }
+
+    @include mixins.focus-ring;
+    @include mixins.reduced-motion;
+
+    .kiwi-icon {
+        font-size: 1.1em;
+    }
 }
 
 .kiwi-header-option a {
-    float: left;
-    padding: 0 10px;
-    line-height: 43px;
-    display: flex;
+    box-sizing: border-box;
+    display: inline-flex;
+    gap: var(--kiwi-space-1);
     align-items: center;
     justify-content: center;
-    box-sizing: border-box;
-    min-width: 38px;
+    min-width: 34px;
+    height: 34px;
+    padding: 0 var(--kiwi-space-2);
+    font-size: 0.9em;
     font-weight: 600;
-    opacity: 0.8;
+    color: var(--kiwi-text-secondary);
+    text-decoration: none;
     cursor: pointer;
-    transition: color 0.3s, background-color 0.3s, opacity 0.3s;
+    border-radius: var(--kiwi-radius-sm);
+    transition:
+        color var(--kiwi-duration-fast) var(--kiwi-ease-out),
+        background-color var(--kiwi-duration-fast) var(--kiwi-ease-out);
+
+    &:hover {
+        color: var(--kiwi-text-primary);
+        background-color: var(--kiwi-bg-surface-alt);
+    }
+
+    @include mixins.focus-ring;
+    @include mixins.reduced-motion;
 }
 
-.kiwi-header-option a:hover {
-    opacity: 1;
-}
-
-.kiwi-header-option .kiwi-icon {
-    font-size: 1.4em;
-    float: left;
-    line-height: 43px;
-}
-
-.kiwi-header-options .kiwi-icon + span {
-    margin-left: 10px;
-}
-
-.kiwi-header-option--active {
-    opacity: 1;
-}
-
+.kiwi-header-option--active .kiwi-header-option-btn,
 .kiwi-header-option--active a {
-    opacity: 1;
+    color: var(--kiwi-text-on-accent);
+    background-color: var(--kiwi-accent);
+
+    &:hover {
+        color: var(--kiwi-text-on-accent);
+        background-color: var(--kiwi-accent-hover);
+    }
 }
 
-/* The not joined button */
+.kiwi-header-option-count {
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+}
+
+.kiwi-header-overflow {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.kiwi-header-overflow-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: var(--kiwi-z-popover);
+    display: flex;
+    flex-direction: column;
+    gap: var(--kiwi-space-1);
+    min-width: 180px;
+    max-width: min(260px, 90vw);
+    padding: var(--kiwi-space-1);
+    margin-top: var(--kiwi-space-1);
+    background-color: var(--kiwi-bg-elevated);
+    border: 1px solid var(--kiwi-border-default);
+    border-radius: var(--kiwi-radius-md);
+    box-shadow: var(--kiwi-shadow-md);
+}
+
+.kiwi-header-overflow-item {
+    box-sizing: border-box;
+    display: flex;
+    gap: var(--kiwi-space-2);
+    align-items: center;
+    width: 100%;
+    min-height: 36px;
+    padding: var(--kiwi-space-1) var(--kiwi-space-2);
+    font-size: 0.9em;
+    font-weight: 500;
+    color: var(--kiwi-text-primary);
+    text-align: left;
+    cursor: pointer;
+    background-color: transparent;
+    border: none;
+    border-radius: var(--kiwi-radius-sm);
+    transition: background-color var(--kiwi-duration-fast) var(--kiwi-ease-out);
+
+    &:hover {
+        background-color: var(--kiwi-bg-surface-alt);
+    }
+
+    @include mixins.focus-ring;
+    @include mixins.reduced-motion;
+}
+
+.kiwi-header-overflow-item--active {
+    color: var(--kiwi-text-on-accent);
+    background-color: var(--kiwi-accent);
+
+    &:hover {
+        color: var(--kiwi-text-on-accent);
+        background-color: var(--kiwi-accent-hover);
+    }
+}
+
+.kiwi-header-overflow-plugin {
+    width: 100%;
+}
+
 .kiwi-header-notjoined {
-    border-radius: 0;
-    display: block;
-    margin: 0 auto;
-    float: right;
-}
-
-.kiwi-header-notjoined .u-link {
-    font-weight: 600;
-
-    /* .kiwi-header height -1px */
-    line-height: 43px;
-    padding: 0 25px;
-    border-radius: 0;
-    transition: color 0.3s, background-color 0.3s, opacity 0.3s;
-}
-
-.kiwi-header-server-settings {
-    display: inline;
-}
-
-.kiwi-header-server-connection {
-    float: right;
-    padding-right: 10px;
-    line-height: 46px;
-}
-
-.kiwi-header-server-connection .u-button {
-    float: right;
-    line-height: 35px;
-    padding: 0 1em;
-    margin: 4px 0;
-    border-radius: 4px;
-}
-
-.kiwi-header-options .u-button {
-    text-transform: uppercase;
-    font-size: 0.7em;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    padding: 0.5em 1.7em;
-    line-height: 2em;
-    border-radius: 0.4em;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
 }
 
 .kiwi-header-join-channel-button {
-    border-radius: 0.3em;
+    font-size: 0.85em;
     text-transform: uppercase;
-    letter-spacing: 0.2em;
-    line-height: inherit;
-    height: auto;
-    display: inline-block;
-    padding: 0.2em 1em;
-    font-size: 0.8em;
+    letter-spacing: 0.06em;
 }
 
-.kiwi-header-close-buffersettings {
-    float: right;
+.kiwi-header-server-connection {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
 }
 
-.kiwi-header-buffersettings {
-    padding: 5px;
-    margin-top: 1em;
-}
-
-@media screen and (max-width: 769px) {
-    .kiwi-container-toggledraw-statebrowser {
-        border-bottom: none;
-    }
-
-    .kiwi-container .kiwi-header {
-        margin-right: 0;
-        overflow: visible;
-        max-height: none;
-        padding-left: 0;
-        margin-left: 0;
-    }
-
-    .kiwi-header-name-container {
-        padding-left: 50px;
-    }
-
-    .kiwi-header-name {
-        padding: 0;
-    }
-
-    .kiwi-header-option span {
-        display: none;
-    }
-
-    .kiwi-header-server-connection .u-button {
-        line-height: 32px;
-        margin: 7px 0 0 0;
-        opacity: 1;
-        font-weight: 600;
-    }
-
-    .kiwi-header-notjoined {
-        height: 45px;
-        margin: 0;
-        white-space: nowrap;
-    }
-
-    .kiwi-header-notjoined .kiwi-header-join-channel-button {
-        padding-left: 10px;
-        padding-right: 10px;
-    }
-
-    .kiwi-containerheader-hidetext {
-        display: none;
-    }
+.kiwi-header-server-connecting {
+    display: inline-flex;
+    gap: var(--kiwi-space-2);
+    align-items: center;
+    font-size: 0.9em;
+    color: var(--kiwi-text-secondary);
 }
 </style>

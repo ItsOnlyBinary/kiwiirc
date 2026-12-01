@@ -3,7 +3,9 @@
 import strftime from 'strftime';
 import Irc from 'irc-framework';
 import { markRaw } from 'vue';
+import * as Misc from '@/helpers/Misc';
 import * as TextFormatting from '@/helpers/TextFormatting';
+import { getFixedChannel, isFixedChannelLocked } from '@/composables/useLayout';
 import typingMiddleware from './TypingMiddleware';
 import chathistoryMiddleware from './ChathistoryMiddleware';
 import {
@@ -156,6 +158,27 @@ function clientMiddleware(state, network) {
     let reactionMsgids = new Map();
     const MAX_TRACKED_REACTIONS = 2000;
 
+    function resolveServerTargetBuffer() {
+        if (isFixedChannelLocked(state)) {
+            const fixedChannel = getFixedChannel(state);
+            if (fixedChannel) {
+                const fixedBuffer = state.getOrAddBufferByName(networkid, fixedChannel);
+                if (fixedBuffer) {
+                    return fixedBuffer;
+                }
+            }
+        }
+        return network.serverBuffer();
+    }
+
+    function isMatchingFixedChannel(name) {
+        if (!name) {
+            return false;
+        }
+        const fixedChannel = getFixedChannel(state);
+        return Boolean(fixedChannel) && name.toLowerCase() === fixedChannel.toLowerCase();
+    }
+
     // Resolve the buffer name an IRCv3 event (REDACT, reactions) applies to
     function resolveEventBufferName(event, client) {
         if (
@@ -248,6 +271,20 @@ function clientMiddleware(state, network) {
 
             if (err) {
                 network.state_error = (typeof err === 'string') ? err : 'err_unknown';
+                if (isFixedChannelLocked(state)) {
+                    const targetBuffer = resolveServerTargetBuffer();
+                    if (targetBuffer) {
+                        const errMessage = network.state_error.indexOf('err_') === 0
+                            ? Misc.networkErrorMessage(network.state_error)
+                            : network.state_error;
+                        state.addMessage(targetBuffer, {
+                            time: Date.now(),
+                            nick: '*',
+                            message: errMessage,
+                            type: 'error',
+                        });
+                    }
+                }
             }
 
             let currentUser = network.currentUser();
@@ -340,13 +377,27 @@ function clientMiddleware(state, network) {
             network.nick = event.nick;
             state.addUser(networkid, { nick: event.nick, username: client.user.username });
 
-            let serverBuffer = network.serverBuffer();
-            state.addMessage(serverBuffer, {
-                time: eventTime,
-                server_time: serverTime,
-                nick: '',
-                message: TextFormatting.t('connected_to', { network: client.network.name }),
-            });
+            const fixedChannel = getFixedChannel(state);
+            let fixedBuffer = null;
+            if (fixedChannel) {
+                fixedBuffer = state.getOrAddBufferByName(networkid, fixedChannel);
+                if (fixedBuffer) {
+                    fixedBuffer.enabled = true;
+                    if (isFixedChannelLocked(state)) {
+                        state.setActiveBuffer(networkid, fixedBuffer.name);
+                    }
+                }
+            }
+
+            let serverBuffer = resolveServerTargetBuffer();
+            if (serverBuffer) {
+                state.addMessage(serverBuffer, {
+                    time: eventTime,
+                    server_time: serverTime,
+                    nick: '',
+                    message: TextFormatting.t('connected_to', { network: client.network.name }),
+                });
+            }
 
             // Get some extra info about ourselves
             client.raw('WHO ' + event.nick);
@@ -363,11 +414,18 @@ function clientMiddleware(state, network) {
             // Join our channels
             // If under bouncer mode, the bouncer will send the channels were joined to instead.
             if (!network.connection.bncnetid) {
+                let joinedFixed = false;
                 network.buffers.forEach((buffer) => {
                     if (buffer.isChannel() && buffer.enabled) {
                         client.join(buffer.name, buffer.key);
+                        if (fixedBuffer && buffer === fixedBuffer) {
+                            joinedFixed = true;
+                        }
                     }
                 });
+                if (fixedBuffer && !joinedFixed) {
+                    client.join(fixedBuffer.name, fixedBuffer.key);
+                }
             }
 
             numConnects++;
@@ -428,26 +486,30 @@ function clientMiddleware(state, network) {
             }
 
             let targetBuffer = null;
-            const contextList = Array.isArray(event.context) ? event.context : [];
-            for (let i = 0; i < contextList.length; i++) {
-                const ctx = contextList[i];
-                if (ctx && (network.isChannelName(ctx) || network.bufferByName(ctx))) {
-                    targetBuffer = network.bufferByName(ctx) ||
-                        state.getOrAddBufferByName(networkid, ctx);
-                    break;
+            if (isFixedChannelLocked(state)) {
+                targetBuffer = resolveServerTargetBuffer();
+            } else {
+                const contextList = Array.isArray(event.context) ? event.context : [];
+                for (let i = 0; i < contextList.length; i++) {
+                    const ctx = contextList[i];
+                    if (ctx && (network.isChannelName(ctx) || network.bufferByName(ctx))) {
+                        targetBuffer = network.bufferByName(ctx) ||
+                            state.getOrAddBufferByName(networkid, ctx);
+                        break;
+                    }
                 }
-            }
 
-            if (!targetBuffer) {
-                const activeBuffer = state.getActiveBuffer();
-                if (
-                    activeBuffer &&
-                    activeBuffer.networkid === network.id &&
-                    !activeBuffer.isSpecial()
-                ) {
-                    targetBuffer = activeBuffer;
-                } else {
-                    targetBuffer = network.serverBuffer();
+                if (!targetBuffer) {
+                    const activeBuffer = state.getActiveBuffer();
+                    if (
+                        activeBuffer &&
+                        activeBuffer.networkid === network.id &&
+                        !activeBuffer.isSpecial()
+                    ) {
+                        targetBuffer = activeBuffer;
+                    } else {
+                        targetBuffer = network.serverBuffer();
+                    }
                 }
             }
 
@@ -641,7 +703,8 @@ function clientMiddleware(state, network) {
 
         // Show unhandled data from the server in the servers tab
         if (command === 'unknown command') {
-            let buffer = network.serverBuffer();
+            const locked = isFixedChannelLocked(state);
+            let buffer = resolveServerTargetBuffer();
             let containsNick = event.params[0] === network.ircClient.user.nick;
             let isChannelMessage = network.isChannelName(event.params[1]);
 
@@ -652,9 +715,11 @@ function clientMiddleware(state, network) {
             } else if (containsNick && isChannelMessage) {
                 // This error is aimed at us and has a target channel
                 // replace the target buffer and remove unneeded params
-                let channelBuffer = network.bufferByName(event.params[1]);
-                if (channelBuffer) {
-                    buffer = channelBuffer;
+                if (!locked || isMatchingFixedChannel(event.params[1])) {
+                    let channelBuffer = network.bufferByName(event.params[1]);
+                    if (channelBuffer) {
+                        buffer = channelBuffer;
+                    }
                 }
                 message = event.params.slice(2).join(', ');
             } else if (containsNick) {
@@ -674,7 +739,10 @@ function clientMiddleware(state, network) {
             if (restrictedMessages.includes(event.command)) {
                 // You must log in with services to message this user/channel
                 // or CallerID +g
-                buffer = state.getOrAddBufferByName(network.id, event.params[1]);
+                const isTargetAllowed = !locked || isMatchingFixedChannel(event.params[1]);
+                buffer = isTargetAllowed
+                    ? state.getOrAddBufferByName(network.id, event.params[1])
+                    : resolveServerTargetBuffer();
 
                 // Only add this message if it does not match the previous message
                 // Typing status messages can cause a spam of this error type
@@ -688,6 +756,8 @@ function clientMiddleware(state, network) {
 
                 if (
                     event.command === '477' &&
+                    isTargetAllowed &&
+                    buffer &&
                     buffer.isChannel() &&
                     buffer.enabled &&
                     !buffer.joined
@@ -751,8 +821,10 @@ function clientMiddleware(state, network) {
                 }
             }
 
+            const fixedLocked = isFixedChannelLocked(state);
+            const fixedChannel = fixedLocked ? getFixedChannel(state) : '';
             let isPrivateMessage = false;
-            let bufferName = event.from_server ? '*' : event.target;
+            let bufferName = event.from_server ? (fixedLocked && fixedChannel ? fixedChannel : '*') : event.target;
 
             // If the message came from a batch then params[0] is the bufferName
             if (event.batch && event.batch.type === 'chathistory' && event.batch.params[0]) {
@@ -788,9 +860,17 @@ function clientMiddleware(state, network) {
                 let activeBuffer = state.getActiveBuffer();
                 let hasActiveBuffer = activeBuffer && activeBuffer.networkid === networkid;
 
-                // If we don't have a buffer for this notice sender, either show it in our active
-                // buffer or the server buffer
-                if (!existingBuffer) {
+                if (fixedLocked && fixedChannel) {
+                    if (
+                        !existingBuffer ||
+                        !existingBuffer.isChannel() ||
+                        !isMatchingFixedChannel(existingBuffer.name)
+                    ) {
+                        bufferName = fixedChannel;
+                    }
+                } else if (!existingBuffer) {
+                    // If we don't have a buffer for this notice sender, either show it in our active
+                    // buffer or the server buffer
                     if (noticeActiveBuffer && hasActiveBuffer && !activeBuffer.isSpecial()) {
                         bufferName = activeBuffer.name;
                     } else {
@@ -811,6 +891,11 @@ function clientMiddleware(state, network) {
                 (client.user.nick && event.nick.toLowerCase() === client.user.nick.toLowerCase())
             );
 
+            // In locked fixed-channel mode, do not create new PM buffers
+            if (fixedLocked && isPrivateMessage && !isSelfOrServer && !isMatchingFixedChannel(bufferName)) {
+                return;
+            }
+
             // Suppress opening new PM buffers from ignored users before block_pms / WHOIS
             if (isPrivateMessage && !buffer && !isSelfOrServer) {
                 let senderUser = state.getUser(networkid, event.nick);
@@ -826,7 +911,7 @@ function clientMiddleware(state, network) {
 
                 if (isSenderIgnored) {
                     if (!state.ignores || state.ignores.shouldNotifySuppressedPm(network, event.nick)) {
-                        let serverBuffer = network.serverBuffer();
+                        let serverBuffer = resolveServerTargetBuffer();
                         if (serverBuffer) {
                             state.addMessage(serverBuffer, {
                                 time: eventTime,
@@ -933,7 +1018,7 @@ function clientMiddleware(state, network) {
         }
 
         if (command === 'wallops') {
-            let buffer = state.getOrAddBufferByName(networkid, '*');
+            let buffer = resolveServerTargetBuffer() || state.getOrAddBufferByName(networkid, '*');
             let messageBody = TextFormatting.formatText('wallops', {
                 text: event.message,
             });
@@ -1380,9 +1465,9 @@ function clientMiddleware(state, network) {
             };
 
             let activeBuffer = state.getActiveBuffer();
-            let buffer = network.serverBuffer();
+            let buffer = resolveServerTargetBuffer();
 
-            if (activeBuffer && activeBuffer.networkid === network.id) {
+            if (!isFixedChannelLocked(state) && activeBuffer && activeBuffer.networkid === network.id) {
                 buffer = activeBuffer;
             }
             if (buffer) {
@@ -1925,18 +2010,22 @@ function clientMiddleware(state, network) {
             let messageBody = TextFormatting.formatText('general_error', {
                 text: event.reason,
             });
-            let buffer = state.getActiveBuffer();
-            if (network !== state.getActiveNetwork()) {
-                buffer = network.serverBuffer();
+            let buffer = isFixedChannelLocked(state)
+                ? resolveServerTargetBuffer()
+                : state.getActiveBuffer();
+            if (!buffer || network !== state.getActiveNetwork()) {
+                buffer = resolveServerTargetBuffer();
             }
 
-            state.addMessage(buffer, {
-                time: eventTime,
-                server_time: serverTime,
-                nick: '',
-                message: messageBody,
-                type: 'error',
-            });
+            if (buffer) {
+                state.addMessage(buffer, {
+                    time: eventTime,
+                    server_time: serverTime,
+                    nick: '',
+                    message: messageBody,
+                    type: 'error',
+                });
+            }
 
             if (!isRegistered) {
                 network.last_error_numeric = 432;
@@ -1948,9 +2037,14 @@ function clientMiddleware(state, network) {
         if (command === 'loggedin' || command === 'loggedout') {
             let translationKey = command === 'loggedin' ? 'logged_in' : 'logged_out';
 
-            let buffers = [network.serverBuffer()];
+            let primaryBuffer = resolveServerTargetBuffer();
+            let buffers = primaryBuffer ? [primaryBuffer] : [];
             let activeBuffer = state.getActiveBuffer();
-            if (activeBuffer?.networkid === network.id && activeBuffer !== buffers[0]) {
+            if (
+                !isFixedChannelLocked(state) &&
+                activeBuffer?.networkid === network.id &&
+                activeBuffer !== primaryBuffer
+            ) {
                 buffers.push(activeBuffer);
             }
 
@@ -1978,9 +2072,14 @@ function clientMiddleware(state, network) {
                 'login_failed'
             );
 
-            let buffers = [network.serverBuffer()];
+            let primaryBuffer = resolveServerTargetBuffer();
+            let buffers = primaryBuffer ? [primaryBuffer] : [];
             let activeBuffer = state.getActiveBuffer();
-            if (activeBuffer?.networkid === network.id && activeBuffer !== buffers[0]) {
+            if (
+                !isFixedChannelLocked(state) &&
+                activeBuffer?.networkid === network.id &&
+                activeBuffer !== primaryBuffer
+            ) {
                 buffers.push(activeBuffer);
             }
 
@@ -2005,18 +2104,28 @@ function clientMiddleware(state, network) {
         }
 
         if (command === 'irc error') {
+            const locked = isFixedChannelLocked(state);
             let buffer;
             if (event.channel || event.nick) {
-                buffer = state.getOrAddBufferByName(network.id, event.channel || event.nick);
+                const targetName = event.channel || event.nick;
+                if (!locked || isMatchingFixedChannel(targetName)) {
+                    buffer = state.getOrAddBufferByName(network.id, targetName);
+                }
             }
             if (!buffer) {
-                buffer = network.serverBuffer();
+                buffer = resolveServerTargetBuffer();
             }
 
             if (!buffer) {
                 // we could not find a buffer, this is likely because the network was removed
                 return;
             }
+
+            const isErrorForTargetBuffer = (
+                !locked ||
+                !event.channel ||
+                isMatchingFixedChannel(event.channel)
+            );
 
             // TODO: Some of these errors contain a .error property which we can match against,
             // ie. password_mismatch.
@@ -2027,7 +2136,7 @@ function clientMiddleware(state, network) {
                 }
             }
 
-            if (event.error === 'bad_channel_key') {
+            if (event.error === 'bad_channel_key' && isErrorForTargetBuffer) {
                 buffer.flags.channel_badkey = true;
             }
 
@@ -2066,7 +2175,7 @@ function clientMiddleware(state, network) {
 
             // Getting an error about a channel while we are not joined means that we couldn't join
             // or do some action on it. Disable it until we manually reattempt to join.
-            if (buffer.isChannel() && !buffer.joined) {
+            if (isErrorForTargetBuffer && buffer.isChannel() && !buffer.joined) {
                 buffer.enabled = false;
             }
         }

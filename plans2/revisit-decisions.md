@@ -79,10 +79,10 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 - **Status:** Open
 
 ### [Plan 05] Duplicate `i18nLoadedAt` Reactive Ref in `src/main.js` and `src/composables/useI18n.js`
-- **Area / Files:** `src/main.js`, `src/composables/useI18n.js`
-- **Decision / Issue:** `src/main.js` maintains its own `i18nLoadedAt` ref for `api.vueI18n` while `src/composables/useI18n.js` maintains a module-level `i18nLoadedAt` ref bound to the same `i18next` and `i18next.store` events. Both stay monotonically in sync, and keeping `src/main.js` untouched kept Plan 05 strictly scoped.
-- **Revisit Action:** When touching `src/main.js` in Plan 11 (`11-responsive-shell-and-embedded-mode.md`) or post-roadmap cleanup, wire `api.vueI18n.i18nLoadedAt` to read from `useI18n()`'s shared ref so only one set of `i18next` listeners is registered.
-- **Status:** Open
+- **Area / Files:** `src/main.js`, `src/embed.js`, `src/composables/useI18n.js`
+- **Decision / Issue:** `src/main.js` previously maintained its own `i18nLoadedAt` ref for `api.vueI18n` alongside `src/composables/useI18n.js`.
+- **Revisit Action:** Wired `api.vueI18n.i18nLoadedAt` in `src/embed.js` / `src/main.js` to read from `useI18n()`'s shared ref so only one set of `i18next` listeners is registered.
+- **Status:** Resolved (Plan 11)
 
 ### [Plan 06] `UserBox.vue` Ignore Checkbox Still Toggles Session-Only `user.ignore`
 - **Area / Files:** `src/components/UserBox.vue`, `src/libs/IgnoreManager.js`
@@ -115,13 +115,25 @@ Track trade-offs, temporary workarounds, minor deviations, and non-blocking issu
 - **Status:** Open
 
 ### [Plan 09] Legacy `float:` / `clear:` Declarations Remaining in Unmigrated SFCs
-- **Area / Files:** `src/components/{AppSettings,AutoComplete,BufferKey,ContainerHeader,MessageListMessageCompact,NetworkSettings,NotConnected,SelfUser,SidebarSectionSettings,StateBrowserNetwork,UserBox}.vue`, `src/components/inputtools/{Emoji,TextStyle}.vue`, `src/thirdparty/kiwiirccom.vue`
-- **Decision / Issue:** `src/styles/` has zero `float:` / `clear:` declarations, while 35 legacy `float:` / `clear:` rules remain across 14 unmigrated SFCs scheduled for full layout rewrites in Plans 11–21 (avoiding fragile mid-migration layout regressions before each component's Flexbox/Grid redesign).
-- **Revisit Action:** Eliminate all remaining `float:` / `clear:` declarations as each component is redesigned across Plans 11–21 and verify zero occurrences across `src/` in Plan 22.
+- **Area / Files:** `src/components/{AppSettings,AutoComplete,BufferKey,MessageListMessageCompact,NetworkSettings,NotConnected,SelfUser,SidebarSectionSettings,StateBrowserNetwork,UserBox}.vue`, `src/components/inputtools/{Emoji,TextStyle}.vue`, `src/thirdparty/kiwiirccom.vue`
+- **Decision / Issue:** `src/styles/` and Plan 11 shell SFCs (`ContainerHeader.vue`, etc.) have zero `float:` / `clear:` declarations; remaining legacy `float:` / `clear:` rules live in unmigrated SFCs scheduled for full layout rewrites in Plans 13–21.
+- **Revisit Action:** Eliminate all remaining `float:` / `clear:` declarations as each component is redesigned across Plans 13–21 and verify zero occurrences across `src/` in Plan 22.
 - **Status:** Open
 
-### [Plan 09] Webpack `app` Entrypoint Size Warning (`1.49 MiB > 1.45 MiB`)
+### [Plan 09] Webpack `app` Entrypoint Size Warning (`1.49–1.52 MiB > 1.45 MiB`)
 - **Area / Files:** `build/configs/base.js`, `dist/static/css/app.*.css`, `dist/static/js/app.*.js`
-- **Decision / Issue:** Bundling Default fallback `--kiwi-*` tokens, the temporary `--brand-*`/`--comp-*` bridge, and the extended 16–98 IRC colour classes increased `app.*.css` from `82.98 KiB` to `97.67 KiB` raw (`17.03 KiB` gz), nudging the combined `app` entrypoint to `1.49 MiB` raw (just over the `1.45 MiB` budget set in Plan 03, while individual assets remain well under `850 KiB`).
+- **Decision / Issue:** Bundling Default fallback `--kiwi-*` tokens, the temporary `--brand-*`/`--comp-*` bridge, extended 16–98 IRC colour classes, and Plan 11's embedded shell/overflow support places the combined `app` entrypoint at `1.52 MiB` raw (just over the `1.45 MiB` budget set in Plan 03, while individual assets remain well under `850 KiB`).
 - **Revisit Action:** Expect entrypoint size to drop back below `1.45 MiB` as legacy SFCs (`MessageListMessage{Compact,Inline,Modern}`, `vue-virtual-scroller`, legacy `--brand-*` bridge) are consolidated/removed in Plans 15–22; re-verify and tighten budgets in Plan 22.
+- **Status:** Open
+
+### [Plan 11] `window` `unload` Listener vs `pagehide` in Full Mode
+- **Area / Files:** `src/components/App.vue`
+- **Decision / Issue:** In full (non-embedded) mode, `App.vue` registers a `window` `unload` listener via `useListener` to send direct-WebSocket `QUIT` on tab close (preserving legacy behavior), which triggers Chromium's `Permissions policy violation: unload is not allowed` console notice. (Skipped completely in `embedded` mode.)
+- **Revisit Action:** Migrate `unload` to `pagehide` in a future pass / Plan 22 so direct-WS `QUIT` works cleanly without triggering Chromium's `unload` deprecation/permissions-policy warning.
+- **Status:** Open
+
+### [Plan 11] Temporary `.kiwi-wrap > .kiwi-statebrowser` Shell Overrides & `Sidebar.vue` Legacy `tabsRef`
+- **Area / Files:** `src/components/App.vue`, `src/components/Sidebar.vue`
+- **Decision / Issue:** `App.vue` includes container-size `.kiwi-wrap > .kiwi-statebrowser` drawer/dock overrides so unmigrated `StateBrowser.vue` (still using `@media (max-width: 769px)`) stays container-responsive until Plan 17. `Sidebar.vue` also retains a guarded `tabsRef` / `sidebar.tab.show` listener (no-op because `SidebarSectionSettings` owns `<TabbedView>`).
+- **Revisit Action:** Simplify the temporary `.kiwi-statebrowser` overrides in `App.vue` when `StateBrowser.vue` is redesigned in Plan 17, and remove or wire `sidebar.tab.show` in Plan 18.
 - **Status:** Open

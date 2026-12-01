@@ -47,6 +47,18 @@ Identify technical debt, architectural problems, performance bottlenecks and opp
 
 Produce a comprehensive modernisation plan before beginning substantial implementation.
 
+### Use swarms to control context usage
+
+The codebase has a large number of files, so investigation and planning must not be done in a single context.
+
+- Use swarms (parallel agents and subagents) when investigating the codebase, writing the plan outline, and writing the individual plans. Do not read the whole codebase into one context.
+- First produce a short plan outline (phases, dependencies and ownership), then assign each plan, subsystem or area of the codebase to its own agent. Each agent reads only the files relevant to its area.
+- Give each agent a clear, self-contained brief: what it owns, which files and docs to read, the expected output file in `plans`, and what done looks like. Agents should write their findings into the plan files, not return large amounts of text.
+- Have agents return only concise summaries. Details stay in the plan files, and shared knowledge goes into `plan-memory.md`.
+- Use a separate reviewing agent to cross-check plans for conflicts, gaps and dependency problems between phases.
+- Apply the same approach during implementation where work is large or spans many files: delegate independent areas, and keep the coordinating context small.
+- Avoid conflicting edits: assign each agent distinct files, and have a single owner for shared files such as `plan-memory.md`, `revisit-decisions.md` and `irc-framework-improvements.md` (or have agents append via the coordinator).
+
 ### Planning requirements
 
 - Create a `plans` directory within the project.

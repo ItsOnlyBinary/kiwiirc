@@ -240,6 +240,7 @@ export default [
     {
         files: [
             'build/**/*.js',
+            'scripts/**/*.js',
             'webpack.config.js',
             'babel.config.js',
             'vitest.config.js',

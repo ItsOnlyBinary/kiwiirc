@@ -1,257 +1,109 @@
-@import '../common/base.css';
+/* KiwiIRC Theme: Elite
+ * Generated from src/styles/themes/elite.scss — edit custom properties below to customize.
+ * Load a customized copy via config.json ('themes') or the Custom Theme URL setting. */
 
-:root {
-    /* Primary Variables */
-    --brand-primary: #ff9600;
-    --brand-primary-hover: #ffbf00;
-    --brand-midtone: #20292e;
-    --brand-darktone: #969696;
-    --brand-default-bg: #263139;
-    --brand-default-fg: #c3cdd4;
+.kiwi-wrap {
+    /* Color Scheme & Surfaces */
+    --kiwi-color-scheme: dark;
+    --kiwi-bg-canvas: #161d22;
+    --kiwi-bg-surface: #1e272e;
+    --kiwi-bg-surface-alt: #26323b;
+    --kiwi-bg-elevated: #2f3d48;
+    --kiwi-bg-subtle: #2a3742;
+    --kiwi-bg-browser: #12181d;
+    --kiwi-bg-sidebar: #1b232a;
+    --kiwi-bg-header: #1b232a;
+    --kiwi-bg-input: #141b20;
+    --kiwi-bg-bubble-in: #232e36;
+    --kiwi-bg-bubble-out: #362a18;
+    --kiwi-bg-overlay: rgba(10, 14, 18, 0.72);
 
-    /* Warning colors */
-    --brand-notice: #f6c358;
-    --brand-warning: #fcb46e;
-    --brand-error: #bf5155;
+    /* Text */
+    --kiwi-text-primary: #e6edf2;
+    --kiwi-text-secondary: #bcc8d1;
+    --kiwi-text-muted: #93a3af;
+    --kiwi-text-inverse: #161d22;
+    --kiwi-text-browser: #e6edf2;
+    --kiwi-text-on-accent: #1a2024;
+    --kiwi-text-link: #ffa726;
+    --kiwi-text-link-hover: #ffc05c;
 
-    /* Input elements */
-    --brand-input-border: #616161;
-    --brand-input-fg: #ababab;
-    --brand-input-bg: #263139;
+    /* Borders */
+    --kiwi-border-subtle: #26323c;
+    --kiwi-border-default: #384957;
+    --kiwi-border-strong: #6b8192;
+    --kiwi-border-focus: #ff9600;
 
-    /* Connection Indicator top */
-    --comp-workspace-before-bg: var(--brand-primary);
-    --comp-bg-kiwi-workspace--disconnected-after-bg: var(--brand-error);
+    /* Brand & Semantic */
+    --kiwi-accent: #ff9600;
+    --kiwi-accent-hover: #ffad33;
+    --kiwi-accent-subtle: rgba(255, 150, 0, 0.18);
+    --kiwi-success: #4cd188;
+    --kiwi-warning: #ffb338;
+    --kiwi-danger: #ff7070;
+    --kiwi-info: #5eb8ff;
+    --kiwi-highlight-bg: rgba(255, 150, 0, 0.16);
+    --kiwi-highlight-border: #ff9600;
+    --kiwi-unread-marker: #ff9600;
 
-    /* Container Header */
-    --comp-header-bg: var(--brand-default-bg);
-    --comp-header-name-fg: var(--brand-default-fg);
-    --comp-header-option-active-fg: var(--brand-default-bg);
-    --comp-header-option-active-bg: var(--brand-primary);
+    /* Nick Colours */
+    --kiwi-nickcolour-count: 200;
+    --kiwi-nickcolour-hueoffset: 0;
+    --kiwi-nickcolour-saturation: 56;
+    --kiwi-nickcolour-lightness: 68;
 
-    /* StateBrowser */
-    --comp-statebrowser-fg: var(--brand-primary);
-    --comp-statebrowser-bg: #28343d;
-    --comp-statebrowser-bg-networkname: #1d252b;
-    --comp-statebrowser-channel-active-bg: #ffffff0d;
-    --comp-statebrowser-channel-active-fg: #fff;
-    --comp-usermenu-open-bg: #0e0e0e;
-    --comp-statebrowser-network-border: #656565;
+    /* Typography & Layout */
+    --kiwi-font-sans: 'Source Sans Pro', -apple-system, blinkmacsystemfont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+    --kiwi-font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Menlo', monospace;
+    --kiwi-font-size-base: 14px;
+    --kiwi-line-height-base: 1.5;
+    --kiwi-nick-col-width: 130px;
 
+    /* Spacing & Radii */
+    --kiwi-space-1: 4px;
+    --kiwi-space-2: 8px;
+    --kiwi-space-3: 12px;
+    --kiwi-space-4: 16px;
+    --kiwi-space-5: 20px;
+    --kiwi-space-6: 24px;
+    --kiwi-space-7: 32px;
+    --kiwi-space-8: 40px;
+    --kiwi-radius-sm: 4px;
+    --kiwi-radius-md: 6px;
+    --kiwi-radius-lg: 10px;
+    --kiwi-radius-pill: 9999px;
 
-    /* Sidebars ( Right Side ) */
-    --comp-sidebar-bg: #28343c;
-    --comp-sidebar-fg: #f1f1f1;
-    --comp-scroller-bg: #f0f0f0;
-    --comp-scroller-fg: #cdcdcd;
-    --comp-aboutbuffer-bg: #28343c;
-    --comp-aboutbuffer-header-bg: #ffa12c;
+    /* Shadows, Z-Index & Motion */
+    --kiwi-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.34);
+    --kiwi-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.45);
+    --kiwi-shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.58);
+    --kiwi-z-base: 1;
+    --kiwi-z-header: 10;
+    --kiwi-z-popover: 20;
+    --kiwi-z-backdrop: 30;
+    --kiwi-z-drawer: 40;
+    --kiwi-z-modal: 50;
+    --kiwi-z-crt: 60;
+    --kiwi-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --kiwi-duration-fast: 120ms;
+    --kiwi-duration-normal: 200ms;
+    --kiwi-duration-slow: 320ms;
 
-    /* Misc */
-    --brand-link-normal: var(--brand-primary);
-    --brand-link--hover: var(--brand-primary-hover);
-    --brand-shadow: rgba(0, 0, 0, 0.1);
-    --comp-border: #b2b2b2;
+    /* IRC Standard Colours (0-15) */
+    --kiwi-irc-0: #f2f6f9;
+    --kiwi-irc-1: #95a4b0;
+    --kiwi-irc-2: #5eb8ff;
+    --kiwi-irc-3: #4cd188;
+    --kiwi-irc-4: #ff7070;
+    --kiwi-irc-5: #d99152;
+    --kiwi-irc-6: #c58af9;
+    --kiwi-irc-7: #ffad33;
+    --kiwi-irc-8: #f5e15b;
+    --kiwi-irc-9: #7ee8a8;
+    --kiwi-irc-10: #3fd4dc;
+    --kiwi-irc-11: #7cebff;
+    --kiwi-irc-12: #82c8ff;
+    --kiwi-irc-13: #f77ebc;
+    --kiwi-irc-14: #9fafbc;
+    --kiwi-irc-15: #dce4ea;
 }
-
-.kiwi-startup-common-section-info {
-    border-left-color: var(--brand-primary);
-}
-
-.kiwi-workspace {
-    background: #3b4850;
-}
-
-.kiwi-appsettings,
-.kiwi-theme-bg,
-.u-tabbed-content {
-    background: #26323a;
-}
-
-.kiwi-statebrowser.kiwi-theme-bg {
-    background: var(--comp-statebrowser-bg);
-}
-
-.kiwi-statebrowser-newnetwork {
-    opacity: 0.75;
-}
-
-.kiwi-statebrowser-newnetwork a:hover {
-    color: #fff;
-    opacity: 1;
-}
-
-.kiwi-network-name-options {
-    background-color: var(--comp-statebrowser-bg-networkname);
-}
-
-.kiwi-appsettings-block {
-    border-color: var(--brand-primary-hover);
-    color: var(--brand-primary);
-}
-
-.u-tabbed-view-tabs {
-    background: #3b4850;
-    border-bottom: 3px solid #ffa320;
-}
-
-.u-tabbed-view-tabs .u-tabbed-view-tab {
-    color: var(--brand-primary);
-    background: #171d21;
-    border-bottom-color: #815211;
-}
-
-.u-tabbed-view-tabs .u-tabbed-view-tab:hover,
-.u-tabbed-view-tabs .u-tabbed-view-tab.u-tabbed-view-tab--active {
-    color: var(--brand-primary-hover);
-    border-bottom-color: var(--brand-primary-hover);
-}
-
-.u-form input[type='checkbox'],
-.u-form input[type='radio'] {
-    border-color: #0a0a0a;
-    background-color: #151a1d;
-}
-
-.u-form select {
-    background-color: #26323a;
-}
-
-
-.kiwi-messagelist {
-    background: #3b4850;
-    color: var(--brand-primary);
-}
-
-.kiwi-messagelist-message--modern {
-    border-top-color: #ff820021;
-}
-
-.kiwi-messagelist-message.kiwi-messagelist-message-topic {
-    background: #3c4c58;
-    color: #fff;
-}
-
-.kiwi-messagelist-message-notice {
-    background: #28333b;
-}
-
-.kiwi-controlinput,
-.kiwi-header.kiwi-theme-bg {
-    background: #3b4850;
-    color: var(--brand-primary);
-    border-color: var(--brand-primary);
-}
-
-.kiwi-controlinput .kiwi-controlinput-user,
-.kiwi-controlinput-inner .kiwi-controlinput-user {
-    border-right-color: var(--brand-primary);
-}
-
-.kiwi-aboutbuffer h3 {
-    background: #ffa12c;
-    color: #fff;
-}
-
-.kiwi-header-name {
-    color: var(--brand-primary);
-}
-
-.kiwi-statebrowser-network .kiwi-statebrowser-network-header {
-    background-color: var(--comp-statebrowser-bg-networkname);
-}
-
-.kiwi-sidebar.kiwi-theme-bg {
-    background: #28343c;
-}
-
-.kiwi-container--sidebar-open .kiwi-sidebar {
-    border-color: var(--brand-primary);
-}
-
-.kiwi-nicklist-filter {
-    border-bottom-color: var(--brand-primary);
-}
-
-.kiwi-nicklist-user:hover {
-    border-left-color: var(--brand-primary);
-}
-
-.kiwi-nicklist-user-typing {
-    fill: var(--brand-primary);
-}
-
-.kiwi-userbox .kiwi-userbox-actions .kiwi-userbox-action {
-    border-color: var(--brand-primary);
-    color: var(--brand-primary);
-}
-
-.kiwi-userbox .kiwi-userbox-actions .kiwi-userbox-action:hover {
-    color: #f1f1f1;
-    background: var(--brand-primary);
-}
-
-.kiwi-channellist-nav .u-form .u-input {
-    color: #f1f1f1;
-    border-color: #ff9600;
-}
-
-.kiwi-channellist-nav .u-form .u-button-primary {
-    border-bottom-color: var(--brand-primary);
-}
-
-.kiwi-channellist-pagination,
-.kiwi-channellist-info,
-.kiwi-channellist table tbody tr {
-    color: #f1f1f1;
-}
-
-.kiwi-channellist-grid a {
-    color: #ff9600;
-}
-
-.kiwi-channellist-grid a.u-button {
-    color: #f1f1f1;
-    border-bottom: none;
-}
-
-.kiwi-awaystatusindicator.kiwi-awaystatusindicator--away,
-.kiwi-avatar-status--away {
-    background-color: #e5bb91;
-    fill: #e5bb91;
-}
-
-/* IRC Text Colours */
-.irc-fg-colour-white { color: #fff; }
-.irc-fg-colour-black { color: #000; }
-.irc-fg-colour-blue { color: #00f; }
-.irc-fg-colour-green { color: #009300; }
-.irc-fg-colour-light-red { color: #ff5959; }
-.irc-fg-colour-brown { color: #743a00; }
-.irc-fg-colour-purple { color: #a500ff; }
-.irc-fg-colour-orange { color: #ff8c00; }
-.irc-fg-colour-yellow { color: #ff0; }
-.irc-fg-colour-light-green { color: #6fff6f; }
-.irc-fg-colour-cyan { color: #0cc; }
-.irc-fg-colour-light-cyan { color: #6dffff; }
-.irc-fg-colour-light-blue { color: #59b4ff; }
-.irc-fg-colour-pink { color: #f0f; }
-.irc-fg-colour-grey { color: #a6a6a6; }
-.irc-fg-colour-light-grey { color: #e2e2e2; }
-
-.irc-bg-colour-white { background-color: #fff; }
-.irc-bg-colour-black { background-color: #000; }
-.irc-bg-colour-blue { background-color: #00f; }
-.irc-bg-colour-green { background-color: #009300; }
-.irc-bg-colour-light-red { background-color: #ff5959; }
-.irc-bg-colour-brown { background-color: #743a00; }
-.irc-bg-colour-purple { background-color: #a500ff; }
-.irc-bg-colour-orange { background-color: #ff8c00; }
-.irc-bg-colour-yellow { background-color: #ff0; }
-.irc-bg-colour-light-green { background-color: #6fff6f; }
-.irc-bg-colour-cyan { background-color: #0cc; }
-.irc-bg-colour-light-cyan { background-color: #6dffff; }
-.irc-bg-colour-light-blue { background-color: #59b4ff; }
-.irc-bg-colour-pink { background-color: #f0f; }
-.irc-bg-colour-grey { background-color: #a6a6a6; }
-.irc-bg-colour-light-grey { background-color: #e2e2e2; }

@@ -1,93 +1,109 @@
-@import '../common/base.css';
+/* KiwiIRC Theme: Default
+ * Generated from src/styles/themes/default.scss — edit custom properties below to customize.
+ * Load a customized copy via config.json ('themes') or the Custom Theme URL setting. */
 
-:root {
-    /* Primary Variables */
-    --brand-primary: #42b992;
-    --brand-primary-hover: #5ec9a6;
-    --brand-midtone: #e4e4e4;
-    --brand-darktone: #969696;
-    --brand-default-bg: #fff;
-    --brand-default-fg: #22231f;
+.kiwi-wrap {
+    /* Color Scheme & Surfaces */
+    --kiwi-color-scheme: light;
+    --kiwi-bg-canvas: #fff;
+    --kiwi-bg-surface: #f8f9fa;
+    --kiwi-bg-surface-alt: #f1f3f5;
+    --kiwi-bg-elevated: #fff;
+    --kiwi-bg-subtle: #eef1f4;
+    --kiwi-bg-browser: #22231f;
+    --kiwi-bg-sidebar: #fff;
+    --kiwi-bg-header: #fff;
+    --kiwi-bg-input: #fff;
+    --kiwi-bg-bubble-in: #f1f3f5;
+    --kiwi-bg-bubble-out: #e3f5ee;
+    --kiwi-bg-overlay: rgba(15, 23, 42, 0.45);
 
-    /* Warning colors */
-    --brand-notice: #f6c358;
-    --brand-warning: #cf742a;
-    --brand-error: #bf5155;
+    /* Text */
+    --kiwi-text-primary: #22231f;
+    --kiwi-text-secondary: #4b5563;
+    --kiwi-text-muted: #5c6470;
+    --kiwi-text-inverse: #fff;
+    --kiwi-text-browser: #f3f4f6;
+    --kiwi-text-on-accent: #fff;
+    --kiwi-text-link: #23785b;
+    --kiwi-text-link-hover: #1b6149;
 
-    /* Input elements */
-    --brand-input-border: #e2e2e2;
-    --brand-input-fg: #616161;
-    --brand-input-bg: transparent;
+    /* Borders */
+    --kiwi-border-subtle: #e5e7eb;
+    --kiwi-border-default: #d1d5db;
+    --kiwi-border-strong: #858d99;
+    --kiwi-border-focus: #23785b;
 
-    /* Connection Indicator top */
-    --comp-workspace-before-bg: var(--brand-primary);
-    --comp-bg-kiwi-workspace--disconnected-after-bg: var(--brand-error);
+    /* Brand & Semantic */
+    --kiwi-accent: #23785b;
+    --kiwi-accent-hover: #1b6149;
+    --kiwi-accent-subtle: rgba(35, 120, 91, 0.14);
+    --kiwi-success: #1a7f37;
+    --kiwi-warning: #b45309;
+    --kiwi-danger: #bf3939;
+    --kiwi-info: #0969da;
+    --kiwi-highlight-bg: rgba(246, 195, 88, 0.18);
+    --kiwi-highlight-border: #d97706;
+    --kiwi-unread-marker: #1a7f37;
 
-    /* Container Header */
-    --comp-header-bg: var(--brand-default-bg);
-    --comp-header-name-fg: var(--brand-default-fg);
-    --comp-header-option-active-fg: var(--brand-default-bg);
-    --comp-header-option-active-bg: var(--brand-primary);
+    /* Nick Colours */
+    --kiwi-nickcolour-count: 200;
+    --kiwi-nickcolour-hueoffset: 0;
+    --kiwi-nickcolour-saturation: 55;
+    --kiwi-nickcolour-lightness: 38;
 
-    /* StateBrowser */
-    --comp-statebrowser-fg: #fff;
-    --comp-statebrowser-bg: var(--brand-default-fg);
-    --comp-statebrowser-bg-networkname: #454545;
-    --comp-statebrowser-channel-active-bg: #ffffff0d;
-    --comp-statebrowser-channel-active-fg: #fff;
-    --comp-usermenu-open-bg: #0e0e0e;
-    --comp-statebrowser-network-border: #656565;
+    /* Typography & Layout */
+    --kiwi-font-sans: 'Source Sans Pro', -apple-system, blinkmacsystemfont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+    --kiwi-font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Menlo', monospace;
+    --kiwi-font-size-base: 14px;
+    --kiwi-line-height-base: 1.5;
+    --kiwi-nick-col-width: 130px;
 
-    /* Sidebars ( Right Side ) */
-    --comp-sidebar-bg: #fff;
-    --comp-sidebar-fg: #22231f;
-    --comp-scroller-bg: #f0f0f0;
-    --comp-scroller-fg: #cdcdcd;
-    --comp-aboutbuffer-bg: rgba(0, 0, 0, 0.03);
-    --comp-aboutbuffer-header-bg: #42b992;
+    /* Spacing & Radii */
+    --kiwi-space-1: 4px;
+    --kiwi-space-2: 8px;
+    --kiwi-space-3: 12px;
+    --kiwi-space-4: 16px;
+    --kiwi-space-5: 20px;
+    --kiwi-space-6: 24px;
+    --kiwi-space-7: 32px;
+    --kiwi-space-8: 40px;
+    --kiwi-radius-sm: 4px;
+    --kiwi-radius-md: 6px;
+    --kiwi-radius-lg: 10px;
+    --kiwi-radius-pill: 9999px;
 
-    /* Misc */
-    --brand-link-normal: var(--brand-primary);
-    --brand-link--hover: var(--brand-primary-hover);
-    --brand-shadow: rgba(0, 0, 0, 0.1);
-    --comp-border: #b2b2b2;
-}
+    /* Shadows, Z-Index & Motion */
+    --kiwi-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+    --kiwi-shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12);
+    --kiwi-shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.16);
+    --kiwi-z-base: 1;
+    --kiwi-z-header: 10;
+    --kiwi-z-popover: 20;
+    --kiwi-z-backdrop: 30;
+    --kiwi-z-drawer: 40;
+    --kiwi-z-modal: 50;
+    --kiwi-z-crt: 60;
+    --kiwi-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --kiwi-duration-fast: 120ms;
+    --kiwi-duration-normal: 200ms;
+    --kiwi-duration-slow: 320ms;
 
-/* IRC Text Colours */
-.irc-fg-colour-white { color: #fff; }
-.irc-fg-colour-black { color: #000; }
-.irc-fg-colour-blue { color: #00f; }
-.irc-fg-colour-green { color: #009300; }
-.irc-fg-colour-light-red { color: #ff5959; }
-.irc-fg-colour-brown { color: #743a00; }
-.irc-fg-colour-purple { color: #a500ff; }
-.irc-fg-colour-orange { color: #ff8c00; }
-.irc-fg-colour-yellow { color: #d6d63d; }
-.irc-fg-colour-light-green { color: #6fff6f; }
-.irc-fg-colour-cyan { color: #0cc; }
-.irc-fg-colour-light-cyan { color: #6dffff; }
-.irc-fg-colour-light-blue { color: #59b4ff; }
-.irc-fg-colour-pink { color: #f0f; }
-.irc-fg-colour-grey { color: #a6a6a6; }
-.irc-fg-colour-light-grey { color: #e2e2e2; }
-
-.irc-bg-colour-white { background-color: #fff; }
-.irc-bg-colour-black { background-color: #000; }
-.irc-bg-colour-blue { background-color: #00f; }
-.irc-bg-colour-green { background-color: #009300; }
-.irc-bg-colour-light-red { background-color: #ff5959; }
-.irc-bg-colour-brown { background-color: #743a00; }
-.irc-bg-colour-purple { background-color: #a500ff; }
-.irc-bg-colour-orange { background-color: #ff8c00; }
-.irc-bg-colour-yellow { background-color: #d6d63d; }
-.irc-bg-colour-light-green { background-color: #6fff6f; }
-.irc-bg-colour-cyan { background-color: #0cc; }
-.irc-bg-colour-light-cyan { background-color: #6dffff; }
-.irc-bg-colour-light-blue { background-color: #59b4ff; }
-.irc-bg-colour-pink { background-color: #f0f; }
-.irc-bg-colour-grey { background-color: #a6a6a6; }
-.irc-bg-colour-light-grey { background-color: #e2e2e2; }
-
-.kiwi-statebrowser {
-    box-shadow: 0px 0 2px #101010;
+    /* IRC Standard Colours (0-15) */
+    --kiwi-irc-0: #fff;
+    --kiwi-irc-1: #000;
+    --kiwi-irc-2: #00c;
+    --kiwi-irc-3: #009300;
+    --kiwi-irc-4: #ff5959;
+    --kiwi-irc-5: #743a00;
+    --kiwi-irc-6: #a500ff;
+    --kiwi-irc-7: #ff8c00;
+    --kiwi-irc-8: #d6d63d;
+    --kiwi-irc-9: #6fff6f;
+    --kiwi-irc-10: #0cc;
+    --kiwi-irc-11: #6dffff;
+    --kiwi-irc-12: #59b4ff;
+    --kiwi-irc-13: #f0f;
+    --kiwi-irc-14: #a6a6a6;
+    --kiwi-irc-15: #e2e2e2;
 }

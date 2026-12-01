@@ -13,7 +13,10 @@
         { "name": "Osprey", "url": "static/themes/osprey" },
         { "name": "Radioactive", "url": "static/themes/radioactive" },
         { "name": "Sky", "url": "static/themes/sky" },
-        { "name": "Elite", "url": "static/themes/elite" }
+        { "name": "Elite", "url": "static/themes/elite" },
+        { "name": "Midnight", "url": "static/themes/midnight" },
+        { "name": "Nordic", "url": "static/themes/nordic" },
+        { "name": "High Contrast", "url": "static/themes/high-contrast" }
     ],
     "startupOptions" : {
         "channel": "#kiwiirc-default",

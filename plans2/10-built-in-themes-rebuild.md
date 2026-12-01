@@ -43,8 +43,8 @@
   - `buildThemes({ themesDir, outDir })` compiling every theme with Dart Sass `style: 'expanded'` + `autoprefixer` and prepending a crisp 3-line header comment explaining how admins can edit the file as a custom theme.
   - `ThemeManager.themeUrl(theme, assetBaseUrl = '')`, `setTheme`, `setCustomThemeUrl`, `reload`, `themeVar`.
 
-- [ ] **Step 1: Implement `_builder.scss`, `scripts/build-themes.js`, and `build/plugins/webpack/theme-compiler-plugin.js`**
-- [ ] **Step 2: Modernize `ThemeManager.js` and register all 12 themes in `static/config.json` & `configTemplates.js`**
+- [x] **Step 1: Implement `_builder.scss`, `scripts/build-themes.js`, and `build/plugins/webpack/theme-compiler-plugin.js`**
+- [x] **Step 2: Modernize `ThemeManager.js` and register all 12 themes in `static/config.json` & `configTemplates.js`**
 
 ---
 
@@ -60,10 +60,10 @@
 - Consumes: `src/styles/tokens/_schema.scss` (Plan 09) and `src/styles/themes/_builder.scss` (Task 1).
 - Produces: 12 validated SCSS theme maps + 12 clean, unminified, human-readable `static/themes/<name>/theme.css` files committed in git.
 
-- [ ] **Step 1: Author all 12 `.scss` theme definitions**
+- [x] **Step 1: Author all 12 `.scss` theme definitions**
   - Pay special attention to **`nightswatch.scss`** (true-black canvas `#000`/`#050506`/`#0c0c0e`/`#141417`, dark-grey button/active/border highlights, muted readable nick/avatar colours `saturation: 28, lightness: 58`), **`midnight.scss`** (deep-navy dark showcase), **`nordic.scss`** (cool-slate modern showcase), **`high-contrast.scss`** (WCAG AAA high contrast), and **`radioactive.scss`** (CRT green + `prefers-reduced-motion`).
-- [ ] **Step 2: Run `yarn build:themes` to generate unminified `static/themes/*/theme.css` and delete `static/themes/common/base.css`**
-- [ ] **Step 3: Write `tests/unit/ThemeManager.spec.js`**
+- [x] **Step 2: Run `yarn build:themes` to generate unminified `static/themes/*/theme.css` and delete `static/themes/common/base.css`**
+- [x] **Step 3: Write `tests/unit/ThemeManager.spec.js`**
   - Verify `ThemeManager` URL resolution (`assetBaseUrl`, custom URLs), `setTheme`, `reload`, `theme.change`.
   - Parse all 12 committed `static/themes/*/theme.css` files and assert: unminified formatting (multi-line), zero `!important`, zero `@layer`, every required `--kiwi-*` token present, distinct dark surface layers, and WCAG AA (`>= 4.5:1`) contrast on key foreground/background and accent pairs.
 
@@ -71,10 +71,10 @@
 
 ### Task 3: End-of-Plan Verification & Commit
 
-- [ ] **Step 1: Run full verification gate**
+- [x] **Step 1: Run full verification gate**
   - Run: `yarn build:themes && yarn lint && yarn test:unit && yarn build && yarn test:e2e`
   - Verify `dist/static/themes/*/theme.css` are unminified and identical to committed `static/themes/*/theme.css`, and `git status` shows zero unintended churn after running `yarn build` twice.
   - Fix any issues discovered and re-run once clean.
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
   - Commit Plan 10 changes on `vue3-20261119` (`feat(themes): add SCSS theme builder and 12 unminified built-in themes including Midnight, Nordic, High Contrast, and true-black Nightswatch`).

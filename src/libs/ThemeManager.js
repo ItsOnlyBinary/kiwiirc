@@ -6,7 +6,15 @@ import Logger from '@/libs/Logger';
 
 const log = Logger.namespace('ThemeManager');
 
+const ABSOLUTE_URL_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/|\/)/i;
+
 let createdInstance = null;
+
+function removeElement(el) {
+    if (el && el.parentNode) {
+        el.parentNode.removeChild(el);
+    }
+}
 
 export default class ThemeManager {
     constructor(state, argTheme) {
@@ -22,7 +30,7 @@ export default class ThemeManager {
         const self = reactive(this);
 
         const initialTheme = self.findTheme(argTheme)
-            || self.findTheme(state.setting('theme'))
+            || self.findTheme(state?.setting?.('theme'))
             || self.availableThemes()[0];
 
         self.setTheme(initialTheme);
@@ -30,28 +38,66 @@ export default class ThemeManager {
         return self;
     }
 
-    static themeUrl(theme) {
-        let [url, qs] = theme.url.split('?');
-        if (url[url.length - 1] !== '/') {
-            url += '/';
+    static resolveUrl(rawUrl, assetBaseUrl = '') {
+        if (!rawUrl || typeof rawUrl !== 'string') {
+            return '';
         }
-        return url + 'theme.css' + (qs ? '?' + qs : '');
+
+        const base = typeof assetBaseUrl === 'string' ? assetBaseUrl.trim() : '';
+        if (!base || ABSOLUTE_URL_RE.test(rawUrl)) {
+            return rawUrl;
+        }
+
+        const normalizedBase = base.replace(/\/+$/, '');
+        const normalizedPath = rawUrl.replace(/^(?:\.\/)+/, '');
+        return `${normalizedBase}/${normalizedPath}`;
+    }
+
+    static themeUrl(theme, assetBaseUrl = '') {
+        const rawUrl = typeof theme === 'string' ? theme : theme?.url;
+        if (!rawUrl || typeof rawUrl !== 'string') {
+            return '';
+        }
+
+        const qIndex = rawUrl.indexOf('?');
+        let url = qIndex === -1 ? rawUrl : rawUrl.slice(0, qIndex);
+        const qs = qIndex === -1 ? '' : rawUrl.slice(qIndex + 1);
+
+        if (!/(?:^|\/)theme\.css$/i.test(url)) {
+            url = url.replace(/\/+$/, '') + '/theme.css';
+        }
+
+        const fullUrl = url + (qs ? '?' + qs : '');
+        return ThemeManager.resolveUrl(fullUrl, assetBaseUrl);
+    }
+
+    assetBaseUrl() {
+        return this.state?.setting?.('layout.assetBaseUrl')
+            || this.state?.getSetting?.('settings.layout.assetBaseUrl')
+            || '';
     }
 
     availableThemes() {
-        return this.state.getSetting('settings.themes');
+        return this.state?.getSetting?.('settings.themes') || [];
     }
 
     findTheme(name) {
-        if (!name) {
+        if (!name || typeof name !== 'string') {
             return null;
         }
-        return (this.availableThemes() || []).find((t) => t.name.toLowerCase() === name.toLowerCase());
+        const target = name.toLowerCase();
+        return this.availableThemes().find(
+            (t) => t && typeof t.name === 'string' && t.name.toLowerCase() === target,
+        ) || null;
     }
 
     currentTheme() {
-        const theme = this.activeTheme || this.availableThemes()[0];
-        return this.findTheme(theme.name);
+        const themes = this.availableThemes();
+        const theme = this.activeTheme || themes[0];
+        if (!theme || !theme.name) {
+            return null;
+        }
+        return this.findTheme(theme.name) || theme;
     }
 
     setTheme(theme) {
@@ -65,7 +111,7 @@ export default class ThemeManager {
         if (!nextTheme || !nextTheme.url) {
             // Tried to set an invalid theme, abort
             // reset the theme setting name to current if its not valid
-            if (this.activeTheme.name !== this.state.setting('theme')) {
+            if (this.activeTheme && this.activeTheme.name !== this.state.setting('theme')) {
                 this.state.setting('theme', this.activeTheme.name);
             }
             log.error('Invalid theme', nextTheme);
@@ -75,7 +121,9 @@ export default class ThemeManager {
         if (this.loadingElement) {
             // There is already a loading theme
             // remove it as we are about to load another
-            document.head.removeChild(this.loadingElement);
+            this.loadingElement.onload = null;
+            this.loadingElement.onerror = null;
+            removeElement(this.loadingElement);
             this.loadingElement = null;
         }
 
@@ -84,7 +132,7 @@ export default class ThemeManager {
             return;
         }
 
-        const nextNameLower = nextTheme.name.toLowerCase();
+        const nextNameLower = (nextTheme.name || '').toLowerCase();
         const themeElement = document.createElement('link');
 
         if (this.previousTheme) {
@@ -98,14 +146,14 @@ export default class ThemeManager {
 
                 if (this.currentElement) {
                     // Remove the old theme from the DOM
-                    document.head.removeChild(this.currentElement);
+                    removeElement(this.currentElement);
                 }
 
                 // Move our loaded element into current position
                 this.currentElement = this.loadingElement;
                 this.loadingElement = null;
 
-                if (nextTheme.name !== this.state.setting('theme')) {
+                if (nextTheme.name && nextTheme.name !== this.state.setting('theme')) {
                     // Reset the theme setting name to current if its not valid
                     this.state.setting('theme', nextTheme.name);
                 }
@@ -115,13 +163,16 @@ export default class ThemeManager {
 
             themeElement.onerror = () => {
                 // New theme failed to load, remove its loading element
-                document.head.removeChild(this.loadingElement);
+                removeElement(this.loadingElement);
                 this.loadingElement = null;
 
-                if (nextNameLower === 'custom' && !/\/theme\.css(\?|$)/.test(nextTheme.url)) {
-                    // For custom themes try appending /theme.css
-                    this.setCustomThemeUrl(ThemeManager.themeUrl(nextTheme));
-                    return;
+                if (nextNameLower === 'custom') {
+                    // For custom themes try appending /theme.css once when it produces a new URL
+                    const fallbackUrl = ThemeManager.themeUrl(nextTheme);
+                    if (fallbackUrl && fallbackUrl !== nextTheme.url) {
+                        this.setCustomThemeUrl(fallbackUrl);
+                        return;
+                    }
                 }
 
                 this.state.$emit('theme.failed', nextTheme, this.activeTheme);
@@ -135,11 +186,12 @@ export default class ThemeManager {
             this.currentElement = themeElement;
         }
 
+        const base = this.assetBaseUrl();
         themeElement.rel = 'stylesheet';
         themeElement.type = 'text/css';
         themeElement.href = (nextNameLower !== 'custom')
-            ? ThemeManager.themeUrl(nextTheme)
-            : nextTheme.url;
+            ? ThemeManager.themeUrl(nextTheme, base)
+            : ThemeManager.resolveUrl(nextTheme.url, base);
         document.head.appendChild(themeElement);
     }
 
@@ -155,26 +207,39 @@ export default class ThemeManager {
 
     reload() {
         const theme = this.currentTheme();
-        if (!theme) {
+        if (!theme || !theme.url) {
             return;
         }
 
         let url = theme.url;
-        if (url.indexOf('cb=') > -1) {
-            url = url.replace(/cb=[0-9]+/, () => 'cb=' + Date.now());
+        const prevMatch = url.match(/(?:^|[?&])cb=([0-9]+)/);
+        const prevCb = prevMatch ? parseInt(prevMatch[1], 10) : 0;
+        const nextCb = Math.max(Date.now(), prevCb + 1);
+
+        if (prevMatch) {
+            url = url.replace(/([?&]|^)cb=[0-9]+/, `$1cb=${nextCb}`);
         } else if (url.indexOf('?') > -1) {
-            url += '&cb=' + Date.now();
+            url += `&cb=${nextCb}`;
         } else {
-            url += '?cb=' + Date.now();
+            url += `?cb=${nextCb}`;
         }
 
-        theme.url = url;
-        this.setTheme(theme.name);
+        const listedTheme = this.findTheme(theme.name);
+        if (listedTheme) {
+            listedTheme.url = url;
+            this.setTheme(listedTheme.name);
+        } else {
+            this.setTheme({ ...theme, url });
+        }
     }
 
     themeVar(varName) {
-        if (!this.varsElement) {
+        if (!this.varsElement || !this.varsElement.isConnected) {
             this.varsElement = document.querySelector('.kiwi-wrap');
+        }
+
+        if (!this.varsElement) {
+            return '';
         }
 
         const styles = window.getComputedStyle(this.varsElement);
@@ -189,4 +254,8 @@ ThemeManager.instance = (...args) => {
     }
 
     return createdInstance;
+};
+
+ThemeManager.resetInstance = () => {
+    createdInstance = null;
 };

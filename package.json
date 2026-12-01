@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node build/commands/dev.js",
     "build": "node build/commands/build.js",
+    "build:themes": "node scripts/build-themes.js",
     "stats": "node build/commands/build.js --stats",
     "test": "vitest run",
     "test:unit": "vitest run",
@@ -14,7 +15,7 @@
     "test:coverage": "vitest run --coverage",
     "lint": "npm-run-all -c \"lint:*\"",
     "lint:eslint": "eslint .",
-    "lint:stylelint": "stylelint --allow-empty-input \"src/**/*.{vue,htm,html,css,scss,sass}\"",
+    "lint:stylelint": "stylelint --allow-empty-input \"src/**/*.{vue,htm,html,css,scss,sass}\" \"static/themes/**/*.css\"",
     "gendocs": "rm -rf srcdocs/ && jsdoc -c jsdoc.json"
   },
   "dependencies": {

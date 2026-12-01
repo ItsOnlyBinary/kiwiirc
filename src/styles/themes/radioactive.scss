@@ -1,0 +1,91 @@
+@use 'builder';
+
+$theme-tokens: (
+    'color-scheme': dark,
+    'bg-canvas': #020f08,
+    'bg-surface': #051a0f,
+    'bg-surface-alt': #092616,
+    'bg-elevated': #0e331f,
+    'bg-subtle': #0c2c1b,
+    'bg-browser': #010b06,
+    'bg-sidebar': #04160c,
+    'bg-header': #04160c,
+    'bg-input': #03120a,
+    'bg-bubble-in': #082314,
+    'bg-bubble-out': #0d3620,
+    'bg-overlay': rgba(1, 8, 4, 0.78),
+    'text-primary': #14fdce,
+    'text-secondary': #4ee3b5,
+    'text-muted': #45b892,
+    'text-inverse': #021209,
+    'text-browser': #14fdce,
+    'text-on-accent': #021209,
+    'text-link': #5effde,
+    'text-link-hover': #a3ffec,
+    'border-subtle': #114027,
+    'border-default': #1c663e,
+    'border-strong': #2eb872,
+    'border-focus': #14fdce,
+    'accent': #00e2b7,
+    'accent-hover': #38f5cf,
+    'accent-subtle': rgba(0, 226, 183, 0.18),
+    'success': #3dff8b,
+    'warning': #f0e64e,
+    'danger': #ff6b7a,
+    'info': #4ce0ff,
+    'highlight-bg': rgba(20, 253, 206, 0.14),
+    'highlight-border': #14fdce,
+    'unread-marker': #14fdce,
+    'nickcolour-saturation': 80,
+    'nickcolour-lightness': 80,
+    'font-sans': ('JetBrains Mono', 'Fira Code', 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Menlo', monospace),
+    'radius-sm': 0,
+    'radius-md': 0,
+    'radius-lg': 0,
+    'radius-pill': 0,
+    'shadow-sm': 0 1px 4px rgba(0, 0, 0, 0.48),
+    'shadow-md': 0 4px 14px rgba(0, 0, 0, 0.6),
+    'shadow-lg': 0 10px 28px rgba(0, 0, 0, 0.72),
+    'irc-0': #d6fff2,
+    'irc-1': #66b898,
+    'irc-2': #4cb5ff,
+    'irc-3': #3dff8b,
+    'irc-4': #ff6b7a,
+    'irc-5': #e0985c,
+    'irc-6': #d28cff,
+    'irc-7': #ffb04c,
+    'irc-8': #f5f056,
+    'irc-9': #7dffad,
+    'irc-10': #14fdce,
+    'irc-11': #7af4ff,
+    'irc-12': #7cc7ff,
+    'irc-13': #ff7ec9,
+    'irc-14': #75b89e,
+    'irc-15': #b8ffe6,
+);
+
+@include builder.build-theme($theme-tokens, $strict: true);
+
+.kiwi-wrap .kiwi-workspace::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--kiwi-z-crt);
+    pointer-events: none;
+    content: '';
+    background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.14) 0,
+        rgba(0, 0, 0, 0.14) 1px,
+        transparent 1px,
+        transparent 3px
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .kiwi-wrap .kiwi-workspace::after {
+        display: none;
+    }
+}

@@ -1,0 +1,164 @@
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:meta';
+@use '../tokens/schema';
+
+$kiwi-theme-sections: (
+    'Color Scheme & Surfaces': (
+        'color-scheme',
+        'bg-canvas',
+        'bg-surface',
+        'bg-surface-alt',
+        'bg-elevated',
+        'bg-subtle',
+        'bg-browser',
+        'bg-sidebar',
+        'bg-header',
+        'bg-input',
+        'bg-bubble-in',
+        'bg-bubble-out',
+        'bg-overlay',
+    ),
+    'Text': (
+        'text-primary',
+        'text-secondary',
+        'text-muted',
+        'text-inverse',
+        'text-browser',
+        'text-on-accent',
+        'text-link',
+        'text-link-hover',
+    ),
+    'Borders': (
+        'border-subtle',
+        'border-default',
+        'border-strong',
+        'border-focus',
+    ),
+    'Brand & Semantic': (
+        'accent',
+        'accent-hover',
+        'accent-subtle',
+        'success',
+        'warning',
+        'danger',
+        'info',
+        'highlight-bg',
+        'highlight-border',
+        'unread-marker',
+    ),
+    'Nick Colours': (
+        'nickcolour-count',
+        'nickcolour-hueoffset',
+        'nickcolour-saturation',
+        'nickcolour-lightness',
+    ),
+    'Typography & Layout': (
+        'font-sans',
+        'font-mono',
+        'font-size-base',
+        'line-height-base',
+        'nick-col-width',
+    ),
+    'Spacing & Radii': (
+        'space-1',
+        'space-2',
+        'space-3',
+        'space-4',
+        'space-5',
+        'space-6',
+        'space-7',
+        'space-8',
+        'radius-sm',
+        'radius-md',
+        'radius-lg',
+        'radius-pill',
+    ),
+    'Shadows, Z-Index & Motion': (
+        'shadow-sm',
+        'shadow-md',
+        'shadow-lg',
+        'z-base',
+        'z-header',
+        'z-popover',
+        'z-backdrop',
+        'z-drawer',
+        'z-modal',
+        'z-crt',
+        'ease-out',
+        'duration-fast',
+        'duration-normal',
+        'duration-slow',
+    ),
+    'IRC Standard Colours (0-15)': (
+        'irc-0',
+        'irc-1',
+        'irc-2',
+        'irc-3',
+        'irc-4',
+        'irc-5',
+        'irc-6',
+        'irc-7',
+        'irc-8',
+        'irc-9',
+        'irc-10',
+        'irc-11',
+        'irc-12',
+        'irc-13',
+        'irc-14',
+        'irc-15',
+    ),
+);
+
+@function format-token-value($key, $val) {
+    @if ($key == 'font-sans' or $key == 'font-mono') and meta.type-of($val) == 'list' {
+        @return meta.inspect($val);
+    }
+
+    @return $val;
+}
+
+@mixin build-theme($overrides: (), $strict: true) {
+    $resolved: schema.resolve-theme($overrides, $strict);
+    $emitted-keys: ();
+
+    .kiwi-wrap {
+        @each $section-title, $section-keys in $kiwi-theme-sections {
+            $has-section-key: false;
+
+            @each $key in $section-keys {
+                @if map.has-key($resolved, $key) {
+                    $has-section-key: true;
+                }
+            }
+
+            @if $has-section-key {
+                /* #{$section-title} */
+                @each $key in $section-keys {
+                    @if map.has-key($resolved, $key) {
+                        --kiwi-#{$key}: #{format-token-value($key, map.get($resolved, $key))};
+
+                        $emitted-keys: list.append($emitted-keys, $key);
+                    }
+                }
+            }
+        }
+
+        $extra-keys: ();
+
+        @each $key, $val in $resolved {
+            @if not list.index($emitted-keys, $key) {
+                $extra-keys: list.append($extra-keys, $key);
+            }
+        }
+
+        @if list.length($extra-keys) > 0 {
+            /* Additional Tokens */
+            @each $key in $extra-keys {
+                --kiwi-#{$key}: #{format-token-value($key, map.get($resolved, $key))};
+            }
+        }
+
+        @content;
+    }
+}

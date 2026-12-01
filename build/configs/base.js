@@ -12,6 +12,7 @@ const FriendlyErrorsWebpackPlugin = require('@nuxt/friendly-errors-webpack-plugi
 
 const ConvertLocalesPlugin = require('../plugins/webpack/convert-locales');
 const ImportIconsPlugin = require('../plugins/webpack/import-icons');
+const ThemeCompilerPlugin = require('../plugins/webpack/theme-compiler-plugin');
 
 const utils = require('../utils');
 const pkg = require('../../package.json');
@@ -83,6 +84,7 @@ module.exports = (env, argv, config) => {
                 formatter: ESLintFormatter,
             }),
             new ImportIconsPlugin(),
+            new ThemeCompilerPlugin(),
             new VueLoaderPlugin(),
             new CaseSensitivePathsPlugin(),
             new ConvertLocalesPlugin(),

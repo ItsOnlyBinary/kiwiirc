@@ -1,0 +1,109 @@
+/* KiwiIRC Theme: Midnight
+ * Generated from src/styles/themes/midnight.scss — edit custom properties below to customize.
+ * Load a customized copy via config.json ('themes') or the Custom Theme URL setting. */
+
+.kiwi-wrap {
+    /* Color Scheme & Surfaces */
+    --kiwi-color-scheme: dark;
+    --kiwi-bg-canvas: #0b1020;
+    --kiwi-bg-surface: #11182c;
+    --kiwi-bg-surface-alt: #18223c;
+    --kiwi-bg-elevated: #212e4f;
+    --kiwi-bg-subtle: #1c2744;
+    --kiwi-bg-browser: #080c18;
+    --kiwi-bg-sidebar: #0f1628;
+    --kiwi-bg-header: #0f1628;
+    --kiwi-bg-input: #0d1324;
+    --kiwi-bg-bubble-in: #17213a;
+    --kiwi-bg-bubble-out: #1a2f52;
+    --kiwi-bg-overlay: rgba(4, 7, 16, 0.72);
+
+    /* Text */
+    --kiwi-text-primary: #eef2ff;
+    --kiwi-text-secondary: #bcc8e8;
+    --kiwi-text-muted: #8f9fc7;
+    --kiwi-text-inverse: #0b1020;
+    --kiwi-text-browser: #eef2ff;
+    --kiwi-text-on-accent: #071124;
+    --kiwi-text-link: #7cb8fc;
+    --kiwi-text-link-hover: #a5d0fe;
+
+    /* Borders */
+    --kiwi-border-subtle: #1e2a48;
+    --kiwi-border-default: #2d3e66;
+    --kiwi-border-strong: #5870a6;
+    --kiwi-border-focus: #60a5fa;
+
+    /* Brand & Semantic */
+    --kiwi-accent: #60a5fa;
+    --kiwi-accent-hover: #7cb8fc;
+    --kiwi-accent-subtle: rgba(96, 165, 250, 0.18);
+    --kiwi-success: #4ade80;
+    --kiwi-warning: #fbbf24;
+    --kiwi-danger: #fb7185;
+    --kiwi-info: #38bdf8;
+    --kiwi-highlight-bg: rgba(96, 165, 250, 0.16);
+    --kiwi-highlight-border: #60a5fa;
+    --kiwi-unread-marker: #60a5fa;
+
+    /* Nick Colours */
+    --kiwi-nickcolour-count: 200;
+    --kiwi-nickcolour-hueoffset: 0;
+    --kiwi-nickcolour-saturation: 62;
+    --kiwi-nickcolour-lightness: 72;
+
+    /* Typography & Layout */
+    --kiwi-font-sans: 'Source Sans Pro', -apple-system, blinkmacsystemfont, 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', sans-serif;
+    --kiwi-font-mono: 'JetBrains Mono', 'Fira Code', 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Menlo', monospace;
+    --kiwi-font-size-base: 14px;
+    --kiwi-line-height-base: 1.5;
+    --kiwi-nick-col-width: 130px;
+
+    /* Spacing & Radii */
+    --kiwi-space-1: 4px;
+    --kiwi-space-2: 8px;
+    --kiwi-space-3: 12px;
+    --kiwi-space-4: 16px;
+    --kiwi-space-5: 20px;
+    --kiwi-space-6: 24px;
+    --kiwi-space-7: 32px;
+    --kiwi-space-8: 40px;
+    --kiwi-radius-sm: 4px;
+    --kiwi-radius-md: 6px;
+    --kiwi-radius-lg: 10px;
+    --kiwi-radius-pill: 9999px;
+
+    /* Shadows, Z-Index & Motion */
+    --kiwi-shadow-sm: 0 1px 3px rgba(2, 6, 20, 0.4);
+    --kiwi-shadow-md: 0 4px 14px rgba(2, 6, 20, 0.52);
+    --kiwi-shadow-lg: 0 10px 28px rgba(2, 6, 20, 0.64);
+    --kiwi-z-base: 1;
+    --kiwi-z-header: 10;
+    --kiwi-z-popover: 20;
+    --kiwi-z-backdrop: 30;
+    --kiwi-z-drawer: 40;
+    --kiwi-z-modal: 50;
+    --kiwi-z-crt: 60;
+    --kiwi-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --kiwi-duration-fast: 120ms;
+    --kiwi-duration-normal: 200ms;
+    --kiwi-duration-slow: 320ms;
+
+    /* IRC Standard Colours (0-15) */
+    --kiwi-irc-0: #f5f7ff;
+    --kiwi-irc-1: #95a4c6;
+    --kiwi-irc-2: #60a5fa;
+    --kiwi-irc-3: #4ade80;
+    --kiwi-irc-4: #fb7185;
+    --kiwi-irc-5: #e0965c;
+    --kiwi-irc-6: #c084fc;
+    --kiwi-irc-7: #fbbf24;
+    --kiwi-irc-8: #f3e466;
+    --kiwi-irc-9: #86efac;
+    --kiwi-irc-10: #38bdf8;
+    --kiwi-irc-11: #7dd3fc;
+    --kiwi-irc-12: #93c5fd;
+    --kiwi-irc-13: #f472b6;
+    --kiwi-irc-14: #9baac9;
+    --kiwi-irc-15: #dce4f7;
+}

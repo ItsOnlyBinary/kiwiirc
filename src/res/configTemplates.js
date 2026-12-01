@@ -24,6 +24,17 @@ export const configTemplates = {
         theme: 'Default',
         themes: [
             { name: 'Default', url: 'static/themes/default' },
+            { name: 'Dark', url: 'static/themes/dark' },
+            { name: 'Coffee', url: 'static/themes/coffee' },
+            { name: 'GrayFox', url: 'static/themes/grayfox' },
+            { name: 'Nightswatch', url: 'static/themes/nightswatch' },
+            { name: 'Osprey', url: 'static/themes/osprey' },
+            { name: 'Radioactive', url: 'static/themes/radioactive' },
+            { name: 'Sky', url: 'static/themes/sky' },
+            { name: 'Elite', url: 'static/themes/elite' },
+            { name: 'Midnight', url: 'static/themes/midnight' },
+            { name: 'Nordic', url: 'static/themes/nordic' },
+            { name: 'High Contrast', url: 'static/themes/high-contrast' },
         ],
         // Restricted to a single IRC server
         restricted: true,

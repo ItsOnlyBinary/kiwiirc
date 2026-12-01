@@ -206,24 +206,21 @@ Investigate replacing the existing Webpack and CommonJS build architecture with 
 
 This is a preferred direction, but not an unconditional requirement.
 
-The existing plugin architecture is important and must not be broken.
+The existing plugin architecture is important: its functionality must not be lost (see "Plugin API redesign" below for what may and may not change).
 
 ### Plugin system requirements
 
-Preserve the existing externally relevant plugin functionality, including:
+The existing externally relevant plugin capabilities must remain available, in the same or an improved form. The existing entry points and names do not need to be kept: they are open to replacement and reinvention.
 
-- `window.kiwi`
-- `window._kiwi_exports`
-- `kiwi.require`
-- `kiwi.replaceModule`
-- `addUi`
-- `addTab`
-- `addView`
-- `showInSidebar`
-- `addStartup`
-- Runtime Vue template compilation through `runtimeCompiler: true`
+Plugin capabilities that must be preserved include:
 
-Existing plugin interfaces and module replacement behaviour must continue to work.
+- Extending the UI (adding UI elements, tabs, views and sidebar content).
+- Running code at startup.
+- Replacing or extending application modules and components.
+- Access to a public application API from plugins.
+- Runtime Vue template compilation, so single-file plugins can use string templates without a build step. Keep this working with whichever build system is chosen, for example by aliasing to the full Vue build with the compiler, or by lazy-loading it only when a plugin needs it.
+
+Module replacement behaviour must continue to work, even if the call names and signatures change.
 
 The redesigned application should continue to expose appropriate public modules so plugins can replace or extend application functionality.
 
@@ -286,9 +283,9 @@ Do not commit to a replacement until the critical plugin functionality has been 
 
 `@vue/cli-service` (and the wider Vue CLI toolchain, including `@vue/cli-plugin-*` packages and `vue-cli-service` scripts) **must be removed**. This is not optional.
 
-Preferred outcome: Vite + native ESM, with the Kiwi plugin API (`kiwi.require`, `kiwi.replaceModule`, `window._kiwi_exports`) demonstrably working.
+Preferred outcome: Vite + native ESM, with the plugin module-replacement capability demonstrably working.
 
-Fallback outcome: if no reliable Vite solution for the Kiwi module-replacement API can be found, use a build system similar to the one in `build-temp/` (a standalone, non-Vue-CLI build setup). In that case:
+Fallback outcome: if no reliable Vite solution for plugin module replacement can be found, use a build system similar to the one in `build-temp/` (a standalone, non-Vue-CLI build setup). In that case:
 
 - Review `build-temp/` thoroughly and use it as the starting point for build configuration.
 - Keep the build configuration explicit and in-repo, with no hidden Vue CLI conventions.
@@ -433,6 +430,8 @@ The editor should support:
 - Inline code blocks (see below).
 - Emoji embedding.
 
+Support the full intended mIRC colour range, including standard and extended colours from 0–99.
+
 ### Code blocks
 
 Code blocks are text contained within backticks (`` `code` ``). They are an IRC-oriented monospace formatting feature and need detailed design attention, in both the editor and the message list.
@@ -462,8 +461,6 @@ Creation and deletion of code blocks within the editor must be extremely user fr
 - Clear visual indication in the editor of what is and is not in a code block.
 
 Include comprehensive unit and Playwright tests for these editing flows.
-
-Support the full intended mIRC colour range, including standard and extended colours from 0–99.
 
 ### HTML and IRC conversion
 
@@ -648,6 +645,8 @@ The new state browser (left pane) must be user-collapsible on all screen sizes, 
 - Keep focus management and ARIA state (`aria-expanded`, labelled controls) correct.
 - Animate smoothly, respecting `prefers-reduced-motion`.
 
+Improve typography, spacing, controls, visual hierarchy, accessibility and theming.
+
 ### Accessibility and screen readers
 
 Improving accessibility and screen reader support is an explicit requirement, not polish. Target WCAG 2.2 AA.
@@ -660,8 +659,6 @@ Improving accessibility and screen reader support is an explicit requirement, no
 - Provide skip links, respect `prefers-reduced-motion` and `prefers-contrast`, support zoom and font scaling, and make touch targets adequately sized.
 - Provide a keyboard shortcut system that is documented in the About page and avoids conflicts with screen readers and the host page.
 - Test with axe (automated, in Playwright) and record manual screen reader checks (NVDA, VoiceOver) in the plans.
-
-Improve typography, spacing, controls, visual hierarchy, accessibility and theming.
 
 ### Message layouts
 
@@ -836,6 +833,16 @@ When configured for a fixed channel:
 The application should support a clean mounting and unmounting lifecycle, including when embedded inside another Vue 3 application.
 
 Multiple application instances and their interactions with global state should be considered carefully.
+
+### Use as a module in other Vue 3 projects (optional)
+
+If practical, KiwiIRC should also be usable as an importable module (a library build) that can be integrated into another Vue 3 project, in addition to the standalone and embedded builds. This is a nice-to-have, not a hard requirement. Do not compromise the main architecture for it, but design with it in mind where this is cheap.
+
+- Investigate exposing a root component and or a `createKiwi()` style factory that can be installed as a Vue plugin or mounted by the host, with config passed in as props or options, and events or a composable API for the host to interact with.
+- Share the host's Vue instance (Vue as a peer dependency) and avoid global side effects, with instance-scoped state, plugin registry and CSS.
+- Provide ESM builds, with CSS handling and lazy-loaded chunks that work when bundled by the host, and an appropriate `exports` map in `package.json`.
+- Consider how plugins, themes and asset locations work in this mode.
+- If implemented, document it and add a test or example host project. If it is not feasible, record why in `revisit-decisions.md`.
 
 ### Browser support
 
@@ -1119,6 +1126,16 @@ Update and improve everything in `.github` to match the new tooling and workflow
 
 ### Documentation
 
+User-facing and administrator documentation must be created, not only developer notes. Keep it in the repository (for example a `docs` directory), written in British English, accurate for the new architecture, and updated alongside the code. At minimum:
+
+- **Hosting KiwiIRC:** building and serving static files, web server examples (nginx, Apache, Caddy and similar), WebSocket and IRC gateway setup (such as KiwiIRC webircgateway), reverse proxy and HTTPS, caching and compression recommendations, asset locations, Docker if applicable, upgrading, and embedding in other sites.
+- **Configuring KiwiIRC:** a complete reference of the configuration architecture (defaults, deployment config, user preferences, per-network and per-buffer settings, plugin configuration, embedded and fixed-channel options, persistence scopes, draft IRCv3 opt-in flags), with examples, validation behaviour, and a list of themes and how to create or customise one.
+- **Creating plugins:** a plugin development guide and a full API reference, covering:
+  - **Single-file plugins:** a plugin as a single HTML or JS file that can be dropped in and loaded at runtime without a build step, including how it accesses the public API, Vue (with runtime template compilation, see section 5) and `kiwi.require`, with complete working examples.
+  - **Bundled plugins:** plugins built with their own build tooling (a Vite or other starter template), how to externalise shared modules such as Vue and Kiwi, module replacement, development workflow, hot reload where possible, testing, versioning and distribution.
+  - Lifecycle, settings, styling, theming, accessibility expectations, security considerations, the migration table from the old plugin API, and example plugins.
+- Contributor documentation: development setup (Corepack, Yarn, Node LTS), build, testing, linting, architecture overview, and coding conventions.
+
 Document significant architectural changes and decisions.
 
 Keep development instructions, build instructions, testing instructions and subsystem documentation accurate.
@@ -1242,7 +1259,8 @@ The intended verification gate includes:
 - `yarn lint`
 - `yarn test:unit`
 - `yarn build`
-- Relevant Playwright end-to-end tests.
+- Relevant Playwright end-to-end tests, including automated accessibility (axe) checks.
+- Generated theme up-to-date check and bundle-size budget check.
 
 Run targeted tests during development where appropriate, particularly for complex algorithms.
 
@@ -1260,6 +1278,9 @@ The final modernisation should include a holistic review of:
 - Embedded mode.
 - Plugin compatibility.
 - IRC protocol correctness.
+- RTL support.
+- Startup performance on slow connections, and the splash screen.
+- Documentation completeness and accuracy.
 - Memory and performance.
 - Bundle size.
 - Application stability.
@@ -1273,7 +1294,7 @@ The modernisation should ultimately deliver:
 1. A substantially recreated and modernised KiwiIRC application.
 2. A clean Vue 3 architecture using the Composition API.
 3. A properly investigated build architecture, preferably Vite and ESM if plugin requirements can be satisfied.
-4. Preserved plugin APIs and reliable module replacement.
+4. Preserved plugin functionality (with an improved, documented API) and reliable module replacement.
 5. Updated and rationalised dependencies.
 6. A thoroughly reconsidered state architecture, including `state.js`.
 7. A redesigned CSS and theming system retaining the `.kiwi-` namespace.
@@ -1297,6 +1318,17 @@ The modernisation should ultimately deliver:
 25. Reduced technical debt and improved long-term maintainability.
 26. Sensible bundle sizes and efficient application loading.
 27. A codebase ready for continued development over the next decade.
+28. `@vue/cli-service`, the Vue CLI toolchain and `src/thirdparty` removed.
+29. Yarn pinned via Corepack, Node LTS only, modernised ESLint and Stylelint, and updated `.github` configuration.
+30. Optimised startup on slow connections, including an inline loading splash screen.
+31. Accessibility targeting WCAG 2.2 AA with screen reader support, and improved RTL support.
+32. A user-collapsible state browser on all screen sizes.
+33. An About page with build info, credits and keyboard shortcut help.
+34. Inline code block support in both the editor and message list.
+35. Theme control over Embedly dark mode, and committed, stable generated theme files in `static`.
+36. Complete hosting, configuration and plugin (single-file and bundled) documentation.
+37. Optionally, use as an importable module in other Vue 3 projects.
+38. Further improvements identified during the work, recorded in the plans.
 
 ## 23. Working Principles
 

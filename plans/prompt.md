@@ -2,6 +2,8 @@
 
 ## 1. Overall Objective
 
+> **This prompt is a baseline, not a restriction.** It lists known goals and pain points, but it is certainly incomplete. There are improvements the author has not thought of, or knows are needed but has not written down. Everything is open to improvement, replacement or removal, and new features are welcome. Proactively identify and propose further improvements in architecture, UX, accessibility, performance, security, IRC features, developer experience, documentation and anything else you find. Record them in the plans, with reasoning. Implement those that are clearly beneficial and consistent with the direction here. Record the larger or more uncertain ones in `revisit-decisions.md`, or ask. Do not treat the absence of something from this prompt as a reason not to do it.
+
 Carry out a comprehensive modernisation and substantial architectural recreation of KiwiIRC.
 
 This is not intended to be a conservative migration, a visual refresh or simply an exercise in making the existing application work with newer dependencies.
@@ -140,6 +142,24 @@ Do not assume that a single central state module is necessary.
 
 The final architecture should make it clear where state lives, who owns it, how it changes and how other parts of the application consume it.
 
+### Review of User, Buffer and Message state
+
+Review the User, Buffer, Message (and Network) state models specifically. Classes with methods, internal mutable fields, circular references or private fields may not behave well with Vue 3's reactivity system.
+
+Investigate and address:
+
+- Class instances wrapped in `reactive()` Proxies: identity mismatches between raw and proxied objects (`===` comparisons, `Map`/`Set` keys, `indexOf`), `this` binding inside methods, and private (`#`) fields, which do not work through Proxies.
+- Circular references (for example message to buffer to network to user) and the cost and risk of deep reactive traversal.
+- Whether objects should be plain data with separate functions or composables instead of classes, or classes marked with `markRaw`/`shallowRef`/`shallowReactive`, or a store with explicit update methods and targeted triggers.
+- Large collections: message arrays that are deeply reactive when only length or append events matter. Prefer `shallowRef`, `shallowReactive`, `markRaw`, or non-reactive storage with explicit change notification.
+- Per-user data duplicated across buffers, and lookup by nick, account or hostmask. Use maps keyed by IRC case-mapped names.
+- Mutation during rendering, and watchers or computed values that fire excessively.
+- Memory use and garbage collection for large numbers of messages and users.
+- Serialisation: ensure persistence never needs to walk reactive class graphs.
+- Plugin-visible objects: expose stable, documented read APIs rather than raw internal objects.
+
+Decide the model based on measured behaviour (reactivity-trigger counts, memory and render benchmarks with large buffers and nicklists), and document the decision and alternatives in `revisit-decisions.md`. Add unit tests that verify reactivity (updates trigger, and non-updates do not) for these models.
+
 ## 4. Vue 3 & Application Framework
 
 The application has recently completed its Vue 3 migration, but substantial Vue 2-era patterns and technical debt remain.
@@ -197,6 +217,20 @@ The redesigned application should continue to expose appropriate public modules 
 
 There is no requirement to retain retired internal module paths or provide compatibility aliases for components that have been deliberately redesigned or removed.
 
+### Plugin API redesign
+
+Retaining plugin *functionality* is a requirement. Retaining the existing plugin API *structure*, names, function signatures or internal module layout is not.
+
+- Everything plugins can currently do must remain possible, but the API shape may change.
+- Consider whether there is a better way to deliver the same capabilities (for example a clearer registration API, composables, typed-by-JSDoc extension points, lifecycle hooks, events, and well-defined slots or extension points in place of ad-hoc `addUi`-style calls).
+- Adding new plugin functionality is a benefit. Consider, for example, message renderers or formatters, input commands, custom buffer types, settings panels, theme registration, IRCv3 capability hooks, scoped persistence, and plugin lifecycle (load, unload, enable, disable).
+- Plugins should be isolated from internal state implementation details and use a stable, documented public surface.
+- Document the new plugin API, with a migration table from the old calls (`addUi`, `addTab`, `addView`, `showInSidebar`, `addStartup`, `replaceModule`, and so on) to their replacements.
+- Provide at least one example plugin exercising the full API, and cover it with tests.
+- Record the reasoning and alternatives for the new design in `revisit-decisions.md`.
+
+If a thin shim for the old names is cheap and low risk it may be offered, but it is not required. Do not let it constrain the new design.
+
 ### Vite and ESM investigation
 
 There have already been successful experiments in this area.
@@ -229,6 +263,39 @@ Do not retain Webpack or CommonJS merely because the existing application uses t
 
 Do not commit to a replacement until the critical plugin functionality has been demonstrated.
 
+### Removal of `src/thirdparty`
+
+`src/thirdparty` must be removed. It is barely used, and the plugin system can provide everything it enables.
+
+- Identify anything that still uses it and either delete it, move it into core if it is genuinely needed, or provide it as an optional plugin.
+- Remove its build, loading and documentation references.
+
+### Removal of `@vue/cli-service`
+
+`@vue/cli-service` (and the wider Vue CLI toolchain, including `@vue/cli-plugin-*` packages and `vue-cli-service` scripts) **must be removed**. This is not optional.
+
+Preferred outcome: Vite + native ESM, with the Kiwi plugin API (`kiwi.require`, `kiwi.replaceModule`, `window._kiwi_exports`) demonstrably working.
+
+Fallback outcome: if no reliable Vite solution for the Kiwi module-replacement API can be found, use a build system similar to the one in `build-temp/` (a standalone, non-Vue-CLI build setup). In that case:
+
+- Review `build-temp/` thoroughly and use it as the starting point for build configuration.
+- Keep the build configuration explicit and in-repo, with no hidden Vue CLI conventions.
+- Document why Vite was rejected (what was tried, what failed) in `revisit-decisions.md`.
+- Keep the structure compatible with a later move to Vite should the limitations be resolved.
+
+In either case, no Vue CLI packages, `vue.config.js` or `vue-cli-service` references may remain.
+
+### Linting configuration (ESLint and Stylelint)
+
+`build-temp/` also contains ESLint and Stylelint configuration files. Use them as the reference for the intended code style.
+
+- Update ESLint and Stylelint, and all related plugins and shared configs, to their latest versions.
+- Migrate to the current configuration formats (for example ESLint flat config) as appropriate.
+- Retain the currently wanted code style (see section 19) when migrating. The migration must not silently change formatting rules.
+- Keep the Vue, accessibility (a11y) and SCSS-related rules.
+- Remove rules, plugins and configs that are obsolete or that only existed for Vue CLI or Webpack.
+- Ensure `yarn lint` runs cleanly on the final codebase.
+
 ## 6. Dependency Modernisation
 
 Update project dependencies to their latest compatible versions wherever possible.
@@ -247,6 +314,7 @@ Use Yarn for package management and dependency operations.
 
 Particular attention should be given to reducing unnecessary legacy dependencies, including:
 
+- `@vue/cli-service` and all Vue CLI packages (must be removed; see section 5).
 - Full Lodash dependency.
 - Legacy XHR libraries.
 - Tinycon.
@@ -285,6 +353,16 @@ Pay particular attention to:
 Consider realistic worst-case usage rather than optimising solely for small datasets.
 
 Performance must influence architectural decisions from the beginning.
+
+### Startup performance on slow connections
+
+Startup on slow or high-latency connections must be treated as a first-class requirement.
+
+- Establish baselines early, using throttled network and CPU profiles (for example slow 3G and 4x CPU slowdown), and measure time to first paint, time to interactive and transferred bytes.
+- If Vite is adopted, use better bundle splitting. Keep the initial entry small, and lazy-load heavy or rarely used parts such as Lexical, the emoji picker, settings, the MediaViewer, the About page, Embedly, themes other than the active one, and locale data. Use dynamic imports, vendor chunk strategy and preloading, plus compression (gzip or brotli) and long-term cacheable hashed assets.
+- Add a loading splash screen, **regardless of which build system is chosen**. It must be inline (HTML and CSS in the initial document, with no extra requests), show immediately, be themeable and namespaced to avoid host page conflicts, be accessible (`role="status"`, reduced motion), show progress or an error with a retry if loading fails, and be removed cleanly on mount (including in embedded mode).
+- Avoid blocking requests on startup (config, theme, plugins). Load them in parallel, and make plugin loading non-blocking where possible.
+- Set bundle-size budgets and check them in CI.
 
 ### Message list and Nicklist virtualisation
 
@@ -337,7 +415,38 @@ The editor should support:
 - Underline.
 - Strikethrough.
 - Monospace.
+- Inline code blocks (see below).
 - Emoji embedding.
+
+### Code blocks
+
+Code blocks are text contained within backticks (`` `code` ``). They are an IRC-oriented monospace formatting feature and need detailed design attention, in both the editor and the message list.
+
+**Message list rendering**
+
+- Render code blocks in sent and received messages as styled code blocks (monospace, distinct background, padding, border radius), consistent across all four message layouts and all themes.
+- Rendering must not be affected by, and must not break, surrounding IRC formatting, links, emoji, nick highlighting or channel links. Do not parse links, emoji or formatting inside a code block.
+- Support copying code block content cleanly.
+- Define how code blocks relate to the IRC monospace control code (`\x11`) and how they serialise, and document it.
+- Define behaviour for unmatched backticks, empty code blocks, escaped backticks and adjacent code blocks.
+
+**Creation and deletion in Lexical**
+
+Creation and deletion of code blocks within the editor must be extremely user friendly. Investigate and design carefully:
+
+- Typing an opening and closing backtick converts the enclosed text to a code block (live, markdown-style transformation).
+- Wrapping a selection by typing a backtick or using a toolbar button and shortcut.
+- Toggling code formatting on and off for a selection, including partially overlapping selections.
+- Typing at the boundaries of a code block (whether text typed at the start or end is inside or outside it), with an obvious and predictable way to leave the block (for example the Right arrow key, Space or Backspace behaviour).
+- Backspace at the start or end of a code block, and deleting the final character, must cleanly remove or unwrap it with no stuck or invisible formatting state.
+- Undo and redo must reverse an automatic conversion (for example Backspace or Ctrl+Z immediately after conversion restores the literal backticks).
+- Selection and caret behaviour, including across code block boundaries, must be correct.
+- Pasting code, pasting content containing backticks and pasting from HTML.
+- Interaction with other formatting (colours, bold and so on) inside and around code blocks.
+- Interaction with IME composition, mobile keyboards and Safari.
+- Clear visual indication in the editor of what is and is not in a code block.
+
+Include comprehensive unit and Playwright tests for these editing flows.
 
 Support the full intended mIRC colour range, including standard and extended colours from 0–99.
 
@@ -549,6 +658,27 @@ Retain the recognisable three-pane KiwiIRC layout as the general foundation:
 
 The layout can be substantially redesigned, but the familiar overall structure should remain recognisable.
 
+The new state browser (left pane) must be user-collapsible on all screen sizes, including desktops, not only on mobile.
+
+- Provide an obvious toggle control and a keyboard shortcut.
+- Support a collapsed state (for example hidden or an icon-only rail) that still shows unread and highlight indicators where practical.
+- Persist the user's choice, and respect embedded-mode configuration for the initial state.
+- Keep focus management and ARIA state (`aria-expanded`, labelled controls) correct.
+- Animate smoothly, respecting `prefers-reduced-motion`.
+
+### Accessibility and screen readers
+
+Improving accessibility and screen reader support is an explicit requirement, not polish. Target WCAG 2.2 AA.
+
+- Use semantic landmarks (`header`, `nav`, `main`, `aside`) and correct headings, roles and accessible names.
+- The message list must be a sensible live region or log. New messages are announced without flooding the user: configurable announcement of highlights, private messages and joins, and no duplicate announcements. Virtualisation must not break reading order, focus or screen reader navigation.
+- The state browser (tree or list), nicklist, tabs, menus, dialogs and popovers must follow WAI-ARIA authoring practices, with full keyboard operation, roving tabindex where appropriate, focus trapping and restoration in modals, and visible focus indicators.
+- Do not rely on colour alone: unread and highlight states and mIRC colours need non-colour cues, and text contrast must meet AA in every built-in theme.
+- The Lexical IrcInput needs a proper accessible name, role and state, and its formatting toolbar and colour pickers must be keyboard and screen reader operable.
+- Provide skip links, respect `prefers-reduced-motion` and `prefers-contrast`, support zoom and font scaling, and make touch targets adequately sized.
+- Provide a keyboard shortcut system that is documented in the About page and avoids conflicts with screen readers and the host page.
+- Test with axe (automated, in Playwright) and record manual screen reader checks (NVDA, VoiceOver) in the plans.
+
 Improve typography, spacing, controls, visual hierarchy, accessibility and theming.
 
 ### Message layouts
@@ -651,6 +781,8 @@ Specific requirements:
 
 Theme files should be human-readable and straightforward for users and administrators to customise.
 
+Themes, or the theme API, must be able to control whether Embedly renders in dark or light mode. Each theme declares its colour scheme (for example light or dark, with an optional explicit Embedly override), which is passed to Embedly embeds and sets CSS `color-scheme`. Embeds must update when the theme changes at runtime, and runtime custom themes and plugins must be able to set it.
+
 Preserve runtime custom theme loading.
 
 ## 14. Responsive Design & Embedded Applications
@@ -668,6 +800,16 @@ Do not assume KiwiIRC always occupies an entire browser window.
 Layouts must adapt to their available space.
 
 Consider different container sizes rather than relying solely on viewport dimensions.
+
+### RTL language support
+
+Improve support for right-to-left languages (Arabic, Hebrew, Persian and others) where possible.
+
+- Use CSS logical properties (inline and block start and end) instead of left and right throughout the new CSS.
+- Support `dir` on the root and per message, with automatic direction detection (`dir="auto"` or `<bdi>`) for message text, nicknames, topics and the input. Mixed LTR and RTL content, such as nicks, URLs and code blocks inside RTL text, must render correctly.
+- The Lexical IrcInput must handle RTL and bidirectional text, caret movement and IRC formatting.
+- Mirror the layout in RTL UI locales (panes, sidebar, icons that imply direction, scroll and resize handles), and make all four message layouts work in RTL.
+- Include RTL in the tests (Playwright and visual checks).
 
 ### Embedded mode
 
@@ -857,14 +999,15 @@ Disconnecting should send QUIT, pause automatic reconnection and retain the netw
 
 ### About KiwiIRC
 
-Provide a dedicated About page containing:
+Provide a dedicated About page or tab containing:
 
 - Application version.
-- Git commit information.
+- Build information, including build date and Git commit SHA (injected at build time).
 - Copyable commit hash.
 - Licence information.
-- Credits and acknowledgements.
+- Credits, thanks and acknowledgements, including third-party libraries.
 - Active IRCv3 capabilities.
+- Keyboard shortcut help, generated from the shortcut registry so it stays accurate and includes plugin-registered shortcuts. Also reachable via a shortcut such as `?`.
 
 ### Startup screens
 
